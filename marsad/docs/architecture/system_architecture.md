@@ -1,1 +1,1 @@
-![alt text](senior.drawio.png)
+![alt text](system-architecture.png)
