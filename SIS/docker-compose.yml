@@ -1,0 +1,28 @@
+# Mock SIS local infrastructure. Its database is fully separate from Mrsad's (no shared DB).
+# Usage: cp SIS/.env.example SIS/.env (set a password), then
+#        docker compose -f SIS/docker-compose.yml up -d
+name: mock-sis
+
+services:
+  sis-db:
+    image: postgres:17
+    container_name: mock-sis-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SIS_DB_USER:-sis}
+      POSTGRES_PASSWORD: ${SIS_DB_PASSWORD:?Set SIS_DB_PASSWORD in SIS/.env (see SIS/.env.example)}
+      POSTGRES_DB: ${SIS_DB_NAME:-sis}
+    ports:
+      - "${SIS_DB_PORT:-5433}:5432"
+    volumes:
+      - sis-db-data:/var/lib/postgresql/data
+      # Creates the <db>_test database used by the automated test suite (first start only)
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  sis-db-data:

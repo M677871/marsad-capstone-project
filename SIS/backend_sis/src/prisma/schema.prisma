@@ -1,0 +1,189 @@
+// Mock SIS schema — the single source of truth for the SIS database (spec §3.3).
+// Field names intentionally mirror the spec's snake_case columns so API payloads match the
+// documented contract without a mapping layer.
+//
+// Additions to the spec, documented in marsad/docs/IMPLEMENTATION_PLAN.md §5.1 / §16:
+//   - users.phone (E.164) — required for Mrsad's WhatsApp notices
+//   - section_enrollments.dropped_at — audit timestamp for drops
+//   - uniqueness constraints on natural keys
+
+generator client {
+  // The legacy JS generator is used because this service is plain JavaScript; the newer
+  // `prisma-client` generator only emits TypeScript sources.
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  director
+  instructor
+  student
+}
+
+enum StudentStatus {
+  active
+  inactive
+}
+
+enum EnrollmentStatus {
+  enrolled
+  dropped
+}
+
+enum DayOfWeek {
+  Monday
+  Tuesday
+  Wednesday
+  Thursday
+  Friday
+  Saturday
+  Sunday
+}
+
+model University {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  logo_url   String?
+  created_at DateTime @default(now()) @db.Timestamptz(3)
+
+  semesters Semester[]
+  users     User[]
+  courses   Course[]
+
+  @@map("universities")
+}
+
+model Semester {
+  id            String   @id @default(uuid()) @db.Uuid
+  university_id String   @db.Uuid
+  name          String
+  start_date    DateTime @db.Date
+  end_date      DateTime @db.Date
+
+  university University      @relation(fields: [university_id], references: [id], onDelete: Restrict)
+  sections   CourseSection[]
+
+  @@unique([university_id, name])
+  @@map("semesters")
+}
+
+/// Login identity for any role.
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  university_id String   @db.Uuid
+  email         String   @unique
+  password_hash String
+  role          Role
+  phone         String?
+  created_at    DateTime @default(now()) @db.Timestamptz(3)
+
+  university University  @relation(fields: [university_id], references: [id], onDelete: Restrict)
+  student    Student?
+  instructor Instructor?
+  director   Director?
+
+  @@index([university_id, role])
+  @@map("users")
+}
+
+model Student {
+  id             String        @id @default(uuid()) @db.Uuid
+  user_id        String        @unique @db.Uuid
+  name           String
+  student_number String
+  status         StudentStatus @default(active)
+
+  user        User                @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  enrollments SectionEnrollment[]
+
+  @@index([student_number])
+  @@map("students")
+}
+
+model Instructor {
+  id      String @id @default(uuid()) @db.Uuid
+  user_id String @unique @db.Uuid
+  name    String
+
+  user     User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  sections CourseSection[]
+
+  @@map("instructors")
+}
+
+model Director {
+  id         String  @id @default(uuid()) @db.Uuid
+  user_id    String  @unique @db.Uuid
+  name       String
+  department String?
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@map("directors")
+}
+
+model Course {
+  id            String @id @default(uuid()) @db.Uuid
+  university_id String @db.Uuid
+  course_code   String
+  course_name   String
+
+  university University      @relation(fields: [university_id], references: [id], onDelete: Restrict)
+  sections   CourseSection[]
+
+  @@unique([university_id, course_code])
+  @@map("courses")
+}
+
+model CourseSection {
+  id            String  @id @default(uuid()) @db.Uuid
+  course_id     String  @db.Uuid
+  semester_id   String  @db.Uuid
+  section_name  String
+  instructor_id String? @db.Uuid
+  room          String?
+
+  course      Course              @relation(fields: [course_id], references: [id], onDelete: Restrict)
+  semester    Semester            @relation(fields: [semester_id], references: [id], onDelete: Restrict)
+  instructor  Instructor?         @relation(fields: [instructor_id], references: [id], onDelete: SetNull)
+  schedule    SectionSchedule[]
+  enrollments SectionEnrollment[]
+
+  @@unique([course_id, semester_id, section_name])
+  @@index([instructor_id])
+  @@map("course_sections")
+}
+
+/// A section's REGULAR weekly meeting time(s), in the university's local wall-clock time.
+model SectionSchedule {
+  id          String    @id @default(uuid()) @db.Uuid
+  section_id  String    @db.Uuid
+  day_of_week DayOfWeek
+  start_time  DateTime  @db.Time(0)
+  end_time    DateTime  @db.Time(0)
+
+  section CourseSection @relation(fields: [section_id], references: [id], onDelete: Cascade)
+
+  @@unique([section_id, day_of_week, start_time])
+  @@map("section_schedule")
+}
+
+/// The roster.
+model SectionEnrollment {
+  id          String           @id @default(uuid()) @db.Uuid
+  student_id  String           @db.Uuid
+  section_id  String           @db.Uuid
+  enrolled_at DateTime         @default(now()) @db.Timestamptz(3)
+  status      EnrollmentStatus @default(enrolled)
+  dropped_at  DateTime?        @db.Timestamptz(3)
+
+  student Student       @relation(fields: [student_id], references: [id], onDelete: Restrict)
+  section CourseSection @relation(fields: [section_id], references: [id], onDelete: Restrict)
+
+  @@unique([student_id, section_id])
+  @@index([section_id, status])
+  @@map("section_enrollments")
+}
