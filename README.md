@@ -214,7 +214,8 @@ export DATABASE_URL=postgresql+asyncpg://mrsad:e2e@localhost:15434/mrsad
 SMTP_HOST=localhost SMTP_PORT=1025 SMTP_STARTTLS=false SMTP_FROM="Mrsad <mrsad@e2e.example.org>" \
   .venv/Scripts/python -m uvicorn app.main:app --port 8000
 
-# both UIs: npm run dev in each, or the production builds (npm run build) behind deploy/nginx.conf
+# both UIs: npm run dev in each, or the production builds (npm run build) behind their nginx
+# configs (marsad/frontend/nginx.conf, SIS/frontend_sis/deploy/nginx.conf)
 
 # the two camera videos (from marsad/). <videos> is an absolute folder outside the repo, written
 # the way Chrome expects it on your OS (on Windows, for example C:/temp/mrsad-e2e, not /tmp/...)
@@ -235,8 +236,8 @@ specs after Mrsad's: they add a course to the SIS.
 
 ## Deploying
 There is no production deployment in this repository, but every requirement is written down in
-[ARCHITECTURE.md §10.7](marsad/docs/ARCHITECTURE.md): TLS, the nginx configs in each UI's
-`deploy/` folder, exact CORS origins, `ENVIRONMENT=production`, a single API worker, and secrets
+[ARCHITECTURE.md §10.7](marsad/docs/ARCHITECTURE.md): TLS, the nginx configs
+(`marsad/frontend/nginx.conf`, `SIS/frontend_sis/deploy/nginx.conf`), exact CORS origins, `ENVIRONMENT=production`, a single API worker, and secrets
 from a secret store. There is deliberately no full-stack compose file; §10.8 explains why.
 
 ## Where to read more
