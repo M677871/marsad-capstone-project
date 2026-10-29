@@ -1,28 +1,28 @@
 from fastapi import APIRouter
 
-from app.features.absence_automation import routes as automation
-from app.features.admin import routes as admin
-from app.features.attendance import routes as attendance
-from app.features.enrollment import routes as enrollment
-from app.features.health import routes as health
-from app.features.identity import routes as identity
-from app.features.notifications import routes as notifications
-from app.features.proctoring import routes as exams
-from app.features.proctoring.clips import routes as clips
-from app.features.reporting import routes as reports
-from app.features.scheduling import routes as scheduling
-from app.features.sync import routes as sync
+from app.features.absence_automation import router as automation_router
+from app.features.admin import router as admin_router
+from app.features.attendance import router as attendance_router
+from app.features.enrollment import router as enrollment_router
+from app.features.health import router as health_router
+from app.features.identity import router as identity_router
+from app.features.notifications import router as notifications_router
+from app.features.proctoring import clips_router
+from app.features.proctoring import router as exams_router
+from app.features.reporting import router as reports_router
+from app.features.scheduling import router as scheduling_router
+from app.features.sync import router as sync_router
 
 api_router = APIRouter()
-api_router.include_router(health.router)
-api_router.include_router(identity.router)
-api_router.include_router(scheduling.router)
-api_router.include_router(enrollment.router)
-api_router.include_router(attendance.router)
-api_router.include_router(automation.router)
-api_router.include_router(notifications.router)
-api_router.include_router(exams.router)
-api_router.include_router(clips.router)
-api_router.include_router(reports.router)
-api_router.include_router(sync.router)
-api_router.include_router(admin.router)
+api_router.include_router(health_router)
+api_router.include_router(identity_router)
+api_router.include_router(scheduling_router)
+api_router.include_router(enrollment_router)
+api_router.include_router(attendance_router)
+api_router.include_router(automation_router)
+api_router.include_router(notifications_router)
+api_router.include_router(exams_router)
+api_router.include_router(clips_router)
+api_router.include_router(reports_router)
+api_router.include_router(sync_router)
+api_router.include_router(admin_router)

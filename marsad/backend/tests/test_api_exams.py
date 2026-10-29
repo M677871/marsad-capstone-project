@@ -22,8 +22,8 @@ from app.core.enums import (
     ProctoringEventType,
     RecipientType,
 )
-from app.features.proctoring import absences as exam_absences
-from app.features.proctoring import service as exam_service
+from app.features.proctoring.services import exam_absence_service as exam_absences
+from app.features.proctoring.services import exam_service
 from app.models import (
     CameraToken,
     Course,

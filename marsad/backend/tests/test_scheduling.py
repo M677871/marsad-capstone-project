@@ -14,8 +14,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.enums import SessionSource
-from app.core.identity.principal import Principal, resolve_principal
-from app.features.scheduling.service import current_session, sessions_on, todays_sessions
+from app.core.identity.services.principal import Principal, resolve_principal
+from app.features.scheduling.services import current_session, sessions_on, todays_sessions
 from app.models import AdhocAttendanceSession, CourseSection, Instructor, Semester
 from tests.conftest import Api, bearer
 from tests.fake_sis import FakeSIS

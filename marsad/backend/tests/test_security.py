@@ -25,13 +25,12 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from starlette.websockets import WebSocketDisconnect
 
-from app.core import passwords
+from app.core.auth import FailureRateLimiter, passwords
 from app.core.enums import NotificationType
-from app.core.errors import _unhandled_error_handler
+from app.core.middleware.exception_handlers import _unhandled_error_handler
 from app.core.notifications import outbox as notifications
 from app.core.notifications.channels import Channels
 from app.core.notifications.templates import Message
-from app.core.rate_limit import FailureRateLimiter
 from app.main import QUIET_LOGGERS
 from app.models import University
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, Api, bearer, build_api, make_settings
@@ -128,7 +127,7 @@ async def test_a_burst_of_wrong_passwords_gets_the_allowance_and_no_more(
         time.sleep(0.2)  # keep every attempt in flight at once, as a real burst would be
         return real_verify(password, password_hash)
 
-    monkeypatch.setattr("app.features.admin.routes.verify_password", slow_verify)
+    monkeypatch.setattr("app.features.admin.routes.admin_routes.verify_password", slow_verify)
     limit = api.settings.admin_login_max_failures
     burst = await asyncio.gather(
         *(
@@ -347,7 +346,9 @@ async def test_checking_pairing_codes_does_not_stall_other_requests(
         time.sleep(0.4)  # a blocking call, like bcrypt itself
         return real_verify(password, password_hash)
 
-    monkeypatch.setattr("app.features.proctoring.service.verify_password", slow_verify)
+    monkeypatch.setattr(
+        "app.features.proctoring.services.exam_service.verify_password", slow_verify
+    )
 
     async def unrelated() -> float:
         await asyncio.sleep(0.05)  # let the pairing request start first

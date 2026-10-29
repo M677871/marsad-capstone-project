@@ -13,7 +13,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.enums import StudentStatus
-from app.features.enrollment.recognition import best_per_student, stale_enrollments
+from app.features.enrollment.repositories.embedding_repository import (
+    best_per_student,
+    stale_enrollments,
+)
 from app.models import FaceEmbedding, Student, University
 from tests.fake_inference import OTHER_MODEL_VERSION, STUB_MODEL_VERSION, vector_for
 

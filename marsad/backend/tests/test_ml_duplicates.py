@@ -18,8 +18,8 @@ from sqlalchemy import select
 from app.core.auth import SISClaims
 from app.core.enums import Role
 from app.core.errors import APIError
-from app.core.identity.principal import Principal
-from app.features.enrollment.duplicates import DuplicateMatch, resolve
+from app.core.identity.services.principal import Principal
+from app.features.enrollment.services.duplicate_service import DuplicateMatch, resolve
 from app.models import Student, University
 from tests.conftest import Api, build_api, make_settings
 from tests.fake_inference import StubInferencePool
@@ -126,7 +126,7 @@ def test_an_empty_tier_setting_means_unset(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_unset_tiers_reuse_the_matchers_thresholds_and_set_ones_win() -> None:
-    from app.features.enrollment.duplicates import thresholds_from
+    from app.features.enrollment.services.duplicate_service import thresholds_from
 
     assert thresholds_from(make_settings()) == DuplicateThresholds(
         same_image=0.97, accept=0.47, review=0.39

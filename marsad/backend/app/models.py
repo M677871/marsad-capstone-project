@@ -1,9 +1,9 @@
 """SQLAlchemy ORM models. Importing this package registers every table on `Base.metadata`."""
 
 from app.core.audit.models import ManualOverrideLog, NotificationLog
-from app.core.identity.platform_admin import PlatformAdmin
-from app.core.orm import Base
-from app.core.reference.academic import (
+from app.core.database import Base
+from app.core.identity.models.platform_admin import PlatformAdmin
+from app.core.reference.models.academic import (
     Course,
     CourseSection,
     InstructorAssignment,
@@ -11,8 +11,8 @@ from app.core.reference.academic import (
     SectionSchedule,
     Semester,
 )
-from app.core.reference.people import Instructor, Student
-from app.core.reference.tenant import University
+from app.core.reference.models.people import Instructor, Student
+from app.core.reference.models.tenant import University
 from app.features.absence_automation.models import (
     AbsenceAutomationConfig,
     AbsenceAutomationState,

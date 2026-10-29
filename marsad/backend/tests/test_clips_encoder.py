@@ -13,14 +13,18 @@ from pathlib import Path
 
 import pytest
 
-from app.features.proctoring.clips.encoder import FfmpegClipEncoder, check_ffmpeg, find_ffmpeg
-from app.features.proctoring.clips.ports import (
+from app.features.proctoring.clips.services.clip_window import plan_frames
+from app.features.proctoring.clips.services.ffmpeg_encoder import (
+    FfmpegClipEncoder,
+    check_ffmpeg,
+    find_ffmpeg,
+)
+from app.features.proctoring.clips.services.ports import (
     ClipEncodingError,
     Crop,
     EncoderUnavailableError,
     Frame,
 )
-from app.features.proctoring.clips.window import plan_frames
 from tests.clip_probe import FFMPEG, probe
 from tests.fake_inference import room_jpeg
 

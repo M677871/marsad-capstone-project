@@ -20,8 +20,12 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.enums import StudentStatus
 from app.core.inference import FaceVector, PhotoFaces
-from app.features.enrollment.duplicates import BLOCKED, DISTINCT_CONFIRMED, POSSIBLE_MATCH_CONFIRMED
-from app.features.enrollment.service import _check_photos
+from app.features.enrollment.services.duplicate_service import (
+    BLOCKED,
+    DISTINCT_CONFIRMED,
+    POSSIBLE_MATCH_CONFIRMED,
+)
+from app.features.enrollment.services.enrollment_service import _check_photos
 from app.models import (
     ConfirmedDistinctPair,
     FaceEmbedding,
@@ -503,7 +507,7 @@ async def other_university_student(
             FaceEmbedding(student_id=student.id, embedding=v, model_version=version)
             for v in face.vectors
         )
-        from app.features.enrollment.duplicates import photo_sha256
+        from app.features.enrollment.services.duplicate_service import photo_sha256
 
         session.add_all(
             FacePhotoHash(

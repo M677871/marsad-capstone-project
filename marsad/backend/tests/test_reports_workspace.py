@@ -33,13 +33,13 @@ from app.core.enums import (
     SessionSource,
     StudentStatus,
 )
-from app.core.reference.academic import Course, CourseSection, SectionEnrollment, Semester
-from app.core.reference.people import Student
-from app.core.reference.tenant import University
+from app.core.reference.models.academic import Course, CourseSection, SectionEnrollment, Semester
+from app.core.reference.models.people import Student
+from app.core.reference.models.tenant import University
 from app.features.absence_automation import state_machine as absence_automation
 from app.features.attendance.models import AttendanceSession
 from app.features.proctoring.models import ExamSession
-from app.features.reporting.workspace import export
+from app.features.reporting.workspace.services import export_service as export
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import StubInferencePool
 from tests.fake_sis import FakeSIS

@@ -14,42 +14,29 @@ from datetime import UTC, datetime
 
 import httpx
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.auth import FailureRateLimiter, hash_password
 from app.core.config import Settings, get_settings
-from app.core.database import Database
-from app.core.errors import install_error_handlers
+from app.core.database import Database, ensure_schema_current
 from app.core.inference import InferencePool, InferenceUnavailableError, WorkerConfig
-from app.core.migrations import ensure_schema_current
+from app.core.logging import QUIET_LOGGERS as QUIET_LOGGERS  # tests read it from here
+from app.core.logging import quiet_third_party_loggers
+from app.core.middleware import SecurityHeadersMiddleware, install_cors, install_error_handlers
 from app.core.notifications.channels import Channels
-from app.core.passwords import hash_password
-from app.core.rate_limit import FailureRateLimiter
 from app.core.realtime.hub import EventHub
-from app.core.reference.periodic_sync import run_periodic_sync
-from app.core.reference.sync import SyncService
-from app.core.security_headers import SecurityHeadersMiddleware
+from app.core.reference.services.periodic_sync import run_periodic_sync
+from app.core.reference.services.sync import SyncService
 from app.core.sis_client import SISClient
-from app.features.attendance.live_state import LiveSessionRegistry
-from app.features.enrollment.recognition import stale_enrollments
-from app.features.identity.branding import BrandingService
-from app.features.proctoring.clips import service as clip_service
-from app.features.proctoring.clips.runtime import build_clip_runtime
-from app.features.proctoring.clips.worker import run_purge
-from app.features.proctoring.live_state import LiveExamRegistry
+from app.features.attendance import LiveSessionRegistry
+from app.features.enrollment import stale_enrollments
+from app.features.identity import BrandingService
+from app.features.proctoring import LiveExamRegistry, build_clip_runtime, clip_service, run_purge
+from app.features.realtime import router as ws_router
 from app.router import api_router
 from app.ticker import run_ticker
-from app.ws import router as ws_router
 
 logger = logging.getLogger("app")
-
-#: httpx and httpcore log one line per request at INFO. Every Mrsad→SIS call would then write its
-#: full URL — including a student's id on a roster drop — to the application log, alongside
-#: nothing an operator needs. Warnings (retries, connection trouble) still come through; the audit
-#: trail for what was sent to whom is notifications_log and manual_override_log, not stdout.
-#: The startup schema check reads Alembic's version table, and Alembic announces that at INFO
-#: ("Context impl…", "Will assume transactional DDL") on every start, telling an operator nothing.
-QUIET_LOGGERS = ("httpx", "httpcore", "alembic.runtime.migration")
 
 
 def utc_now() -> datetime:
@@ -65,8 +52,7 @@ def create_app(
     pooled_database: bool = True,
 ) -> FastAPI:
     settings = settings or get_settings()
-    for name in QUIET_LOGGERS:
-        logging.getLogger(name).setLevel(logging.WARNING)
+    quiet_third_party_loggers()
 
     database = Database(settings.database_url, echo=settings.database_echo, pooled=pooled_database)
     sis_client = SISClient(
@@ -243,19 +229,13 @@ def create_app(
     # Compared against for unknown admin emails so login timing does not reveal accounts.
     app.state.dummy_password_hash = hash_password("timing-equaliser", settings.bcrypt_rounds)
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-        # Range: the evidence-clip player fetches a clip in byte ranges, with its token in a header
-        # rather than in the URL (features/proctoring/clips/routes.py).
-        allow_headers=["Authorization", "Content-Type", "Range"],
-        # A report export names its file in Content-Disposition, which a browser hides from the
-        # UI's cross-origin fetch unless it is exposed. It carries no data beyond the file name.
-        # Content-Range tells the clip player the clip's total size, so it knows when it has all.
-        expose_headers=["Content-Disposition", "Content-Range"],
-    )
-    # Added last, so it is outermost: CORS preflights and error responses carry the headers too.
+    # Cross-cutting HTTP concerns (app/core/middleware), in this order. Starlette runs the
+    # middleware added last first:
+    #   1. CORS, with the allowed origins from .env;
+    #   2. the security headers, added last so they are outermost: CORS preflights and error
+    #      responses carry them too;
+    #   3. the exception handlers, which give every error the body {"error": {...}}.
+    install_cors(app, settings)
     app.add_middleware(SecurityHeadersMiddleware)
     install_error_handlers(app)
     app.include_router(api_router, prefix="/api")

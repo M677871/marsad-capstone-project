@@ -12,7 +12,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.features.proctoring.clips.encoder import find_ffmpeg
+from app.features.proctoring.clips.services.ffmpeg_encoder import find_ffmpeg
 
 FFMPEG = find_ffmpeg()
 

@@ -1,0 +1,43 @@
+"""Report payloads (spec §4.7)."""
+
+from app.features.reporting.dto.report_dto import (
+    CourseHistoryResponse,
+    DailyDigestResponse,
+    DigestAbsenceResponse,
+    ExamAttendeeResponse,
+    ExamReportResponse,
+    ExamReportSummary,
+    FlaggedEventResponse,
+    FlaggedStudentResponse,
+    HistoryIndexResponse,
+    PastExamResponse,
+    PastSessionResponse,
+    SemesterCoursesResponse,
+    SemesterRowResponse,
+    SemesterSummaryResponse,
+    StudentAttendanceRowResponse,
+    StudentCourseRecordResponse,
+    StudentExamRowResponse,
+    StudentRecordsResponse,
+)
+
+__all__ = [
+    "CourseHistoryResponse",
+    "DailyDigestResponse",
+    "DigestAbsenceResponse",
+    "ExamAttendeeResponse",
+    "ExamReportResponse",
+    "ExamReportSummary",
+    "FlaggedEventResponse",
+    "FlaggedStudentResponse",
+    "HistoryIndexResponse",
+    "PastExamResponse",
+    "PastSessionResponse",
+    "SemesterCoursesResponse",
+    "SemesterRowResponse",
+    "SemesterSummaryResponse",
+    "StudentAttendanceRowResponse",
+    "StudentCourseRecordResponse",
+    "StudentExamRowResponse",
+    "StudentRecordsResponse",
+]

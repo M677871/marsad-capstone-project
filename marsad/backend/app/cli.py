@@ -15,9 +15,9 @@ import sys
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.core.auth import MAX_PASSWORD_BYTES, hash_password, password_too_long
 from app.core.config import get_settings
 from app.core.database import Database
-from app.core.passwords import MAX_PASSWORD_BYTES, hash_password, password_too_long
 from app.models import PlatformAdmin
 
 MIN_ADMIN_PASSWORD_LENGTH = 12

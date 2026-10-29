@@ -15,8 +15,8 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 
-from app.features.attendance import live as live_attendance
-from app.features.attendance.live_state import LiveSessionRegistry
+from app.features.attendance.services import live_attendance_service as live_attendance
+from app.features.attendance.services.live_session_registry import LiveSessionRegistry
 from app.models import AttendanceSession, ConfirmedDistinctPair, FaceEmbedding, Student
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import STUB_MODEL_VERSION, StubInferencePool
