@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useCamera } from '../../../shared/hooks/useCamera.js';
 import {
   STUDENTS_KEY,

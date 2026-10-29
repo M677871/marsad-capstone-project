@@ -1,22 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { NavLink } from 'react-router';
 
+import { useBranding } from '../api/branding.js';
 import { useAuth } from '../auth/context.js';
-import { NAV } from '../navigation/app-navigation.js';
-import { BrandLogo } from './BrandLogo.jsx';
+import { NAV } from '../data/navigation.js';
+import { BrandLogo } from '../ui/BrandLogo.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 import { UserMenu } from './UserMenu.jsx';
 
 export function Header() {
-  const { me, request, signOut } = useAuth();
+  const { me, signOut } = useAuth();
 
   // The university logo is never hardcoded: it is fetched live from the SIS via the Mrsad API.
-  const branding = useQuery({
-    queryKey: ['branding'],
-    queryFn: () => request('/api/branding'),
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-  });
+  const branding = useBranding();
 
   const name = me?.profile?.name ?? me?.sis_user_id ?? '';
   const universityName = branding.data?.name ?? me?.university?.name ?? '';

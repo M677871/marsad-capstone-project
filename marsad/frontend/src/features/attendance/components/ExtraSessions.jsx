@@ -3,8 +3,8 @@ import { useState } from 'react';
 
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel } from '../../../shared/components/Pieces.jsx';
-import { TODAY_KEY } from '../../dashboard/services/dashboard.service.js';
+import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { TODAY_KEY } from '../../../shared/api/query-keys.js';
 import {
   ADHOC_SESSIONS_KEY,
   CURRENT_SESSION_KEY,

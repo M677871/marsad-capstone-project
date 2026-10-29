@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 import { automationConfigKey, saveAutomationConfig, useAutomationConfig } from '../services/automation.service.js';
 
 export function CourseAutomationForm({ courseId }) {

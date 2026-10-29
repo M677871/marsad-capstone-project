@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { openEventStream } from '../../../shared/api/ws.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useCameraStream } from '../../../shared/hooks/useCameraStream.js';
 import {
   ATTENDANCE_KEY,

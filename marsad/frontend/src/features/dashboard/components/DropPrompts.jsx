@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
-import { DROP_PROMPTS_KEY, NOTIFICATIONS_KEY, answerDropPrompt, useDropPrompts } from '../services/automation.service.js';
+import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { NOTIFICATIONS_KEY } from '../../../shared/api/query-keys.js';
+import { DROP_PROMPTS_KEY, answerDropPrompt, useDropPrompts } from '../services/dashboard.service.js';
 
 /** Prompts grouped by course, each group and each prompt in the order the API returned them. */
 function byCourse(prompts) {

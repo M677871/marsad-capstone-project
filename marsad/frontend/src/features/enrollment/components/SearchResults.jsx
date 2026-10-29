@@ -1,4 +1,4 @@
-import { ErrorMessage } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 import { useStudentSearch } from '../services/enrollment.service.js';
 import { StudentSelect } from './StudentSelect.jsx';
 

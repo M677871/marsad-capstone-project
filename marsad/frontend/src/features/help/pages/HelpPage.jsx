@@ -1,5 +1,5 @@
 import { useAuth } from '../../../shared/auth/context.js';
-import { SectionLabel } from '../../../shared/components/Pieces.jsx';
+import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { Topic } from '../components/Topic.jsx';
 
 /**

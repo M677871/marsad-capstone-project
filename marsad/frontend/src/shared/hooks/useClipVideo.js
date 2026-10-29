@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 
-import { useAuth } from '../../../shared/auth/context.js';
-import { fetchClipBlob } from '../services/clips.service.js';
+import { useAuth } from '../auth/context.js';
+import { fetchClipBlob } from '../api/clips.js';
 
 export function useClipVideo(examId, eventId) {
   const { token } = useAuth();

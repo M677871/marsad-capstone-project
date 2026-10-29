@@ -2,7 +2,7 @@ import { Navigate, useNavigate } from 'react-router';
 
 import { useAuth } from '../../shared/auth/context.js';
 import { beginSisLogin } from '../../shared/auth/sisLogin.js';
-import { LoginLayout } from '../../shared/components/LoginLayout.jsx';
+import { LoginLayout } from '../../shared/layout/LoginLayout.jsx';
 
 /**
  * Spec §4.1.2: exactly two entry points.

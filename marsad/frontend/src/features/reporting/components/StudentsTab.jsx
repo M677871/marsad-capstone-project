@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { StatusPill } from '../../../shared/components/Pieces.jsx';
+import { StatusPill } from '../../../shared/ui/Pieces.jsx';
 import DataTable from './DataTable.jsx';
 import StatusFilter, { useStatusFilter } from './StatusFilter.jsx';
 import StudentDetail from './StudentDetail.jsx';

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
-import { ReportClip } from '../../proctoring/components/ReportClip.jsx';
-import { useReviewFlag } from '../../proctoring/services/clips.service.js';
+import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { ReportClip } from './ReportClip.jsx';
+import { useReviewFlag } from '../services/clips.service.js';
 import DataTable from './DataTable.jsx';
 import { EventTable } from './EventTable.jsx';
 import { downloadExport, useExamStudents } from '../services/reporting.service.js';

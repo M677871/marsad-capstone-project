@@ -1,5 +1,5 @@
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useNotificationChannels, useNotifications } from '../services/automation.service.js';
 
 const LABEL = {

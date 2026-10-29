@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useCameraStream } from '../../../shared/hooks/useCameraStream.js';
 
 export function Streaming({ paired, code, onStop }) {

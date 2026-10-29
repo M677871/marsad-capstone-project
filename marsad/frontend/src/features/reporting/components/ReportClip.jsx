@@ -1,9 +1,9 @@
 import { useState } from 'react';
 
 import { useClip } from '../services/clips.service.js';
-import { clipView } from '../utils/clip-state.js';
-import { Decision } from './Decision.jsx';
-import { ClipPanel } from './ClipPanel.jsx';
+import { clipView } from '../../../shared/utils/clip-state.js';
+import { Decision } from '../../../shared/ui/Decision.jsx';
+import { ClipPanel } from '../../../shared/ui/ClipPanel.jsx';
 
 /**
  * A flag in a report: its clip is asked for only when someone opens it, through the same

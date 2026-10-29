@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../../../shared/api/http.js';
-import { fetchClipBlob } from './clips.service.js';
+import { ApiError } from './http.js';
+import { fetchClipBlob } from './clips.js';
 
 afterEach(() => vi.restoreAllMocks());
 

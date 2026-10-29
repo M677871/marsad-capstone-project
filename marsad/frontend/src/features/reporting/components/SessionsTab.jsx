@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import DataTable from './DataTable.jsx';
 import { downloadExport, useSessionStudents, useSessions } from '../services/reporting.service.js';
 import { apiFilters } from '../utils/filters.js';

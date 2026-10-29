@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage } from '../../../shared/components/Pieces.jsx';
-import { LoginLayout } from '../../../shared/components/LoginLayout.jsx';
+import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
+import { LoginLayout } from '../../../shared/layout/LoginLayout.jsx';
 
 /**
  * Mrsad's own local account — the single exception to "no local accounts" (spec §4.2). It is

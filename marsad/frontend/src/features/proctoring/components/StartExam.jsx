@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import RecordingNotice from './RecordingNotice.jsx';
 import { EXAMS_KEY, startExam } from '../services/proctoring.service.js';
 

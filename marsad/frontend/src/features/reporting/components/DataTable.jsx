@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useState } from 'react';
 
-import { ErrorMessage } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 import {
   PAGE_SIZES,
   ariaSort,

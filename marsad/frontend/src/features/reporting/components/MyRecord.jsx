@@ -1,4 +1,4 @@
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useMyRecords } from '../services/reporting.service.js';
 import { percent, when } from '../utils/present.js';
 

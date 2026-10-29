@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useExamsAwaitingReview, useRunningExams } from '../services/proctoring.service.js';
 import { time } from '../utils/proctoring-format.js';
 import { StartExam } from '../components/StartExam.jsx';

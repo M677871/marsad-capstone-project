@@ -29,6 +29,9 @@ throwaway databases and the `E2E_*` variables described in `e2e/env.js`. How to 
 the [root README](../../README.md#the-end-to-end-suite).
 
 ## Layout
+> The tree below is the layout of 2026-10-26, kept for its history. The layered refactor of the
+> same day moved a few folders; the next section shows where.
+
 The folder shape follows the frontend of the team's reference repository (rules and every file's
 move: [docs/FRONTEND_STRUCTURE_PLAN.md](../docs/FRONTEND_STRUCTURE_PLAN.md)).
 ```
@@ -66,3 +69,27 @@ Tests sit beside the module they test (`pages/AttendancePage.test.jsx` beside
 In every feature, **reads are TanStack Query hooks** in its service file. **Writes are plain
 functions** there, which the page calls inside its own `useMutation`. The rules for the header,
 the logo, the theme and sign-in are in [CLAUDE.md](../CLAUDE.md), "Frontend rules".
+
+## Layout (layered, since 2026-10-26)
+The rules are in [docs/ARCHITECTURE_STANDARD.md](../docs/ARCHITECTURE_STANDARD.md) §8.
+```
+src/
+  main.jsx  App.jsx          App.jsx imports each page through its feature's index.js
+  app/queryClient.js
+  config/env.js              API_URL and WS_URL: the one module reading import.meta.env
+                             (the SIS login handshake reads its own two settings)
+  shared/                    used by two or more features; imports no feature
+    api/                     http.js, ws.js, sections.js, branding.js, query-keys.js, clips.js
+    auth/                    the session and the SIS login handshake (unchanged)
+    data/                    navigation.js: the five header items
+    layout/                  Shell, Header, Footer, LoginLayout, UserMenu, ThemeToggle, NotFound
+    ui/                      Pieces, BrandLogo, ClipPanel, Decision
+    hooks/                   useCamera, useCameraStream, useTheme, useClipVideo
+    utils/                   clip-state.js
+    styles/                  global.css (was App.css), tokens.css, clips.css
+  features/<feature>/        index.js, and pages/ components/ hooks/ services/ utils/ styles/
+                             as it needs (auth/ is the handshake and keeps its two files)
+scripts/check-structure.mjs  checks the folders and the boundaries
+```
+Check the structure with `node scripts/check-structure.mjs`. It reads the source only and exits 1
+on any breach.

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 
-import { ErrorMessage } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage } from './Pieces.jsx';
 import { keptUntil, markerPercent, secondsLabel } from '../utils/clip-state.js';
-import '../clips.css';
+import '../styles/clips.css';
 import { useClipVideo } from '../hooks/useClipVideo.js';
 
 /**

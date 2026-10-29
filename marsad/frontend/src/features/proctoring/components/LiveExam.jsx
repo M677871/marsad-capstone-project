@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { openEventStream } from '../../../shared/api/ws.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import FlagRow from './FlagRow.jsx';
 import { useFlagIncident } from '../services/clips.service.js';
 import { useCameraStream } from '../../../shared/hooks/useCameraStream.js';

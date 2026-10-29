@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Navigate } from 'react-router';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { Footer } from '../../../shared/components/Footer.jsx';
-import { ThemeToggle } from '../../../shared/components/ThemeToggle.jsx';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { Footer } from '../../../shared/layout/Footer.jsx';
+import { ThemeToggle } from '../../../shared/layout/ThemeToggle.jsx';
+import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import {
   UNIVERSITIES_KEY,
   onboardUniversity,

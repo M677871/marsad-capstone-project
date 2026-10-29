@@ -1,4 +1,4 @@
-import { StatusPill } from '../../../shared/components/Pieces.jsx';
+import { StatusPill } from './Pieces.jsx';
 
 /** The decision buttons for a flag, or its decision once made. */
 export function Decision({ event, onDecide, pending }) {

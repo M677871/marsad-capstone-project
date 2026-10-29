@@ -1,4 +1,4 @@
-import { SectionLabel } from '../../../shared/components/Pieces.jsx';
+import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { usePendingFinalization } from '../services/attendance.service.js';
 
 /**

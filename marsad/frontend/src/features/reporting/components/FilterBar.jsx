@@ -1,4 +1,4 @@
-import { Card, ErrorMessage, SectionLabel } from '../../../shared/components/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useSections } from '../services/reporting.service.js';
 
 /** Semester → Course → Section, and a date range. Every change goes straight into the URL. */

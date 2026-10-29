@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/context.js';
 import { Footer } from './Footer.jsx';
 import { Header } from './Header.jsx';
-import { ErrorMessage } from './Pieces.jsx';
+import { ErrorMessage } from '../ui/Pieces.jsx';
 
 /** The university-facing shell: header with the live logo and five nav items, plus the footer. */
 export function Shell() {

@@ -1,5 +1,5 @@
 import { useAuth } from '../../../shared/auth/context.js';
-import { StatusPill } from '../../../shared/components/Pieces.jsx';
+import { StatusPill } from '../../../shared/ui/Pieces.jsx';
 import DataTable from './DataTable.jsx';
 import ExamReport from './ExamReport.jsx';
 import { downloadExport, useExams } from '../services/reporting.service.js';
