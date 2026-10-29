@@ -13,6 +13,10 @@ between it and this one.
 | [ARCHITECTURE_REFACTOR.md](ARCHITECTURE_REFACTOR.md) | The 2026-09/10 refactor into feature modules: the audit, the target layout, the plan, and what each step settled. |
 | [CLEANUP_REPORT.md](CLEANUP_REPORT.md) | The cleanup after the refactor: each candidate, its evidence, what was moved to `marsad/_cleanup_trash/`, and what waits on the team. |
 | [FRONTEND.md](FRONTEND.md) | How the dashboard's code is organised: the folder rules, adding a feature, routing and guards, the API and WebSocket layer, state, styling and testing. |
+| [ARCHITECTURE_STANDARD.md](ARCHITECTURE_STANDARD.md) | The layered layout (2026-10-26): every feature's layer folders, the rules and patterns, the frozen pieces and exceptions, how each batch was proved, and every file's old and new path. |
+| [ADDING_A_FEATURE.md](ADDING_A_FEATURE.md) | Adding a feature to the backend and the dashboard, step by step, and the checks to run. |
+| [CONFIGURATION.md](CONFIGURATION.md) | Every setting by name: where it is read, whether it is required or secret, and how to add one. |
+| [MIDDLEWARE.md](MIDDLEWARE.md) | CORS, the security headers and the exception handlers: what each does and the order they run in. |
 | [FRONTEND_STRUCTURE_PLAN.md](FRONTEND_STRUCTURE_PLAN.md) | The 2026-10 move of the frontend to the reference repo's layout: the reference's conventions, every file's old and new path, and where Mrsad deliberately differs. |
 | [ML_EVALUATION.md](ML_EVALUATION.md) | How the face model was measured, and why the platform runs on stock VGGFace2 with the thresholds it uses. |
 | [AI.md](AI.md) | Every AI, ML, computer-vision and automation piece, in the order you would build it, each with its inputs, outputs and logic. |

@@ -91,6 +91,24 @@ the two tests that patched through the second alias name `app.features.proctorin
 CLEANUP_REPORT.md, "The 2026-10-13 pass"). The four-gate verification of every move is recorded
 in ARCHITECTURE_REFACTOR.md §8.
 
+**The layered layout (2026-10-26).** Inside every feature, and inside `core/`, each layer is now
+a folder: `models/`, `dto/`, `validators/`, `repositories/`, `services/`, `routes/`,
+`dependencies/` and `jobs/` on the backend; `pages/`, `components/`, `hooks/`, `services/`,
+`utils/` and `styles/` (with an `index.js`) on the frontend. Behaviour did not change, and that
+was proved batch by batch: the same tests with the same ids, the same SQL in the same order,
+the same HTTP responses, the same OpenAPI document and schema, identical frozen code, the same
+CSS bytes and the same pages in a browser. The rules, the proofs and every file's old and new
+path are in [ARCHITECTURE_STANDARD.md](ARCHITECTURE_STANDARD.md). **File paths named in the
+sections below predate it**; §10 there maps each to where it lives now. In particular:
+- `core/config.py` is the package `core/config/` (one typed group per concern;
+  [CONFIGURATION.md](CONFIGURATION.md)), and CORS, the security headers and the exception
+  handlers are in `core/middleware/` ([MIDDLEWARE.md](MIDDLEWARE.md));
+- `core/auth.py` is `core/auth/tokens.py`, `core/sis_client.py` is `core/sis_client/client.py`
+  (still the only SIS I/O), and `core/deps.py` is `core/dependencies/`;
+- `app/ws.py` is `features/realtime/routes/websocket_routes.py`;
+- each feature's `routes.py`, `service.py`, `schemas.py` and `models.py` are its `routes/`,
+  `services/` (queries in `repositories/`), `dto/` and `models/` folders.
+
 ---
 
 ## 1. Local infrastructure
