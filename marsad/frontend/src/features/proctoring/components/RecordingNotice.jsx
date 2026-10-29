@@ -1,5 +1,5 @@
 import { useClipPolicy } from '../services/clips.service.js';
-import { recordingNotice } from '../utils/clip-state.js';
+import { recordingNotice } from '../../../shared/utils/clip-state.js';
 
 /**
  * On the exam start screen: the exam is recorded for integrity review, what that means, and for

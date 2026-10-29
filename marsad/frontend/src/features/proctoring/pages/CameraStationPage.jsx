@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { ErrorMessage } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 import { pairCamera } from '../services/proctoring.service.js';
 import { Streaming } from '../components/Streaming.jsx';
 

@@ -14,9 +14,9 @@ from sqlalchemy import select
 
 from app.core.auth import SISClaims
 from app.core.enums import Role, StudentStatus
-from app.core.identity.access import can_view_student
-from app.core.identity.principal import Principal
-from app.core.reference.academic import CourseSection
+from app.core.identity.services.access import can_view_student
+from app.core.identity.services.principal import Principal
+from app.core.reference.models.academic import CourseSection
 from app.models import FaceEmbedding, Instructor, Student, University
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import OTHER_MODEL_VERSION, StubInferencePool, photo

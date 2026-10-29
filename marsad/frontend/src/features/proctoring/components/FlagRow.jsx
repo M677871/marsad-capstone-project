@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
 import { ClipCell } from './ClipCell.jsx';
-import { ClipPanel } from './ClipPanel.jsx';
-import { Decision } from './Decision.jsx';
+import { ClipPanel } from '../../../shared/ui/ClipPanel.jsx';
+import { Decision } from '../../../shared/ui/Decision.jsx';
 
 /**
  * One flag in the live review table, with its evidence clip.

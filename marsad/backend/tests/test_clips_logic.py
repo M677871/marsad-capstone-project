@@ -13,15 +13,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.core.enums import ClipScope, ProctoringReviewStatus
-from app.features.proctoring.clips.buffer import FrameBuffers, RingFrameBuffer
-from app.features.proctoring.clips.ports import Crop, Frame
-from app.features.proctoring.clips.recorder import ClipJob, ClipRecorder
-from app.features.proctoring.clips.streaming import (
-    ByteRange,
-    RangeNotSatisfiableError,
-    parse_range,
-)
-from app.features.proctoring.clips.window import (
+from app.features.proctoring.clips.services.clip_recorder import ClipJob, ClipRecorder
+from app.features.proctoring.clips.services.clip_window import (
     ClipPolicy,
     Moment,
     Retention,
@@ -33,6 +26,13 @@ from app.features.proctoring.clips.window import (
     plan_frames,
     purge_after,
     window_for,
+)
+from app.features.proctoring.clips.services.frame_buffer import FrameBuffers, RingFrameBuffer
+from app.features.proctoring.clips.services.ports import Crop, Frame
+from app.features.proctoring.clips.validators.range_header import (
+    ByteRange,
+    RangeNotSatisfiableError,
+    parse_range,
 )
 from tests.fake_inference import room_jpeg
 

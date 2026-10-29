@@ -23,8 +23,8 @@ import pytest
 from sqlalchemy import select
 
 from app.core.enums import ProctoringEventType, ProctoringReviewStatus
-from app.features.proctoring import service as exam_service
-from app.features.proctoring import service as feature_service
+from app.features.proctoring.services import exam_service
+from app.features.proctoring.services import exam_service as feature_service
 from app.models import Course, CourseSection, ExamSession, ProctoringEvent
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_sis import FakeSIS
@@ -113,7 +113,9 @@ async def test_patching_verify_password_through_the_old_path_reaches_pairing(
         checked.append(password)
         return False
 
-    monkeypatch.setattr("app.features.proctoring.service.verify_password", refuse_everything)
+    monkeypatch.setattr(
+        "app.features.proctoring.services.exam_service.verify_password", refuse_everything
+    )
     response = await api.client.post("/api/exams/pair", json={"code": code})
     # With the real check this very code pairs; only the patched one can refuse it.
     assert response.status_code == 401

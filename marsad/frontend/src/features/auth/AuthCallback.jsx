@@ -3,8 +3,8 @@ import { Link, useNavigate } from 'react-router';
 
 import { useAuth } from '../../shared/auth/context.js';
 import { completeSisLogin, stripFragment } from '../../shared/auth/sisLogin.js';
-import { Footer } from '../../shared/components/Footer.jsx';
-import { Card } from '../../shared/components/Pieces.jsx';
+import { Footer } from '../../shared/layout/Footer.jsx';
+import { Card } from '../../shared/ui/Pieces.jsx';
 
 /**
  * Where the SIS sends the browser back: redirect_uri#token=…&state=…

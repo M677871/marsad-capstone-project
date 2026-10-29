@@ -20,7 +20,7 @@ from sqlalchemy import select
 
 from app.core.enums import ProctoringEventType, ProctoringReviewStatus
 from app.features.absence_automation import state_machine as absence_automation
-from app.features.proctoring import service as exam_service
+from app.features.proctoring.services import exam_service
 from app.models import (
     Course,
     CourseSection,

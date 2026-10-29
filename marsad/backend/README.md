@@ -59,6 +59,9 @@ that is not set up. `GET /api/health` reports the same.
 - **The end-to-end suite** drives this API through the dashboard (see the root README).
 
 ## Layout
+> The tree below is the file-level layout from before 2026-10-26, kept for its history. The
+> layered layout that replaced it is in the next section.
+
 ```
 app/
   main.py            the composition root: settings, shared services, routers, background tasks
@@ -90,3 +93,33 @@ tests/               pytest; fake_sis.py stands in for the SIS at the HTTP bound
 ```
 The layout and the reasons for it are in
 [docs/ARCHITECTURE_REFACTOR.md](../docs/ARCHITECTURE_REFACTOR.md).
+
+## Layout (layered, since 2026-10-26)
+The rules are in [docs/ARCHITECTURE_STANDARD.md](../docs/ARCHITECTURE_STANDARD.md), the settings in
+[docs/CONFIGURATION.md](../docs/CONFIGURATION.md), the middleware in
+[docs/MIDDLEWARE.md](../docs/MIDDLEWARE.md), and adding a feature in
+[docs/ADDING_A_FEATURE.md](../docs/ADDING_A_FEATURE.md).
+```
+app/
+  main.py router.py models.py ticker.py cli.py   the composition root (they import features)
+  core/                shared by every feature; imports no feature
+    config/            Settings: one typed group per concern, one cached instance
+    middleware/        CORS, security headers, exception handlers (registered in that order)
+    auth/              tokens.py (SIS RS256 and admin HS256; frozen), passwords.py, rate_limit.py
+    sis_client/        client.py: the ONLY SIS I/O; ports.py: the interfaces features depend on
+    database/ errors/ enums/ dto/ logging/ inference/
+    dependencies/      providers.py (app.state lookups), guards.py (UniversityUser, ...)
+    identity/          models/ (PlatformAdmin), services/ (principal, access)
+    reference/         models/ (tenant, people, academic), services/ (sync, periodic_sync)
+    audit/             models/ (notification_log, manual_override_log)
+    notifications/     channels, outbox, templates
+    realtime/          hub, protocol (frozen)
+    surface.py         lazy_exports: a package that re-exports names on first use
+  features/<feature>/  __init__.py (what other code may use) and the layer folders it needs:
+                       models/ dto/ validators/ repositories/ services/ routes/ dependencies/ jobs/
+    admin health identity sync notifications scheduling enrollment attendance
+    absence_automation proctoring (+ clips/) reporting (+ workspace/) realtime (the two sockets)
+scripts/check_structure.py   checks the layout and the dependency direction
+```
+Check the structure with `.venv/Scripts/python scripts/check_structure.py`. It reads the source
+only and exits 1 on any breach.

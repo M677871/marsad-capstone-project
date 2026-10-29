@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
-import { ErrorMessage, SectionLabel } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useEnrollmentStudents } from '../services/enrollment.service.js';
 import { StudentSearch } from '../components/StudentSearch.jsx';
 import { StudentSelect } from '../components/StudentSelect.jsx';

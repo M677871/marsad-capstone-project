@@ -24,8 +24,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.auth import verify_sis_token
 from app.core.config import Settings
 from app.core.errors import APIError
-from app.core.identity.principal import Principal, resolve_principal
-from app.core.reference.sync import SyncService
+from app.core.identity.services.principal import Principal, resolve_principal
+from app.core.reference.services.sync import SyncService
 from app.core.sis_client import SISClient
 
 logger = logging.getLogger("app.ws")

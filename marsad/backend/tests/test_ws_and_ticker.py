@@ -19,8 +19,8 @@ from sqlalchemy import select
 
 from app.core.enums import AttendanceSessionStatus
 from app.core.realtime.hub import Event, EventHub
-from app.features.attendance import service as attendance_service
-from app.features.attendance.live_state import LiveSessionRegistry
+from app.features.attendance.services import attendance_service
+from app.features.attendance.services.live_session_registry import LiveSessionRegistry
 from app.models import AttendanceSession, Course, CourseSection
 from app.ticker import end_overdue_sessions
 from tests.conftest import Api, bearer, build_api, make_settings
@@ -440,7 +440,8 @@ async def test_ending_closes_the_live_session_so_frames_stop_counting(taking: Ap
             names={e.student_id: e.name for e in roster},
             already_present=set(),
             thresholds=__import__(
-                "app.features.attendance.live", fromlist=["thresholds_from"]
+                "app.features.attendance.services.live_attendance_service",
+                fromlist=["thresholds_from"],
             ).thresholds_from(taking.settings),
             confirm_k=taking.settings.confirm_k,
             window_seconds=taking.settings.confirm_window_seconds,

@@ -1,20 +1,26 @@
 import { Navigate, Route, Routes } from 'react-router';
 
-import { Shell } from './shared/components/Shell.jsx';
-import Attendance from './features/attendance/pages/AttendancePage.jsx';
+import { Shell } from './shared/layout/Shell.jsx';
+import { AttendancePage as Attendance } from './features/attendance/index.js';
 import AuthCallback from './features/auth/AuthCallback.jsx';
-import CameraStation from './features/proctoring/pages/CameraStationPage.jsx';
-import Dashboard from './features/dashboard/pages/DashboardPage.jsx';
-import CourseSettings from './features/automation/pages/CourseSettingsPage.jsx';
-import Enrollment from './features/enrollment/pages/EnrollmentPage.jsx';
-import Help from './features/help/pages/HelpPage.jsx';
+import {
+  CameraStationPage as CameraStation,
+  ProctoringPage as Proctoring,
+} from './features/proctoring/index.js';
+import { DashboardPage as Dashboard } from './features/dashboard/index.js';
+import {
+  CourseSettingsPage as CourseSettings,
+  NotificationsPage as Notifications,
+} from './features/automation/index.js';
+import { EnrollmentPage as Enrollment } from './features/enrollment/index.js';
+import { HelpPage as Help } from './features/help/index.js';
 import Home from './features/auth/Home.jsx';
-import NotFound from './shared/components/NotFound.jsx';
-import Notifications from './features/automation/pages/NotificationsPage.jsx';
-import Proctoring from './features/proctoring/pages/ProctoringPage.jsx';
-import Reports from './features/reporting/pages/ReportsPage.jsx';
-import AdminConsole from './features/admin/pages/AdminConsolePage.jsx';
-import AdminLogin from './features/admin/pages/AdminLoginPage.jsx';
+import NotFound from './shared/layout/NotFound.jsx';
+import { ReportsPage as Reports } from './features/reporting/index.js';
+import {
+  AdminConsolePage as AdminConsole,
+  AdminLoginPage as AdminLogin,
+} from './features/admin/index.js';
 
 export default function App() {
   return (

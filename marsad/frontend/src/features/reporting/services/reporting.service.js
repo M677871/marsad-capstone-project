@@ -4,7 +4,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { API_URL } from '../../../shared/api/config.js';
+import { API_URL } from '../../../config/env.js';
 import { ApiError } from '../../../shared/api/http.js';
 import { useAuth } from '../../../shared/auth/context.js';
 import { apiFilters, hasScope, toQueryString } from '../utils/filters.js';

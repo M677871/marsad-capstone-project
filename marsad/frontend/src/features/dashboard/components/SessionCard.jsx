@@ -1,4 +1,4 @@
-import { Card, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { Card, StatusPill } from '../../../shared/ui/Pieces.jsx';
 
 export function SessionCard({ session }) {
   const sections = session.sections.map((s) => s.section_name).join(', ');

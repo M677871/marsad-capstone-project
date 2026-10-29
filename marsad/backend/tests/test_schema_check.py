@@ -11,8 +11,8 @@ import logging
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.core import migrations
-from app.core.migrations import SchemaBehindError, ensure_schema_current, verdict
+from app.core.database import migrations
+from app.core.database.migrations import SchemaBehindError, ensure_schema_current, verdict
 from app.main import create_app
 from tests.conftest import make_settings
 from tests.fake_sis import FakeSIS

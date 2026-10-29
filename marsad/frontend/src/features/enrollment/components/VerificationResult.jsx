@@ -1,4 +1,4 @@
-import { StatusPill } from '../../../shared/components/Pieces.jsx';
+import { StatusPill } from '../../../shared/ui/Pieces.jsx';
 
 export function VerificationResult({ verification, student }) {
   const { outcome, is_expected_student: expected, best, runner_up: runnerUp } = verification;

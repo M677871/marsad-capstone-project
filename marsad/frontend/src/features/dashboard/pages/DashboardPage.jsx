@@ -1,6 +1,6 @@
 import { useAuth } from '../../../shared/auth/context.js';
-import DropPrompts from '../../automation/components/DropPrompts.jsx';
-import { ErrorMessage, SectionLabel } from '../../../shared/components/Pieces.jsx';
+import DropPrompts from '../components/DropPrompts.jsx';
+import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useToday } from '../services/dashboard.service.js';
 import { SessionCard } from '../components/SessionCard.jsx';
 

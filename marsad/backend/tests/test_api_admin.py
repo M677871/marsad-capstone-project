@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.cli import CommandError, create_platform_admin
+from app.core.auth import verify_password
 from app.core.enums import SyncStatus
-from app.core.passwords import verify_password
 from app.models import PlatformAdmin, Student, University
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, BACKEND_DIR, TEST_ENV, Api, bearer
 

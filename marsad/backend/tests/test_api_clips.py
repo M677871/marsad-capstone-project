@@ -27,11 +27,11 @@ from app.core.enums import (
     Role,
 )
 from app.core.notifications import templates
-from app.features.proctoring.clips import service as clip_service
-from app.features.proctoring.clips.encoder import FfmpegClipEncoder, find_ffmpeg
+from app.features.proctoring.clips.jobs.clip_worker import run_purge
 from app.features.proctoring.clips.models import ProctoringClip, ProctoringClipAccess
-from app.features.proctoring.clips.ports import ClipEncodingError, Frame
-from app.features.proctoring.clips.worker import run_purge
+from app.features.proctoring.clips.services import clip_service
+from app.features.proctoring.clips.services.ffmpeg_encoder import FfmpegClipEncoder, find_ffmpeg
+from app.features.proctoring.clips.services.ports import ClipEncodingError, Frame
 from app.models import CourseSection as Section
 from app.models import (
     ExamSession,

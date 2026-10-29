@@ -15,9 +15,9 @@ import pytest
 from sqlalchemy import select
 
 from app.core.enums import AttendanceSessionStatus, AttendanceStatus, StudentStatus
-from app.features.attendance import live as live_attendance
-from app.features.attendance.live_state import LiveSessionRegistry
-from app.features.attendance.service import records_for, session_roster
+from app.features.attendance.services import live_attendance_service as live_attendance
+from app.features.attendance.services.attendance_service import records_for, session_roster
+from app.features.attendance.services.live_session_registry import LiveSessionRegistry
 from app.models import Attendance, AttendanceSession, ManualOverrideLog, Student
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import STUB_MODEL_VERSION, StubInferencePool, vector_for

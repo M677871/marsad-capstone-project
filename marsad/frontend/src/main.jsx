@@ -6,7 +6,7 @@ import { BrowserRouter } from 'react-router';
 import App from './App.jsx';
 import { queryClient } from './app/queryClient.js';
 import { AuthProvider } from './shared/auth/AuthContext.jsx';
-import './App.css';
+import './shared/styles/global.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

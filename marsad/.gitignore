@@ -26,6 +26,7 @@ coverage/
 test-results/
 playwright-report/
 blob-report/
+figma-plugin/
 
 # Synthetic camera video built from LFW for the Phase 6 end-to-end test (rebuild it with
 # frontend/e2e/make_y4m.py; it is tens of MB of derived data)

@@ -3,7 +3,7 @@
 // The token goes in the FIRST MESSAGE, never the URL: a query string ends up in server logs and
 // in document.referrer, which is the same reason the SIS login uses a fragment (§6.2).
 
-import { WS_URL } from './config.js';
+import { WS_URL } from '../../config/env.js';
 
 /**
  * Live attendance events for the sections this user can see.

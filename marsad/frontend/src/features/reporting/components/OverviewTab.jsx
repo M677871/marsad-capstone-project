@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Card, ErrorMessage, SectionLabel } from '../../../shared/components/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useDailyDigest, useOverview, useSemesterSummary } from '../services/reporting.service.js';
 import { onlyTime, percent } from '../utils/present.js';
 

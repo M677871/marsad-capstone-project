@@ -1,7 +1,7 @@
 import { useAuth } from '../../../shared/auth/context.js';
-import { StatusPill } from '../../../shared/components/Pieces.jsx';
-import { ReportClip } from '../../proctoring/components/ReportClip.jsx';
-import { useReviewFlag } from '../../proctoring/services/clips.service.js';
+import { StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { ReportClip } from './ReportClip.jsx';
+import { useReviewFlag } from '../services/clips.service.js';
 import { REVIEW_LABEL, eventConfidence, eventLabel, when } from '../utils/present.js';
 
 /**

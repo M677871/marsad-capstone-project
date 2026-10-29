@@ -10,7 +10,8 @@ agent.
 **Last updated:** 2026-10-13 (the refactor's last moves, and the demo folder retired);
 2026-10-14 (the ML pipelines' architecture and accuracy work, [ML_PIPELINE.md](ML_PIPELINE.md));
 2026-10-14 (one face, one identity at enrollment, and the enrollment search: ARCHITECTURE.md §5.9);
-2026-10-26 (the frontend's folders moved to the reference repo's layout: FRONTEND_STRUCTURE_PLAN.md)
+2026-10-26 (the frontend's folders moved to the reference repo's layout: FRONTEND_STRUCTURE_PLAN.md);
+2026-10-27 (the layered refactor of backend and frontend: ARCHITECTURE_STANDARD.md)
 
 ## Phases
 
@@ -37,6 +38,37 @@ The root [README.md](../../README.md) says how to run and demo the platform, and
 [run.md](../../run.md) how to start and stop it day to day.
 
 ### Since the plan
+- **The layered refactor** (2026-10-26/27, [ARCHITECTURE_STANDARD.md](ARCHITECTURE_STANDARD.md)).
+  - **What changed:** where code lives, never what it does.
+    - Backend: every feature is `__init__.py` plus the layer folders it needs (`models/`, `dto/`,
+      `validators/`, `repositories/`, `services/`, `routes/`, `dependencies/`, `jobs/`).
+    - Core: `core/config/` (typed settings groups, one cached `Settings`), `core/middleware/` (CORS,
+      security headers, exception handlers), and `auth/`, `sis_client/`, `database/`,
+      `dependencies/` and `enums/` as packages. `app/ws.py` is now `features/realtime/`.
+    - Frontend: `src/config/env.js`; `shared/{api,auth,data,layout,ui,hooks,utils,styles}`; an
+      `index.js` per feature; the clip viewer both proctoring and reporting render in `shared/`.
+    - Docs: [CONFIGURATION.md](CONFIGURATION.md), [MIDDLEWARE.md](MIDDLEWARE.md) and
+      [ADDING_A_FEATURE.md](ADDING_A_FEATURE.md); `scripts/check_structure.py` (backend) and
+      `scripts/check-structure.mjs` (frontend) check the layout.
+  - **Verified after every batch** (arch-02 to arch-18: the foundation, then one feature per
+    batch, then core's sub-packages and these docs):
+    - ruff, ruff format, mypy `--strict` and ESLint clean;
+    - pytest's 710 ids with the same outcomes (705 passed, 5 `tests/live` skipped with the dev SIS
+      down), and every statement, COMMIT and ROLLBACK in the same order, test by test, outside the
+      known run-to-run noise;
+    - the OpenAPI document, route table, dependency trees and DDL identical, and `alembic heads`
+      still `2349f6f9f422`;
+    - the frozen pieces' code objects identical. Their files are byte-identical, except two import
+      lines each in `state_machine.py` and `protocol.py` once the core packages moved;
+    - the settings identical, with secrets compared by hash;
+    - 209 HTTP requests identical on a fresh stack, CORS preflights and 4xx included;
+    - Vitest 235/235 with the same names; the production CSS byte-identical and the app's bundle
+      the same statements;
+    - both Playwright suites (19 and 6) with the same ids;
+    - a crawl of every route as every role showing the same DOM before and after.
+  - **The originals** are in `_cleanup_trash/` (MANIFEST.md, "The 2026-10-26 layered refactor").
+  - **Waiting on you:** the "Needs your decision" list in the refactor's final report; the same
+    items are recorded in ARCHITECTURE_STANDARD.md §7.
 - **The frontend moved to the reference repo's layout** (2026-10-26,
   [FRONTEND_STRUCTURE_PLAN.md](FRONTEND_STRUCTURE_PLAN.md), guide in [FRONTEND.md](FRONTEND.md)).
   - **What changed:** file locations only. `src/main.jsx`, `src/App.jsx`, `src/App.css` at the root;

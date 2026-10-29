@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { SectionLabel } from '../../../shared/components/Pieces.jsx';
+import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { cameraCodesKey, issueCameraCode, useCameraCodes } from '../services/proctoring.service.js';
 
 /** Extra room cameras join with a short code (spec §4.5, D1). */

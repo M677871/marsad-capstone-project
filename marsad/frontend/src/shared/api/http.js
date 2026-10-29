@@ -1,7 +1,7 @@
 // Thin fetch wrapper for the Mrsad API. Errors always arrive as
 // { error: { code, message, details? } } (see marsad/CLAUDE.md), surfaced here as ApiError.
 
-import { API_URL } from './config.js';
+import { API_URL } from '../../config/env.js';
 
 export class ApiError extends Error {
   constructor(status, code, message, details) {

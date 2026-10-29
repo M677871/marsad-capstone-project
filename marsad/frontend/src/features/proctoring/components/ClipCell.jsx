@@ -1,4 +1,4 @@
-import { clipView, secondsLabel } from '../utils/clip-state.js';
+import { clipView, secondsLabel } from '../../../shared/utils/clip-state.js';
 
 /** The compact state of a flag's clip, for an event row: a button when it can be watched. */
 export function ClipCell({ clip, open, onToggle }) {

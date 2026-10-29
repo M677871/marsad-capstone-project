@@ -28,10 +28,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.notifications.channels import Channels
 from app.core.realtime.hub import EventHub
-from app.features.attendance.jobs import end_overdue_sessions
-from app.features.attendance.live_state import LiveSessionRegistry
-from app.features.proctoring.jobs import close_due_grace_windows, end_overdue_exams
-from app.features.proctoring.live_state import LiveExamRegistry
+from app.features.attendance import LiveSessionRegistry, end_overdue_sessions
+from app.features.proctoring import LiveExamRegistry, close_due_grace_windows, end_overdue_exams
 
 logger = logging.getLogger("app.ticker")
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { StatusPill } from '../../../shared/components/Pieces.jsx';
+import { StatusPill } from '../../../shared/ui/Pieces.jsx';
 
 const DUPLICATE_TITLES = {
   same_photo: 'This photo is already enrolled for another student',

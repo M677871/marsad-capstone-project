@@ -36,8 +36,8 @@ from app.core.notifications import outbox
 from app.core.notifications.channels import DeliveryError, NotConfiguredError
 from app.core.notifications.templates import Message
 from app.core.realtime.hub import Event
-from app.features.proctoring import service as exam_service
 from app.features.proctoring.jobs import close_due_grace_windows
+from app.features.proctoring.services import exam_service
 from app.models import (
     AbsenceAutomationConfig,
     AbsenceAutomationState,

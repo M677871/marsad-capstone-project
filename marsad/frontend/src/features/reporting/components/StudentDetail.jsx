@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/components/Pieces.jsx';
+import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useStudentDetail } from '../services/reporting.service.js';
 import {
   PROMPT_LABEL,
