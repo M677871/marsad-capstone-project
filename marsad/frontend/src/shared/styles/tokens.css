@@ -1,0 +1,49 @@
+/* Design tokens taken from project idea/dashboard_design_reference.png: an off-white ground,
+   white cards with a thin warm-grey border and generous radius, small uppercase labels with
+   letter-spacing, and green status pills. The accent is deliberately black on the light theme
+   and white on the dark one, not the reference's teal (the team's choice). Where the image and
+   the spec disagree, the spec wins (see global.css and Dashboard.jsx: an empty day renders nothing at all). */
+
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface-muted: #f2f0ec;
+  --border: #e6e3dc;
+  --text: #14140f;
+  --text-muted: #6b6760;
+  --accent: #14140f;
+  --accent-contrast: #ffffff;
+  --success-bg: #e7f3e9;
+  --success-text: #2e7d46;
+  --warning-bg: #fdf1dd;
+  --warning-text: #8a5a11;
+  --danger-bg: #fbe9e7;
+  --danger-text: #a3271c;
+
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 2px rgb(20 20 15 / 4%);
+  --space: 1rem;
+  /* One column for the header and the page below it, so their edges always line up. */
+  --content-max: 1040px;
+  --gutter: 2rem;
+  --font: 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+[data-theme='dark'] {
+  --bg: #161614;
+  --surface: #1f1f1d;
+  --surface-muted: #262624;
+  --border: #35342f;
+  --text: #f5f3ee;
+  --text-muted: #a9a49b;
+  --accent: #f5f3ee;
+  --accent-contrast: #161614;
+  --success-bg: #1d3325;
+  --success-text: #8fd6a4;
+  --warning-bg: #35291339;
+  --warning-text: #e4b767;
+  --danger-bg: #3a1f1c;
+  --danger-text: #f0a79c;
+  --shadow: none;
+}

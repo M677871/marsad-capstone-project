@@ -1,0 +1,43 @@
+{
+  "resolution": "1280x720",
+  "torch_threads": 4,
+  "runs_per_point": 5,
+  "measurements": [
+    {
+      "seats": 1,
+      "faces_found": 1,
+      "people_found": 1,
+      "pre_attendance_fps": 4.64,
+      "pre_attendance_ms": 215.3,
+      "monitoring_fps": 6.29,
+      "monitoring_ms": 159.0
+    },
+    {
+      "seats": 4,
+      "faces_found": 4,
+      "people_found": 4,
+      "pre_attendance_fps": 2.43,
+      "pre_attendance_ms": 412.3,
+      "monitoring_fps": 3.8,
+      "monitoring_ms": 263.3
+    },
+    {
+      "seats": 9,
+      "faces_found": 9,
+      "people_found": 9,
+      "pre_attendance_fps": 1.48,
+      "pre_attendance_ms": 674.6,
+      "monitoring_fps": 2.5,
+      "monitoring_ms": 399.7
+    },
+    {
+      "seats": 16,
+      "faces_found": 17,
+      "people_found": 16,
+      "pre_attendance_fps": 0.9,
+      "pre_attendance_ms": 1111.1,
+      "monitoring_fps": 1.81,
+      "monitoring_ms": 551.1
+    }
+  ]
+}

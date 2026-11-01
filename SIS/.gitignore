@@ -1,0 +1,20 @@
+node_modules/
+coverage/
+dist/
+
+# Environment files hold secrets (DB passwords, service key) — only the examples are committed
+.env
+.env.*
+!.env.example
+!.env.test.example
+
+# RS256 keypair — generated locally with `npm run keys:generate`, never committed
+backend_sis/keys/*.pem
+
+# Prisma generated client
+backend_sis/src/generated/
+
+# Frontend build and Playwright artifacts
+frontend_sis/test-results/
+frontend_sis/playwright-report/
+frontend_sis/blob-report/

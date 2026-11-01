@@ -1,0 +1,26 @@
+# The Mrsad inference package. Training happens offline in senior.ipynb (Colab); nothing in
+# this package trains anything. The backend installs it in editable mode:
+#     pip install -e ../ML
+#
+# Its torch/torchvision/facenet-pytorch dependencies are NOT declared here: facenet-pytorch pins
+# torch<2.3 and numpy<2, which cannot install on Python 3.13. The backend installs them from
+# requirements-ml.txt and requirements-nodeps.txt instead (see backend/README notes and
+# docs/IMPLEMENTATION_PLAN.md §10).
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mrsad-ml"
+version = "0.1.0"
+description = "Inference-only face recognition components for Mrsad (embedder, detector, matcher)"
+requires-python = ">=3.13"
+dependencies = []
+
+[tool.setuptools.package-data]
+mrsad_ml = ["py.typed"]
+
+[tool.setuptools.packages.find]
+# Only the package itself. The notebook, the checkpoint and evaluation/ stay where they are and
+# are deliberately not shipped.
+include = ["mrsad_ml*"]

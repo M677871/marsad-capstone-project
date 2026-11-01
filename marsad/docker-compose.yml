@@ -1,0 +1,29 @@
+# Mrsad local infrastructure. Its database is fully separate from the SIS's (no shared DB).
+# Usage: cp marsad/.env.example marsad/.env (set a password), then
+#        docker compose -f marsad/docker-compose.yml up -d
+name: mrsad
+
+services:
+  mrsad-db:
+    # PostgreSQL 17 with the pgvector extension available (enabled by an Alembic migration)
+    image: pgvector/pgvector:pg17
+    container_name: mrsad-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${MRSAD_DB_USER:-mrsad}
+      POSTGRES_PASSWORD: ${MRSAD_DB_PASSWORD:?Set MRSAD_DB_PASSWORD in marsad/.env (see marsad/.env.example)}
+      POSTGRES_DB: ${MRSAD_DB_NAME:-mrsad}
+    ports:
+      - "${MRSAD_DB_PORT:-5434}:5432"
+    volumes:
+      - mrsad-db-data:/var/lib/postgresql/data
+      # Creates the <db>_test database used by the automated test suite (first start only)
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  mrsad-db-data:

@@ -1,0 +1,12 @@
+# Installed with --no-deps ON PURPOSE:
+#
+#     pip install --no-deps -r requirements-nodeps.txt
+#
+# facenet-pytorch 2.6.0 pins torch<2.3 and numpy<2, neither of which installs on Python 3.13.
+# Its actual runtime needs (torch, torchvision, numpy, pillow, requests, tqdm) are pinned in
+# requirements-ml.txt and are satisfied there. The training notebook used the same workaround,
+# and the checkpoint itself was produced on Colab with Python 3.13 and a modern torch, so this
+# combination is the one the weights were made with.
+#
+# What we use from it: InceptionResnetV1 (the backbone architecture) and MTCNN (detection).
+facenet-pytorch==2.6.0

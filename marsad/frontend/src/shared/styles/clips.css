@@ -1,0 +1,94 @@
+/* Evidence clips. Built only from the design tokens (tokens.css), so they follow both themes. The
+   decision buttons sit beside the video on a wide screen and under it on a narrow one. */
+
+.clip-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space);
+  padding: 0.75rem 0;
+}
+
+.clip-media {
+  flex: 1 1 320px;
+  max-width: 640px;
+  min-width: 0;
+}
+
+.clip-video {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  background: #000;
+  border-radius: var(--radius-sm);
+}
+
+/* The flagged moment, marked on a thin timeline under the player's own controls. */
+.clip-timeline {
+  position: relative;
+  height: 6px;
+  margin: 0.5rem 0;
+  border-radius: 3px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+}
+
+.clip-progress {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  background: var(--text-muted);
+}
+
+.clip-marker {
+  position: absolute;
+  top: -5px;
+  width: 3px;
+  height: 14px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--warning-text);
+}
+
+.clip-jump {
+  margin-bottom: 0.25rem;
+}
+
+.clip-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.clip-decision {
+  white-space: nowrap;
+}
+
+.clip-state {
+  display: inline-block;
+  max-width: 28rem;
+}
+
+.clip-row > td {
+  background: var(--surface-muted);
+}
+
+.report-clip {
+  margin-top: 0.25rem;
+}
+
+.recording-notice p {
+  margin: 0 0 0.4rem;
+}
+
+.recording-notice p:last-child {
+  margin-bottom: 0;
+}
+
+.flag-feeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}

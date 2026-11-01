@@ -1,0 +1,869 @@
+@import '@fontsource/jost/400.css';
+@import '@fontsource/jost/500.css';
+@import '@fontsource/jost/600.css';
+@import './tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.45rem 0.9rem;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---- shell ---------------------------------------------------------------------------- */
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- header --------------------------------------------------------------------------- */
+
+/* Same ground as the page, separated by a single rule, as in the dashboard reference. */
+.site-header {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+/* The contents sit in the same column as the page below, so the logo lines up with the page
+   title and Sign out with the right-hand edge of the content. The bar itself (its ground and
+   its rule) still runs edge to edge. */
+.site-header-inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+.site-header .brand {
+  display: flex;
+  align-items: center;
+  flex: none;
+  font-weight: 600;
+}
+
+.site-header .brand img {
+  display: block;
+  height: 40px;
+  width: auto;
+  max-width: 180px;
+  object-fit: contain;
+  /* Many logos are opaque on white. On the light header, multiply lets that white vanish. */
+  mix-blend-mode: multiply;
+}
+
+/* A square logo is an emblem: clipping it to a circle removes the white corners cleanly in
+   both themes (BrandLogo decides which case a logo is). */
+.site-header .brand img.logo-round {
+  width: 40px;
+  object-fit: cover;
+  border-radius: 50%;
+  mix-blend-mode: normal;
+}
+
+[data-theme='dark'] .site-header .brand img {
+  mix-blend-mode: normal;
+}
+
+/* Anything else on a dark header gets a small light plate, so it reads as intended. */
+[data-theme='dark'] .site-header .brand img.logo-wide {
+  background: #fff;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.site-header nav {
+  align-self: stretch;
+  display: flex;
+  gap: 1.75rem;
+}
+
+.site-header nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.site-header nav a:hover,
+.site-header nav a.active {
+  color: var(--text);
+}
+
+/* The current page is marked by a rule that sits on the header's own bottom border. Its weight
+   is deliberately unchanged, so nothing shifts sideways as you move between pages. */
+.site-header nav a.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent);
+}
+
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.theme-toggle:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+[data-theme='dark'] .theme-toggle {
+  color: #f5b942;
+}
+
+.text-button {
+  padding: 0.45rem 0.7rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.text-button:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.avatar {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.user-menu {
+  position: relative;
+}
+
+.user-trigger,
+.user-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.3rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.user-trigger:hover,
+.user-trigger[aria-expanded='true'] {
+  background: var(--surface-muted);
+}
+
+.user-name {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+.user-trigger[aria-expanded='true'] .chevron {
+  transform: rotate(180deg);
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  min-width: 13.5rem;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 14%);
+}
+
+.user-dropdown a {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 14.5px;
+  text-decoration: none;
+}
+
+.user-dropdown a:hover,
+.user-dropdown a.active {
+  background: var(--surface-muted);
+}
+
+/* Narrow screens. Five nav items plus the account controls need about 900px on one row, so
+   below that the logo and the account controls share the top row and the nav gets a row of its
+   own, scrolling sideways only if it truly cannot fit. (Measured: the single row overflowed the
+   page between roughly 760 and 900px.) */
+@media (max-width: 900px) {
+  .site-header-inner {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding-top: 0.5rem;
+    padding-bottom: 0;
+    gap: 0;
+  }
+
+  .site-header nav {
+    order: 3;
+    flex: 0 0 100%;
+    align-self: auto;
+    height: 44px;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .site-header nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .site-header nav a {
+    flex: none;
+  }
+
+  /* Inside a scrolling row the rule cannot hang below the box, so it sits on the bottom edge. */
+  .site-header nav a.active::after {
+    bottom: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  :root {
+    --gutter: 1rem;
+  }
+
+  .site-header nav {
+    gap: 1.1rem;
+  }
+
+  .site-header nav a {
+    font-size: 14.5px;
+  }
+}
+
+/* Small phones: the name gives way to the avatar (it stays available to screen readers), and
+   the nav tightens so all five items still fit at 360px. */
+@media (max-width: 420px) {
+  :root {
+    --gutter: 0.875rem;
+  }
+
+  .site-header nav {
+    gap: 0.85rem;
+  }
+
+  .site-header nav a {
+    font-size: 14px;
+  }
+
+  .user-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+main.content {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 2.5rem var(--gutter) 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 1.25rem var(--gutter);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.site-footer a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.site-footer a:hover {
+  color: var(--text);
+}
+
+/* ---- pieces --------------------------------------------------------------------------- */
+
+.greeting {
+  font-size: 2.4rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 1.75rem;
+}
+
+.section-label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin: 0 0 0.75rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem 1.4rem;
+}
+
+.card + .card {
+  margin-top: 0.9rem;
+}
+
+.card h3 {
+  margin: 0.35rem 0 0.2rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.card .meta {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+}
+
+.pill.success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.pill.warning {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.error {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+}
+
+.notice {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1rem;
+  color: var(--text-muted);
+}
+
+form.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+form.stack label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---- home and admin ------------------------------------------------------------------- */
+
+.centered {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+
+.centered .card {
+  width: min(420px, 100%);
+}
+
+/* ---- sign-in pages -------------------------------------------------------------------- */
+
+.login {
+  position: relative;
+  background: var(--bg);
+}
+
+.login-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+/* The logo is opaque black ink on an opaque white ground, so it is blended into the page rather
+   than shown as a white tile. On the light theme `multiply` drops the white. On the dark theme
+   the image is inverted first (white ink on black) and then `screen`ed, which drops the black.
+   That needs no change to the asset, and it follows the theme switch live. */
+.login-logo {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-bottom: 1.25rem;
+  mix-blend-mode: multiply;
+}
+
+[data-theme='dark'] .login-logo {
+  filter: invert(1);
+  mix-blend-mode: screen;
+}
+
+.login h1 {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.6rem, 4vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.login-lede {
+  margin: 0 0 2rem;
+  max-width: 34rem;
+  color: var(--text-muted);
+  font-size: 1.05rem;
+  text-wrap: balance;
+}
+
+.login-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(16rem, 100%);
+}
+
+.login-actions button,
+.login-form button {
+  padding: 0.85rem 1.25rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.login-form button.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.login-actions button.primary:hover {
+  opacity: 0.88;
+}
+
+/* "Login as Admin" reads as a plain underlined link. It is still a real button element: it is
+   one of the two entry points spec 4.1.2 names, and it is announced and focused as one. */
+.login-actions button.link {
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.login-actions button.link:hover {
+  color: var(--text-muted);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(22rem, 100%);
+  text-align: left;
+}
+
+.login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.login .meta {
+  margin: 1.5rem 0 0;
+}
+
+.login-theme {
+  position: absolute;
+  top: 1rem;
+  right: 1.25rem;
+}
+
+/* The Platform Admin console is deliberately a different, plainer surface from the
+   university-facing app: different role, different scope. */
+.admin {
+  --bg: #eceef1;
+  --surface: #ffffff;
+  --border: #d3d8de;
+  --accent: #33475b;
+}
+
+[data-theme='dark'] .admin {
+  --bg: #12161a;
+  --surface: #1b2127;
+  --border: #2c343c;
+  --accent: #7fa8c9;
+}
+
+.admin .site-header {
+  background: #22303c;
+  color: #f2f5f8;
+  border-bottom-color: #22303c;
+}
+
+.admin .site-header .theme-toggle,
+.admin .site-header .text-button {
+  color: #c9d4de;
+}
+
+.admin .site-header .theme-toggle:hover,
+.admin .site-header .text-button:hover {
+  background: #2e3f4d;
+  color: #fff;
+}
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+table.data th,
+table.data td {
+  text-align: left;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+table.data th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+/* ---- Face enrollment (Phase 5) -------------------------------------------------------- */
+.meta {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.6rem 0;
+}
+
+.success {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+}
+
+.menu-link {
+  font-size: 13px;
+}
+
+.camera video {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.file-input {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.file-input input {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 12px;
+}
+
+.thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.6rem 0;
+}
+
+.thumbnails li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.thumbnails img {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+/* ---- Enrollment: the student search and the duplicate notice (2026-10-14) --------------- */
+.student-search .search-box {
+  position: relative;
+  display: flex;
+  flex: 1 1 18rem;
+}
+
+.student-search input[type='search'] {
+  flex: 1;
+  padding-right: 2rem;
+}
+
+/* The box has its own labelled clear button; hide the browser's, so there is one, not two. */
+.student-search input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.clear-search {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  padding: 0.1rem 0.45rem;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.duplicate-notice {
+  margin: 0.6rem 0;
+}
+
+.duplicate-matches {
+  margin: 0.4rem 0;
+  padding-left: 1.2rem;
+}
+
+.duplicate-notice textarea {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  min-width: min(28rem, 100%);
+}
+
+/* ---- Exam proctoring (Phase 8) --------------------------------------------------------- */
+.content.narrow {
+  max-width: 34rem;
+}
+
+label.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0.9rem 0.4rem 0;
+  font-size: 14px;
+}
+
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.7rem 0.9rem;
+  margin: 0.6rem 0;
+}
+
+.pill.danger {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+}
+
+/* Drop decisions: one course card, one row per student (DropPrompts) */
+ul.decisions {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+ul.decisions li {
+  border-top: 1px solid var(--border);
+  padding: 0.75rem 0 0.25rem;
+}
+
+ul.decisions li p {
+  margin: 0.25rem 0;
+}
+
+/* Help (spec §4.12) */
+.help-contents ol {
+  margin: 0 0 1.5rem;
+  padding-left: 1.25rem;
+  columns: 2 16rem;
+}
+
+.help-topic {
+  max-width: 46rem;
+  scroll-margin-top: 5rem;
+}
+
+.help-topic h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 2rem 0 0.5rem;
+}
+
+.help-topic li + li {
+  margin-top: 0.4rem;
+}
+
+.help-faq dt {
+  font-weight: 600;
+  margin-top: 0.9rem;
+}
+
+.help-faq dd {
+  margin: 0.25rem 0 0;
+}

@@ -1,0 +1,49 @@
+# Tool configuration for the Mrsad backend (dependencies are pinned in requirements*.txt).
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S", "N", "RUF", "PT"]
+ignore = [
+  "B008",   # FastAPI's Depends() in argument defaults is the framework's idiom
+  "RUF012", # SQLAlchemy/pydantic class attributes are not mutable-default bugs
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S311", "S603"]
+# Token algorithm/issuer names and the OAuth "bearer" token type are not passwords.
+"app/core/auth/tokens.py" = ["S105"]
+"app/features/admin/dto/admin_auth_dto.py" = ["S105"]
+"alembic/versions/**" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+# The local alembic/ migrations folder must not make the alembic package look first-party
+known-third-party = ["alembic"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app"]
+# mrsad_ml is installed editable; setuptools' editable finder is invisible to mypy, so point it
+# at the source tree directly.
+mypy_path = "../ML"
+
+[[tool.mypy.overrides]]
+module = ["pgvector.*", "facenet_pytorch.*", "torchvision.*", "sklearn.*", "twilio.*", "ultralytics.*", "xlsxwriter.*", "imageio_ffmpeg.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+markers = [
+  "sis_live: integration tests against the real running mock SIS (skipped if it is unreachable)",
+  "model: loads the real face checkpoint (skipped, with the reason shown, when it is absent)",
+]
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
