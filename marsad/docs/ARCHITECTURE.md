@@ -92,7 +92,7 @@ CLEANUP_REPORT.md, "The 2026-10-13 pass"). The four-gate verification of every m
 in ARCHITECTURE_REFACTOR.md §8.
 
 **The layered layout (2026-10-26).** Inside every feature, and inside `core/`, each layer is now
-a folder: `models/`, `dto/`, `validators/`, `repositories/`, `services/`, `routes/`,
+a folder: `models/`, `dto/`, `validators/`, `repositories/`, `services/`, `controllers/`, `routes/`,
 `dependencies/` and `jobs/` on the backend; `pages/`, `components/`, `hooks/`, `services/`,
 `utils/` and `styles/` (with an `index.js`) on the frontend. Behaviour did not change, and that
 was proved batch by batch: the same tests with the same ids, the same SQL in the same order,
@@ -105,8 +105,8 @@ sections below predate it**; §10 there maps each to where it lives now. In part
   handlers are in `core/middleware/` ([MIDDLEWARE.md](MIDDLEWARE.md));
 - `core/auth.py` is `core/auth/tokens.py`, `core/sis_client.py` is `core/sis_client/client.py`
   (still the only SIS I/O), and `core/deps.py` is `core/dependencies/`;
-- `app/ws.py` is `features/realtime/routes/websocket_routes.py`;
-- each feature's `routes.py`, `service.py`, `schemas.py` and `models.py` are its `routes/`,
+- `app/ws.py` is `features/realtime/controllers/websocket_controller.py` (its route table in `routes/websocket_routes.py`);
+- each feature's `routes.py`, `service.py`, `schemas.py` and `models.py` are its `controllers/` + `routes/`,
   `services/` (queries in `repositories/`), `dto/` and `models/` folders.
 
 ---

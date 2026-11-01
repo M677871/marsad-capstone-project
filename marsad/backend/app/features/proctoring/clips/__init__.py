@@ -19,7 +19,8 @@ The pieces, by layer (ARCHITECTURE_STANDARD.md §3), and the one direction they 
     validators/range_header.py   the Range header of a stream request
     jobs/clip_worker.py          encodes off the frame path, one clip at a time; the purge
     dependencies/clip_runtime.py the composition: which implementations are injected where
-    routes/clip_routes.py        metadata, a Range-capable authenticated stream, flags, the policy
+    controllers/clip_controller.py  metadata, a Range-capable stream, flags, the policy
+    routes/clip_routes.py        the route table that maps each path to its handler
 
 Business logic depends on the three ports only, so storage can move to S3 or MinIO by writing a
 second `ClipStorage` and changing one line in `dependencies/clip_runtime.py`.

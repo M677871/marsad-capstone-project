@@ -20,22 +20,26 @@ Create only the layer folders the feature has code for. Each one is a package wh
    only, with no SQL strings. They never commit.
 5. **`services/`**: the rules. They take `session`, call repositories, and decide where the
    transaction commits. They never import FastAPI.
-6. **`routes/`**: the handlers.
-   - Start each module with `router = APIRouter(prefix=..., tags=[...])`.
-   - Guard every route with a dependency from `app.core.dependencies`: `UniversityUser`,
-     `TeachingUser`, `DirectorUser` or `PlatformAdminUser`.
+6. **`controllers/`**: the handlers, as plain `async def`s with no decorator.
+   - Guard every handler with a dependency from `app.core.dependencies` in its signature:
+     `UniversityUser`, `TeachingUser`, `DirectorUser` or `PlatformAdminUser`.
    - Call one service and return a DTO.
    - Raise `APIError` for anything the caller should see.
-   - Split a routes module that grows past about 300 lines by use case, and mount the parts in
-     order from `routes/__init__.py`.
-7. **`dependencies/`**: providers for app-scoped objects on `app.state`. Use the shared ones in
+   - The function name becomes the operationId, so pick it with care and do not rename it later.
+7. **`routes/`**: the route table, and nothing else.
+   - Start each module with `router = APIRouter(prefix=..., tags=[...])`.
+   - Map each path to its handler:
+     `router.add_api_route("/path", x_controller.handler, methods=["GET"], response_model=...)`.
+   - Split a controller that grows past about 300 lines by use case, give each part its own
+     routes module, and mount the parts in order from `routes/__init__.py`.
+8. **`dependencies/`**: providers for app-scoped objects on `app.state`. Use the shared ones in
    `app.core.dependencies.providers` before writing another.
-8. **`jobs/`**: work the ticker or the lifespan runs. Register it in `app/ticker.py` or `app/main.py`.
-9. **`__init__.py`**: the feature's surface. It exports `router`, plus whatever another feature
+9. **`jobs/`**: work the ticker or the lifespan runs. Register it in `app/ticker.py` or `app/main.py`.
+10. **`__init__.py`**: the feature's surface. It exports `router`, plus whatever another feature
    is allowed to use. When the feature takes part in an import cycle, export lazily with
    `app.core.surface.lazy_exports`, as `attendance` and `proctoring` do.
-10. **Mount the router** in `app/router.py`, at the place in the list where its URLs belong.
-11. **Settings**: add them to a group in `app/core/config/`, document them in `.env.example`, and
+11. **Mount the router** in `app/router.py`, at the place in the list where its URLs belong.
+12. **Settings**: add them to a group in `app/core/config/`, document them in `.env.example`, and
     add them to [CONFIGURATION.md](CONFIGURATION.md).
 
 Then check:

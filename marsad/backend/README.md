@@ -116,7 +116,7 @@ app/
     realtime/          hub, protocol (frozen)
     surface.py         lazy_exports: a package that re-exports names on first use
   features/<feature>/  __init__.py (what other code may use) and the layer folders it needs:
-                       models/ dto/ validators/ repositories/ services/ routes/ dependencies/ jobs/
+                       models/ dto/ validators/ repositories/ services/ controllers/ routes/ dependencies/ jobs/
     admin health identity sync notifications scheduling enrollment attendance
     absence_automation proctoring (+ clips/) reporting (+ workspace/) realtime (the two sockets)
 scripts/check_structure.py   checks the layout and the dependency direction
