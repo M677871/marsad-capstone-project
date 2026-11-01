@@ -90,7 +90,8 @@ has code for that layer: no empty placeholders, no pass-through layers.
 | `validators/` | pure validation rules used by DTO validators: no database, no network | One rule, one place, testable alone. The 422 text comes from the same `ValueError` as before. |
 | `repositories/` | every database query of the feature: ORM only, using the session they are given | Queries become reviewable in one place. SQL is compared statement by statement (§9). |
 | `services/` | business logic and use cases. No FastAPI import, no query | The rules run without HTTP. Tests call them directly with the same signatures. |
-| `routes/` | the controllers: parse the request, apply guards, call one service or repository, map errors to `APIError`, return a DTO | FastAPI's handlers are the controllers. There is no second forwarding layer. |
+| `controllers/` | the request handlers: parse the request, apply guards (in their signatures), call one service or repository, map errors to `APIError`, return a DTO. Plain `async def`s with no decorator, one module per routes module (`scheduling_controller.py`), plus the response builders and camera-stream handlers they share | The logic of an endpoint reads apart from the URL map, and a handler is an ordinary function. |
+| `routes/` | the route table only: `router = APIRouter(prefix=..., tags=[...])`, then one `router.add_api_route(path, <controller>.<handler>, methods=[...], response_model=..., status_code=...)` per endpoint, in API order | Every URL, method and status code of a feature is on one screen. No handler code lives here (checked by `check_structure.py`). |
 | `dependencies/` | `Depends()` providers for app-scoped objects the feature needs (registries, hubs, limiters, caches) | Wiring lives in one place. A test swaps an object on `app.state`, never in a route. |
 | `exceptions/` | the feature's own error types, when it has them | Callers catch a named type, not a string. |
 | `jobs/` | background work the feature owns (the ticker's jobs, workers) | The ticker and the lifespan call into it. The jobs stay with the data they change. |
@@ -104,17 +105,19 @@ has code for that layer: no empty placeholders, no pass-through layers.
   unchanged.
 - **Commit and rollback stay where they are.** A repository never commits unless the original
   code committed at that exact point.
-- **Routes keep their function names, decorators, tags, `response_model`s and order.** That keeps
-  every operationId and the OpenAPI document identical. A routes file over about 300 lines is
+- **Handlers keep their function names, and routes keep their paths, tags, `response_model`s and
+  order.** FastAPI derives the operationId from the handler's name, so this keeps every
+  operationId and the OpenAPI document identical. A routes file over about 300 lines is
   split by use case into several routers, mounted in the original order.
 - **File names say what they hold:** `adhoc_session_repository.py`, `schedule_service.py`,
-  `dashboard_dto.py`, `time_validators.py`, `scheduling_routes.py`.
+  `dashboard_dto.py`, `time_validators.py`, `scheduling_controller.py`, `scheduling_routes.py`.
 - **Logger names are log content.** A module keeps the logger name it had. A moved module that
   used `getLogger(__name__)` pins its old dotted name.
-- **Error mapping stays in routes.** Each `except SISError → APIError` site carries its own
+- **Error mapping stays in controllers.** Each `except SISError → APIError` site carries its own
   message, so no global handler can reproduce them.
 
-**Dependency direction:** routes → services → repositories → models. Routes and services use
+**Dependency direction:** routes → controllers → services → repositories → models. Controllers
+and services use
 `dto/` and `validators/`. Core is used by all and imports none. A feature imports another feature
 only through that feature's `__init__`.
 
@@ -123,8 +126,8 @@ each follows the same template inside its parent.
 
 **Learned from the pilot (scheduling + dashboard, 2026-10-26):**
 - **A route handler and a service function may share a name**, because the handler names are the
-  operationIds and do not change (`create_adhoc_session`). Importing the function into the routes
-  module would make the handler call itself. So routes call such a service through its module
+  operationIds and do not change (`create_adhoc_session`). Importing the function into the
+  controller would make the handler call itself. So controllers call such a service through its module
   (`adhoc_session_service.create_adhoc_session(...)`).
 - **A use case's commit moves with it into the service**, at the same point in its sequence of
   statements. "Commit and rollback stay where they are" is checked on the SQL trace, which records
