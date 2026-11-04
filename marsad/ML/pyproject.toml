@@ -24,3 +24,17 @@ mrsad_ml = ["py.typed"]
 # Only the package itself. The notebook, the checkpoint and evaluation/ stay where they are and
 # are deliberately not shipped.
 include = ["mrsad_ml*"]
+
+# Lint and format the package with the backend's rules (backend/pyproject.toml), so both halves
+# of the platform read the same way. ML/evaluation/ holds experiment scripts kept as they were run,
+# and the notebook is the training record: neither is linted.
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["evaluation/*", "senior.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S", "N", "RUF", "PT"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["mrsad_ml"]
