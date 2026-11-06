@@ -21,13 +21,21 @@ import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from mrsad_ml import Durations, Thresholds, decide, seat_box_for_face, seat_observations
+from mrsad_ml import (
+    DECISION_CANDIDATES,
+    Durations,
+    decide,
+    require_auto_mark_level,
+    seat_box_for_face,
+    seat_observations,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.enums import ExamStatus, ProctoringEventType
+from app.core.inference import thresholds_from
 from app.core.realtime.hub import Event, EventHub
-from app.features.enrollment import best_per_student
+from app.features.enrollment import best_per_student, guard_photo_agreement
 from app.features.proctoring.clips.dependencies.clip_runtime import ClipRuntime
 from app.features.proctoring.clips.services import clip_hooks
 from app.features.proctoring.models import ExamSession, ProctoringEvent
@@ -139,11 +147,7 @@ async def _recognise_arrivals(
     now: datetime,
 ) -> list[uuid.UUID]:
     """Match faces against the roster and anchor each recognised student's seat."""
-    thresholds = Thresholds(
-        accept=settings.match_accept,
-        review=settings.match_review,
-        margin=settings.match_margin,
-    )
+    thresholds = thresholds_from(settings)
     looking_for = live.unrecognised()
     arrived: list[uuid.UUID] = []
 
@@ -156,10 +160,19 @@ async def _recognise_arrivals(
             model_version=model_version,
             embedding=list(embedding),
             student_ids=live.roster_ids(),
-            limit=2,
+            limit=DECISION_CANDIDATES,
             combine=settings.match_combine,
         )
-        decision = decide(candidates, thresholds)
+        decision = await guard_photo_agreement(
+            session,
+            decide(candidates, thresholds),
+            embedding=list(embedding),
+            model_version=model_version,
+            thresholds=thresholds,
+            enabled=settings.match_two_photo_agreement,
+        )
+        # An arrival is recorded only at or above the auto-mark level (R-LEVEL).
+        decision = require_auto_mark_level(decision, settings.match_auto_mark_level)
         if decision.outcome != "accept" or decision.student_id is None:
             continue
 

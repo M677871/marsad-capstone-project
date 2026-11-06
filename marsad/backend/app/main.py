@@ -87,6 +87,7 @@ def create_app(
             yolo_person_confidence=settings.yolo_person_confidence,
             yolo_phone_confidence=settings.yolo_phone_confidence,
             quality_gate=settings.enroll_quality_gate,
+            multi_face_channels_last=settings.inference_multi_face_channels_last,
         ),
         workers=settings.inference_workers,
         timeout_seconds=settings.inference_timeout_seconds,

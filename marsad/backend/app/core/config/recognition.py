@@ -25,6 +25,10 @@ class RecognitionSettings(BaseSettings):
     inference_timeout_seconds: float = Field(default=120.0, gt=0)
     # Load the models at startup so a bad checkpoint is discovered then, not on first use.
     inference_warmup: bool = True
+    # Hand a batch of several faces (a live frame with several people) to the embedder in the
+    # channels-last layout: faster on CPU, float rounding only (docs/ML_PIPELINE.md, R-SPEED). One
+    # face, so every enrollment photo, keeps the default layout: stored vectors are unchanged.
+    inference_multi_face_channels_last: bool = True
 
     # MTCNN detection/alignment. Defaults calibrated in Phase 5 (docs/ML_EVALUATION.md).
     mtcnn_margin: int = Field(default=20, ge=0)
@@ -45,6 +49,16 @@ class RecognitionSettings(BaseSettings):
     # "mean" (the average similarity) or "centroid". The thresholds above are calibrated for one
     # rule and do not carry over to another (docs/ML_PIPELINE.md, R-COMBINE).
     match_combine: Literal["max", "mean", "centroid"] = "max"
+    # Two-photo agreement (docs/ML_PIPELINE.md, R-AGREE): the mean of the best student's two best
+    # photos must clear MATCH_ACCEPT / MATCH_REVIEW too, so a face resembling only one photo of a
+    # student is not that student. No new threshold, no re-enrollment (vectors are unchanged).
+    match_two_photo_agreement: bool = True
+    # The auto-mark level (docs/ML_PIPELINE.md Part 3, R-LEVEL): an accept scoring below it becomes
+    # a suggestion ("Needs your decision") instead of a mark, in live attendance and exam
+    # arrivals. MATCH_ACCEPT was calibrated per comparison; a class camera compares every face
+    # with every photo of every roster student. Empty or unset turns it off.
+    # 0.70 by default since 2026-11-05 (the team's decision).
+    match_auto_mark_level: float | None = Field(default=0.70, ge=0.0, le=1.0)
     # One face, one identity (ARCHITECTURE.md §5.9). A new enrollment photo this similar to
     # another student's is the same photograph: refused, no override. Tiers 2 and 3 reuse
     # MATCH_ACCEPT and MATCH_REVIEW. Calibrated in docs/ML_PIPELINE.md §7.
@@ -60,9 +74,18 @@ class RecognitionSettings(BaseSettings):
     # marked. 0 turns the rule off.
     twin_review_margin: float = Field(default=0.10, ge=0.0, le=1.0)
     confirm_k: int = Field(default=3, ge=1)
+    # The instructor's "Dismiss" on a suggestion holds for the rest of that session: the camera
+    # stops suggesting that student (it may still mark them at or above the auto-mark level).
+    # Off, a dismissed suggestion comes back on the next frame that suggests it, as before.
+    suggestion_dismiss_for_session: bool = True
     confirm_window_seconds: float = Field(default=10.0, gt=0)
 
-    @field_validator("duplicate_likely_similarity", "duplicate_possible_similarity", mode="before")
+    @field_validator(
+        "duplicate_likely_similarity",
+        "duplicate_possible_similarity",
+        "match_auto_mark_level",
+        mode="before",
+    )
     @classmethod
     def _empty_means_unset(cls, value: object) -> object:
         """`DUPLICATE_LIKELY_SIMILARITY=` (as .env.example leaves it) means "use MATCH_ACCEPT"."""

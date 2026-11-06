@@ -27,6 +27,8 @@ from multiprocessing import get_context
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol
 
+from mrsad_ml import ObjectDetectorConfig
+
 if TYPE_CHECKING:
     from mrsad_ml import EmbeddedFace, ModelLoader
 
@@ -51,13 +53,15 @@ class WorkerConfig:
     min_probability: float
     torch_threads: int
     # Object detection is loaded lazily: a lecture never needs YOLO, and loading it into every
-    # worker would cost memory and startup time for nothing.
-    yolo_weights: str = "yolo11n.pt"
-    yolo_image_size: int = 640
-    yolo_person_confidence: float = 0.35
-    yolo_phone_confidence: float = 0.25
+    # worker would cost memory and startup time for nothing. The defaults are the package's own.
+    yolo_weights: str = ObjectDetectorConfig.weights
+    yolo_image_size: int = ObjectDetectorConfig.image_size
+    yolo_person_confidence: float = ObjectDetectorConfig.person_confidence
+    yolo_phone_confidence: float = ObjectDetectorConfig.phone_confidence
     #: ENROLL_QUALITY_GATE: measure and judge each enrollment photo's face (mrsad_ml quality).
     quality_gate: bool = False
+    #: INFERENCE_MULTI_FACE_CHANNELS_LAST: several faces reach the embedder channels-last.
+    multi_face_channels_last: bool = True
 
 
 @dataclass(frozen=True)
@@ -123,7 +127,13 @@ _STATE: _WorkerState | None = None
 def _initialise(config: WorkerConfig) -> None:
     """Runs once in each worker process. Import torch here, never in the API process."""
     global _STATE
-    from mrsad_ml import EmbedderConfig, FaceDetectorConfig, ModelLoader, ObjectDetectorConfig
+    from mrsad_ml import (
+        BatchLayoutConfig,
+        EmbedderConfig,
+        FaceDetectorConfig,
+        ModelLoader,
+        ObjectDetectorConfig,
+    )
     from PIL import Image
 
     Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
@@ -145,6 +155,7 @@ def _initialise(config: WorkerConfig) -> None:
             person_confidence=config.yolo_person_confidence,
             phone_confidence=config.yolo_phone_confidence,
         ),
+        batch_layout=BatchLayoutConfig(multi_face_channels_last=config.multi_face_channels_last),
     )
     # The face models load now, so a missing or mismatched checkpoint fails the start-up rather
     # than somebody's first enrollment.

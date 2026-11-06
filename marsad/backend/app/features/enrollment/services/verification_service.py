@@ -7,14 +7,14 @@ that looks more like somebody else is reported as such instead of being quietly 
 import uuid
 from dataclasses import dataclass
 
-from mrsad_ml import Candidate, MatchDecision, Thresholds, decide
+from mrsad_ml import DECISION_CANDIDATES, Candidate, MatchDecision, decide
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.errors import APIError
-from app.core.inference import FaceInference, InferenceUnavailableError
+from app.core.inference import FaceInference, InferenceUnavailableError, thresholds_from
 from app.features.enrollment.repositories import embedding_repository
-from app.features.enrollment.services import recognition_service
+from app.features.enrollment.services import agreement_service, recognition_service
 
 
 @dataclass(frozen=True)
@@ -56,21 +56,23 @@ async def verify_capture(
         university_id=university_id,
         model_version=info.model_version,
         embedding=faces[0].embedding,
-        limit=2,
+        limit=DECISION_CANDIDATES,
         combine=settings.match_combine,
     )
+    thresholds = thresholds_from(settings)
     decision, _twin = await recognition_service.guard_confirmed_twins(
         session,
-        decide(
-            candidates,
-            Thresholds(
-                accept=settings.match_accept,
-                review=settings.match_review,
-                margin=settings.match_margin,
-            ),
-        ),
+        decide(candidates, thresholds),
         candidates,
         margin=settings.twin_review_margin,
+    )
+    decision = await agreement_service.guard_photo_agreement(
+        session,
+        decision,
+        embedding=faces[0].embedding,
+        model_version=info.model_version,
+        thresholds=thresholds,
+        enabled=settings.match_two_photo_agreement,
     )
     return Verification(
         decision=decision,

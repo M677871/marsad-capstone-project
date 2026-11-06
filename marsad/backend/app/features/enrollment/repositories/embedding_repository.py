@@ -97,6 +97,33 @@ async def best_per_student(
     return [Candidate(student_id=row[0], similarity=1.0 - float(row[1])) for row in rows]
 
 
+async def best_photo_similarities(
+    session: AsyncSession,
+    *,
+    student_id: uuid.UUID,
+    model_version: str,
+    embedding: Sequence[float],
+    limit: int = 2,
+) -> list[float]:
+    """One student's `limit` most similar enrollment photos to one face, most similar first.
+
+    The two-photo agreement rule (`mrsad_ml.require_agreement`) reads the best two; it is asked
+    only for the student a face was matched to, so the roster search itself is unchanged.
+    """
+    distance = FaceEmbedding.embedding.cosine_distance(list(embedding))
+    rows = await session.execute(
+        select(distance)
+        .where(
+            FaceEmbedding.student_id == student_id,
+            FaceEmbedding.model_version == model_version,
+        )
+        .order_by(distance)
+        .limit(limit)
+    )
+    # pgvector's cosine distance is 1 - cosine similarity.
+    return [1.0 - float(value) for value in rows.scalars()]
+
+
 @dataclass(frozen=True)
 class StaleEnrollments:
     """Enrollments made by a checkpoint other than the one now loaded.

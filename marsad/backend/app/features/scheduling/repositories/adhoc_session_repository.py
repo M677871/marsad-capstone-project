@@ -65,3 +65,7 @@ async def refresh(session: AsyncSession, adhoc: AdhocAttendanceSession) -> None:
 
 async def delete(session: AsyncSession, adhoc: AdhocAttendanceSession) -> None:
     await session.delete(adhoc)
+
+
+async def flush(session: AsyncSession) -> None:
+    await session.flush()

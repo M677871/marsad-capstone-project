@@ -55,6 +55,9 @@ class LiveSession:
     sections_by_student: dict[uuid.UUID, uuid.UUID]
     names: dict[uuid.UUID, str]
     suggestions: dict[uuid.UUID, Suggestion] = field(default_factory=dict)
+    #: Students whose suggestion the instructor dismissed in this session
+    #: (SUGGESTION_DISMISS_FOR_SESSION): the camera does not suggest them again.
+    dismissed: set[uuid.UUID] = field(default_factory=set)
     cameras: int = 0
     frames_processed: int = 0
     faces_seen: int = 0

@@ -101,6 +101,8 @@ async def decide_suggestion(
         live.resolve_suggestion(student_id)
         if body.decision == "confirm":
             live.tracker.mark_externally(student_id)
+        elif settings.suggestion_dismiss_for_session:
+            live.dismissed.add(student_id)
     return await live_state_response(session, principal, attendance, settings, request)
 
 
