@@ -9,9 +9,10 @@ the exit code is 1 if there is any.
 2. A feature (and a sub-feature) holds `__init__.py` and layer folders only, each a package.
 3. Core never imports a feature.
 4. A feature reaches another feature only through that feature's package (`app.features.x`).
-5. Routes run no queries. A route may still commit or roll back: the transaction boundary
-   stayed where it was.
-6. Services do not import FastAPI, validators do no I/O, and repositories never commit.
+5. Controllers run no queries. A controller may still commit or roll back: the transaction
+   boundary stayed where it was.
+6. A routes module is a route table only: imports, `APIRouter(...)` and calls on its routers.
+7. Services do not import FastAPI, validators do no I/O, and repositories never commit.
 
 The only exemptions are the frozen pieces (ARCHITECTURE_STANDARD.md §7), listed in EXEMPT.
 """
@@ -31,6 +32,7 @@ LAYERS = {
     "validators",
     "repositories",
     "services",
+    "controllers",
     "routes",
     "dependencies",
     "exceptions",
@@ -45,7 +47,7 @@ EXEMPT = {
     # The absence state machine imports two features' tables directly.
     ("deep import", "app.features.absence_automation.services.state_machine"),
     # The WebSocket authentication path looks up the session or exam it binds to.
-    ("query in route", "app.features.realtime.routes.websocket_routes"),
+    ("query in controller", "app.features.realtime.controllers.websocket_controller"),
 }
 
 
@@ -86,6 +88,35 @@ def check_feature(folder: Path, sub_features: set[str], problems: list[str]) -> 
             problems.append(f"{where}/{entry.name}/: a layer folder is a package (no __init__.py)")
 
 
+def is_route_table_statement(node: ast.stmt) -> bool:
+    """A docstring, an import, `name = APIRouter(...)`, `__all__`, an UPPER_CASE constant of route
+    metadata (`FILE_RESPONSE`), or a call on a router."""
+    if isinstance(node, ast.Import | ast.ImportFrom):
+        return True
+    if isinstance(node, ast.AnnAssign | ast.Assign):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        if all(isinstance(t, ast.Name) and t.id.isupper() for t in targets):
+            return True
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+        return True
+    if isinstance(node, ast.Assign):
+        if any(isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets):
+            return True
+        value = node.value
+        return (
+            isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Name)
+            and value.func.id == "APIRouter"
+        )
+    return (
+        isinstance(node, ast.Expr)
+        and isinstance(node.value, ast.Call)
+        and isinstance(node.value.func, ast.Attribute)
+        and isinstance(node.value.func.value, ast.Name)
+        and node.value.func.attr in {"add_api_route", "add_api_websocket_route", "include_router"}
+    )
+
+
 def check_imports_and_calls(problems: list[str]) -> None:
     for path in sorted(APP.rglob("*.py")):
         if "__pycache__" in path.parts:
@@ -113,19 +144,26 @@ def check_imports_and_calls(problems: list[str]) -> None:
             if "validators" in parts and target.startswith(NO_IO_IMPORTS):
                 breach("a validator does I/O", target)
 
-        if "routes" in parts:
+        if "controllers" in parts:
             for node in ast.walk(tree):
                 if not isinstance(node, ast.Call):
                     continue
                 if isinstance(node.func, ast.Name) and node.func.id == "select":
-                    breach("query in route", f"select(...) at line {node.lineno}")
+                    breach("query in controller", f"select(...) at line {node.lineno}")
                 if (
                     isinstance(node.func, ast.Attribute)
                     and node.func.attr in QUERY_CALLS
                     and isinstance(node.func.value, ast.Name)
                     and node.func.value.id == "session"
                 ):
-                    breach("query in route", f"session.{node.func.attr}(...) at line {node.lineno}")
+                    breach(
+                        "query in controller",
+                        f"session.{node.func.attr}(...) at line {node.lineno}",
+                    )
+        if "routes" in parts:
+            for node in tree.body:
+                if not is_route_table_statement(node):
+                    breach("logic in a route table", f"line {node.lineno}")
         if "repositories" in parts:
             for node in ast.walk(tree):
                 if (
