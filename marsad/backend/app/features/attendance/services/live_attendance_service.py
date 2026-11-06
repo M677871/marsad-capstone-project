@@ -16,15 +16,20 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from mrsad_ml import Sighting, Thresholds, decide
+from mrsad_ml import DECISION_CANDIDATES, Sighting, decide, require_auto_mark_level
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.core.inference import thresholds_from as thresholds_from
 from app.core.realtime.hub import Event, EventHub
 from app.features.attendance.models import AttendanceSession
 from app.features.attendance.services import attendance_service
 from app.features.attendance.services.live_session_registry import LiveSession
-from app.features.enrollment import best_per_student, guard_confirmed_twins
+from app.features.enrollment import (
+    best_per_student,
+    guard_confirmed_twins,
+    guard_photo_agreement,
+)
 
 logger = logging.getLogger("app.live")
 
@@ -36,14 +41,6 @@ class FrameResult:
     suggested: list[uuid.UUID]
     #: Faces that matched nobody on the roster — usually the instructor, or someone passing by.
     unmatched: int
-
-
-def thresholds_from(settings: Settings) -> Thresholds:
-    return Thresholds(
-        accept=settings.match_accept,
-        review=settings.match_review,
-        margin=settings.match_margin,
-    )
 
 
 async def process_frame(
@@ -72,19 +69,31 @@ async def process_frame(
             # Only this session's roster: a student cannot be marked present in a class they are
             # not enrolled in, however much they look like somebody who is.
             student_ids=live.roster_ids(),
-            limit=2,
+            limit=DECISION_CANDIDATES,
             combine=settings.match_combine,
         )
         # Confirmed twins too close to tell apart go to the instructor, never to a mark.
         decision, twin = await guard_confirmed_twins(
             session, decide(candidates, thresholds), candidates, margin=settings.twin_review_margin
         )
+        decision = await guard_photo_agreement(
+            session,
+            decision,
+            embedding=embedding,
+            model_version=model_version,
+            thresholds=thresholds,
+            enabled=settings.match_two_photo_agreement,
+        )
+        # Below the auto-mark level an accept is a suggestion for the instructor (R-LEVEL).
+        decision = require_auto_mark_level(decision, settings.match_auto_mark_level)
         sighting = live.tracker.observe_decision(decision, now=now)
 
         if sighting.outcome == "marked" and sighting.student_id is not None:
             if await _record_mark(session, attendance, live, sighting, hub=hub, now=now):
                 marked.append(sighting.student_id)
         elif sighting.outcome == "suggested" and sighting.student_id is not None:
+            if sighting.student_id in live.dismissed:
+                continue  # the instructor dismissed it for this session
             _publish_suggestion(
                 live,
                 sighting,

@@ -6,6 +6,7 @@ Operational scheduling only: an extra session stays in Mrsad and is never writte
 import uuid
 from datetime import datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import APIError
@@ -64,4 +65,28 @@ async def delete_adhoc_session(
     if adhoc is None or not await can_access_section(session, principal, adhoc.section_id):
         raise APIError(404, "not_found", "Extra session not found")
     await adhoc_session_repository.delete(session, adhoc)
+    try:
+        await adhoc_session_repository.flush(session)
+    except IntegrityError as error:
+        await session.rollback()
+        if not _attendance_refers_to_it(error):
+            raise
+        # The attendance taken in it (and any absences it finalized) must outlive the timetable
+        # entry, so the database refuses the delete; say so instead of failing with a 500.
+        raise APIError(
+            409,
+            "attendance_taken",
+            "Attendance has already been taken in this extra session, so it cannot be removed. "
+            "Its attendance records are kept.",
+        ) from None
     await session.commit()
+
+
+def _attendance_refers_to_it(error: IntegrityError) -> bool:
+    """True when the refusal is attendance_sessions' foreign key to this extra session."""
+    # Under the asyncpg dialect the driver's own error, which names the table, is the cause.
+    driver = getattr(error.orig, "__cause__", None) or error.orig
+    return (
+        getattr(driver, "sqlstate", None) == "23503"  # foreign_key_violation
+        and getattr(driver, "table_name", None) == "attendance_sessions"
+    )
