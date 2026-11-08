@@ -31,7 +31,7 @@ sys.path.insert(0, str(HERE.parent))
 
 from harness.lfw import lfw_dir  # noqa: E402
 from mrsad_ml import MtcnnFaceDetector  # noqa: E402
-from mrsad_ml.config import IMAGE_SIZE, FaceDetectorConfig  # noqa: E402
+from mrsad_ml import IMAGE_SIZE, FaceDetectorConfig  # noqa: E402
 
 
 def crop_coordinates(
