@@ -18,10 +18,10 @@ const SIGNING_IN = {
   body: (
     <>
       <p>
-        Choose <strong>Login with SIS</strong> on the home page. You are taken to your
-        university&apos;s own SIS sign-in page, and after signing in there you come straight back.
-        Mrsad never sees or stores your password: the SIS sends back a signed pass that says who
-        you are, and Mrsad checks that signature.
+        Type your username or email and your SIS password on the sign-in page and choose{' '}
+        <strong>Login</strong>. Mrsad passes them to your university&apos;s SIS in the background
+        and never stores your password; the SIS answers with a signed pass that says who you are,
+        and Mrsad checks that signature.
       </p>
       <p>
         Your role, your courses and your contact details all come from the SIS. If something is
@@ -394,7 +394,8 @@ const PRIVACY = {
         never emailed or sent by WhatsApp — and are deleted automatically after a set period.
       </li>
       <li>
-        Mrsad never sees your SIS password. The SIS stays the record of who is enrolled where.
+        Mrsad never stores your SIS password: it passes it to the SIS once, when you sign in. The
+        SIS stays the record of who is enrolled where.
         Mrsad only reads from it, except for dropping a student after an instructor says Yes.
       </li>
       <li>

@@ -1,17 +1,16 @@
 import { Navigate, useNavigate } from 'react-router';
 
 import { useAuth } from '../../shared/auth/context.js';
-import { beginSisLogin } from '../../shared/auth/sisLogin.js';
 import { LoginLayout } from '../../shared/layout/LoginLayout.jsx';
+import { LoginForm } from './components/LoginForm.jsx';
 
 /**
- * Spec §4.1.2: exactly two entry points.
- *  - "Login with SIS" hands the browser to the SIS's own login page — Mrsad never sees a
- *    university password.
- *  - "Login as Admin" is Mrsad's own local account, used to onboard universities.
+ * The one sign-in page (2026-11-07, the team's decision; it replaces spec §4.1.2's two buttons).
  *
- * The first is the page's one call to action; the second is deliberately quieter, because it
- * serves a handful of platform administrators rather than everybody who opens this page.
+ * Everybody signs in here with a username or email and a password. A Platform Admin is checked
+ * by Mrsad itself; anyone else is signed in at the SIS by Mrsad's backend, in the background, so
+ * the SIS is never shown. The token that comes back is kept exactly as the old redirect kept it,
+ * and each role lands where it always did.
  */
 export default function Home() {
   const { status } = useAuth();
@@ -24,20 +23,9 @@ export default function Home() {
     <LoginLayout>
       <h1>Attendance &amp; exam proctoring</h1>
       <p className="login-lede">Sign in with your university account to continue.</p>
-      <div className="login-actions">
-        <button
-          type="button"
-          className="primary"
-          onClick={() => {
-            window.location.assign(beginSisLogin());
-          }}
-        >
-          Login with SIS
-        </button>
-        <button type="button" className="link" onClick={() => navigate('/admin/login')}>
-          Login as Admin
-        </button>
-      </div>
+      <LoginForm
+        onSignedIn={(kind) => navigate(kind === 'admin' ? '/admin' : '/dashboard', { replace: true })}
+      />
     </LoginLayout>
   );
 }

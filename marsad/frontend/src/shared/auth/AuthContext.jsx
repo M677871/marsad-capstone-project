@@ -38,22 +38,19 @@ export function AuthProvider({ children }) {
     };
   }, [session]);
 
-  const signInWithSisToken = useCallback((token) => {
-    const next = { kind: 'sis', token };
-    saveSession(next);
-    setProfile(null);
-    setSession(next);
-  }, []);
-
-  const signInAsAdmin = useCallback(async (email, password) => {
-    const result = await apiRequest('/api/admin/auth/login', {
+  // The one-page login (2026-11-07): the backend checks a Platform Admin itself and signs anyone
+  // else in at the SIS. The session it starts is exactly the one the old SIS redirect and admin
+  // form started; the password is passed straight to the request and kept nowhere.
+  const signIn = useCallback(async (identifier, password) => {
+    const result = await apiRequest('/api/auth/login', {
       method: 'POST',
-      body: { email, password },
+      body: { identifier, password },
     });
-    const next = { kind: 'admin', token: result.access_token };
+    const next = { kind: result.kind === 'admin' ? 'admin' : 'sis', token: result.access_token };
     saveSession(next);
     setProfile(null);
     setSession(next);
+    return next.kind;
   }, []);
 
   const request = useCallback(
@@ -81,12 +78,11 @@ export function AuthProvider({ children }) {
       token: session?.token ?? null,
       me: current?.me ?? null,
       loadError: current?.error ?? null,
-      signInWithSisToken,
-      signInAsAdmin,
+      signIn,
       signOut,
       request,
     };
-  }, [profile, session, signInWithSisToken, signInAsAdmin, signOut, request]);
+  }, [profile, session, signIn, signOut, request]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

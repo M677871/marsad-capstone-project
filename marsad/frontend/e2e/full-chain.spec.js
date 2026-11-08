@@ -27,6 +27,7 @@ import {
   mailbox,
   nav,
   openMenuPage,
+  signInOnForm,
   signInWithSis,
   sisLogin,
 } from './support.js';
@@ -69,10 +70,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
 
   test('the Platform Admin onboards the university, and only that', async ({ page, request }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Login as Admin' }).click();
-    await page.getByLabel('Email').fill(env.adminEmail);
-    await page.getByLabel('Password').fill(env.adminPassword);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await signInOnForm(page, env.adminEmail, env.adminPassword);
     await expect(page.getByText('Mrsad · Platform administration')).toBeVisible();
     // Different role, different surface: no university navigation at all.
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
@@ -85,7 +83,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
     await expect(row).toContainText(chain.university.name); // the name came from the SIS
     await expect(row).toContainText('active');
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Login with SIS' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Login' })).toBeVisible();
 
     // The sync brought the SIS's reference data across. Use a course this instructor teaches
     // through exactly one section, so every later count is about one roster.

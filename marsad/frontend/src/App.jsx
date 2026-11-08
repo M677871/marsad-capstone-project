@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from 'react-router';
 
 import { Shell } from './shared/layout/Shell.jsx';
 import { AttendancePage as Attendance } from './features/attendance/index.js';
-import AuthCallback from './features/auth/AuthCallback.jsx';
 import {
   CameraStationPage as CameraStation,
   ProctoringPage as Proctoring,
@@ -17,19 +16,17 @@ import { HelpPage as Help } from './features/help/index.js';
 import Home from './features/auth/Home.jsx';
 import NotFound from './shared/layout/NotFound.jsx';
 import { ReportsPage as Reports } from './features/reporting/index.js';
-import {
-  AdminConsolePage as AdminConsole,
-  AdminLoginPage as AdminLogin,
-} from './features/admin/index.js';
+import { AdminConsolePage as AdminConsole } from './features/admin/index.js';
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/auth/callback" element={<AuthCallback />} />
+      {/* Old sign-in addresses (the SIS redirect, the admin form) land on the one form. */}
+      <Route path="/auth/callback" element={<Navigate to="/" replace />} />
       {/* Outside the shell: a paired room camera has no session and needs no navigation. */}
       <Route path="/camera" element={<CameraStation />} />
-      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/login" element={<Navigate to="/" replace />} />
       <Route path="/admin" element={<AdminConsole />} />
 
       {/* University-facing app: header with the live logo and the five nav items, plus footer */}

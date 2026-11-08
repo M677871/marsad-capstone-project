@@ -20,16 +20,15 @@ const baseRoutes = {
 };
 
 describe('home page', () => {
-  it('offers exactly the two logins from the spec', () => {
+  it('offers one sign-in form with one Login button (2026-11-07, replacing the two buttons)', () => {
     mockApi({});
     renderApp('/');
-    // The theme switch is a control, not a way to sign in: spec 4.1.2's "exactly two buttons"
-    // is about the entry points, so anything else here has to be that switch and nothing more.
+    // The theme switch is a control, not a way to sign in: the form's Login is the only entry.
     const buttons = screen
       .getAllByRole('button')
       .filter((b) => !/^Switch to (light|dark) mode$/.test(b.getAttribute('aria-label') ?? ''))
       .map((b) => b.textContent);
-    expect(buttons).toEqual(['Login with SIS', 'Login as Admin']);
+    expect(buttons).toEqual(['Login']);
   });
 
   it('shows the Mrsad logo and says what to do', () => {
@@ -54,16 +53,16 @@ describe('home page', () => {
     expect(screen.getByRole('button', { name: `Switch to ${before} mode` })).toBeInTheDocument();
   });
 
-  it('gives the admin sign-in the same frame, still with only its own form', async () => {
+  it('sends an old admin sign-in bookmark to the same frame and the one form', async () => {
     mockApi({});
     renderApp('/admin/login');
     expect(screen.getByRole('img', { name: 'Mrsad' })).toBeInTheDocument();
-    expect(screen.getByRole('form', { name: 'Admin sign in' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
   });
 
-  it('sends the browser to the SIS hosted login with redirect_uri and state', async () => {
-    mockApi({});
+  it('never sends the browser to the SIS: signing in is a request from this page', async () => {
+    const { calls } = mockApi({});
     const assign = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({
       ...window.location,
@@ -71,12 +70,12 @@ describe('home page', () => {
       assign,
     });
     renderApp('/');
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Login with SIS' }));
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Username or email'), 'i1@u1.example');
+    await user.type(screen.getByLabelText('Password'), 'not-a-real-password{Enter}');
 
-    const url = new URL(assign.mock.calls[0][0]);
-    expect(`${url.origin}${url.pathname}`).toBe('http://localhost:5173/login');
-    expect(url.searchParams.get('redirect_uri')).toBe('http://localhost:5174/auth/callback');
-    expect(url.searchParams.get('state')).toBeTruthy();
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/auth/login')).toBe(true));
+    expect(assign).not.toHaveBeenCalled();
   });
 });
 
@@ -101,13 +100,13 @@ describe('shell', () => {
   it('sends anonymous visitors back to the home page', () => {
     mockApi({});
     renderApp('/dashboard');
-    expect(screen.getByRole('button', { name: 'Login with SIS' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
   });
 
   it('signs out when the API rejects the session', async () => {
     mockApi({ 'GET /api/me': [401, { error: { code: 'invalid_token', message: 'Invalid' } }] });
     renderApp('/dashboard', { session: sisSession });
-    expect(await screen.findByRole('button', { name: 'Login with SIS' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Login' })).toBeInTheDocument();
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
   });
 
@@ -122,11 +121,11 @@ describe('shell', () => {
 });
 
 describe('auth callback', () => {
-  it('rejects a callback whose state does not match and does not store a session', async () => {
+  it('an old callback address stores no session, whatever its fragment says', async () => {
     mockApi(baseRoutes);
     window.location.hash = '#token=abc&state=forged';
     renderApp('/auth/callback');
-    expect(await screen.findByRole('alert')).toHaveTextContent('did not start in this tab');
+    expect(await screen.findByRole('form', { name: 'Sign in' })).toBeInTheDocument();
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
     window.location.hash = '';
   });
