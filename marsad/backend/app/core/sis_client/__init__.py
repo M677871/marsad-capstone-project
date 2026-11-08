@@ -19,6 +19,7 @@ from app.core.sis_client.client import (
     SISUserInfoProfile,
     SISUserInfoUser,
 )
+from app.core.sis_client.login_client import SISLoginClient
 from app.core.sis_client.ports import SISDirectory, SISRosterWriter
 
 __all__ = [
@@ -29,6 +30,7 @@ __all__ = [
     "SISDirectory",
     "SISError",
     "SISInstructor",
+    "SISLoginClient",
     "SISResponseError",
     "SISRosterWriter",
     "SISScheduleEntry",

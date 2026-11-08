@@ -27,10 +27,10 @@ from app.core.notifications.channels import Channels
 from app.core.realtime.hub import EventHub
 from app.core.reference.services.periodic_sync import run_periodic_sync
 from app.core.reference.services.sync import SyncService
-from app.core.sis_client import SISClient
+from app.core.sis_client import SISClient, SISLoginClient
 from app.features.attendance import LiveSessionRegistry
 from app.features.enrollment import stale_enrollments
-from app.features.identity import BrandingService
+from app.features.identity import BrandingService, LoginLimiters
 from app.features.proctoring import LiveExamRegistry, build_clip_runtime, clip_service, run_purge
 from app.features.realtime import router as ws_router
 from app.router import api_router
@@ -62,6 +62,12 @@ def create_app(
         public_key_ttl_seconds=settings.sis_public_key_ttl_seconds,
         public_key_refetch_min_seconds=settings.sis_public_key_refetch_min_seconds,
         max_concurrent_requests=settings.sis_max_concurrent_requests,
+        transport=sis_transport,
+    )
+    # The one-page login's SIS call (core/sis_client/login_client.py): same SIS, same timeout.
+    sis_login_client = SISLoginClient(
+        base_url=settings.sis_base_url,
+        timeout_seconds=settings.sis_timeout_seconds,
         transport=sis_transport,
     )
     sync_service = SyncService(
@@ -187,6 +193,7 @@ def create_app(
                         await session.commit()
             inference_pool.shutdown()
             await sis_client.aclose()
+            await sis_login_client.aclose()
             await database.dispose()
 
     # The interactive docs and the schema describe every endpoint to anyone who asks. Useful in
@@ -205,6 +212,7 @@ def create_app(
     app.state.clock = clock
     app.state.db = database
     app.state.sis_client = sis_client
+    app.state.sis_login_client = sis_login_client
     app.state.sync_service = sync_service
     app.state.branding_service = BrandingService(
         sis_client, ttl_seconds=settings.branding_cache_seconds
@@ -226,6 +234,15 @@ def create_app(
     )
     app.state.camera_pair_limiter = FailureRateLimiter(
         settings.camera_pair_max_failures, settings.camera_pair_window_seconds
+    )
+    # The one-page login's limiters, per identifier and per client address (in-process).
+    app.state.login_limiters = LoginLimiters(
+        identifier=FailureRateLimiter(
+            settings.login_max_failures_per_identifier, settings.login_window_seconds
+        ),
+        client=FailureRateLimiter(
+            settings.login_max_failures_per_client, settings.login_window_seconds
+        ),
     )
     # Compared against for unknown admin emails so login timing does not reveal accounts.
     app.state.dummy_password_hash = hash_password("timing-equaliser", settings.bcrypt_rounds)

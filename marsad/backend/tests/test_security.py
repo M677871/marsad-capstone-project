@@ -491,6 +491,7 @@ async def test_an_unhandled_validation_error_is_logged_without_its_inputs(
 PUBLIC_ROUTES = {
     ("GET", "/api/health"),  # liveness, and reports no configuration beyond yes/no flags
     ("POST", "/api/admin/auth/login"),  # how a Platform Admin gets a token at all
+    ("POST", "/api/auth/login"),  # the one-page login (2026-11-07): how anyone gets a token
     ("POST", "/api/exams/pair"),  # a tablet has no account; the code is the credential
 }
 
