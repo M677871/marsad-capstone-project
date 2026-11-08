@@ -22,6 +22,8 @@ each concern gets its own folder.
    talks to the SIS. Nothing under `SIS/` is touched.
 3. **ML is out of scope.** The backend keeps calling `mrsad_ml` through `from mrsad_ml import ...`.
    Nothing in `marsad/ML/` changes.
+   *(Added 2026-11-01: that held for this refactor. The ML package was restructured afterwards,
+   under its own standard: [ML_ARCHITECTURE.md](ML_ARCHITECTURE.md).)*
 4. **Frozen pieces move whole, and only their import lines may change** (§7).
 5. **Tests change only in import lines and patch-target strings.** A test name, an assertion, a
    count or an id never changes.
@@ -259,6 +261,9 @@ the refactor's rules allow, or it is the team's call:
 5. **The ML golden check is stale.** `_cleanup_trash/golden/` imports `mrsad_ml` modules that no
    longer exist. The ML was out of scope, so it was not rebuilt; the ML folder was compared by hash
    instead (unchanged).
+   *(Added 2026-11-01: the ML refactor built a new one, `_cleanup_trash/golden/golden_ml.py`, which
+   runs the package through its public surface and through the backend's real call paths;
+   ML_ARCHITECTURE.md §9.)*
 6. **`enrollment_status` in `features/enrollment/repositories/face_embedding_repository.py` has no
    caller.** It was kept: removing it is a cleanup beyond the move.
 7. **The reports' export download calls `fetch` itself** (see above). Moving it to `shared/api/`

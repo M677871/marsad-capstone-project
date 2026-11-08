@@ -364,6 +364,72 @@ flowchart LR
   - the first admin is created with `python -m app.cli create-platform-admin`, and there are no
     default credentials.
 
+### 3.2a The one-page login (added 2026-11-07, the team's decision)
+Spec §4.1.2 asked for two buttons and for Mrsad never to see a university password: the redirect to
+the SIS's hosted page (§4.1). On the team's explicit decision, everybody now signs in on Mrsad's own
+page, and Mrsad's backend signs university users in at the SIS in the background.
+
+**The sequence** (`POST /api/auth/login`, `features/identity`):
+1. The browser sends `{identifier, password}`. The password is typed into
+   `features/auth/components/LoginForm.jsx` and cleared from the component the moment it is sent.
+2. Two limiters count the attempt as it arrives, per identifier and per client address. Over either:
+   **429** `too_many_attempts` with `Retry-After`.
+3. The identifier is trimmed and lower-cased. Anything that cannot be an email address is refused:
+   both account stores use email, and no usernames exist.
+4. **A local Platform Admin** with that email: bcrypt against the stored hash; success gives the
+   existing HS256 admin token. **The SIS is never called; the admin password never leaves Mrsad.**
+5. **Anyone else:** one bcrypt check against the dummy hash (the same local work), then
+   `SISLoginClient.login` (`core/sis_client/login_client.py`) calls the SIS's documented
+   `POST /auth/login` (spec §3.4) server to server, with the SIS timeout. The SIS returns the same
+   RS256 token its hosted page returns.
+6. The token is checked with the unchanged `verify_sis_token` and returned as
+   `{kind: "sis", access_token, token_type, expires_in}`. The browser keeps the session exactly as
+   before (`sessionStorage`, `mrsad.session`), and `/api/me` resolves the tenant and profile as before.
+7. **Every refusal** (wrong password, unknown account, a student the SIS marks inactive, input no
+   account can have) is the same **401** `invalid_credentials`, after the same local work and no
+   sooner than `LOGIN_FAILURE_MIN_SECONDS`. The SIS unreachable: **503** `sis_unavailable`; a malformed
+   SIS answer: **502**. Neither counts against the limits.
+
+**Settings:** `LOGIN_MAX_FAILURES_PER_IDENTIFIER` (5), `LOGIN_MAX_FAILURES_PER_CLIENT` (30),
+`LOGIN_WINDOW_SECONDS` (900), `LOGIN_FAILURE_MIN_SECONDS` (1.0). The limiters are in-process (single
+worker, like the others). A success resets the identifier's count and gives only its own attempt back
+to the address, because a classroom can share one address behind the university's NAT.
+
+**Proved on a throwaway stack (2026-11-07).** Each role signed in through the old redirect (before)
+and through the new form (after), and the token each browser kept was decoded. Names and non-secret
+values only; the signature was never printed:
+
+| Role | Claims | `iss` | `aud` | `role` / `scope` | lifetime | storage |
+|---|---|---|---|---|---|---|
+| director, instructor, student (before = after) | `aud exp iat iss role sub university_id user_id`, `sub == user_id` | `mrsad-mock-sis` | `["mock-sis", "mrsad"]` | their role | 28,800 s | `sessionStorage` key `mrsad.session` only |
+| Platform Admin (before = after) | `aud exp iat iss scope sub` | `mrsad` | `mrsad-platform-admin` | `platform_admin` | 28,800 s | the same |
+
+Neither password appeared in any service log or in a dump of the Mrsad database, before or after.
+
+
+**Security notes for the supervisor**
+- **What changed.** The password of a director, instructor or student is now typed on Mrsad's page
+  and passes through Mrsad's backend once, on its way to the SIS.
+- **What Mrsad does with it.** It uses it for that single request and drops it. It is a `SecretStr`
+  from the request model to the one place it is unwrapped, and it is never written to the database,
+  a file, a log line, an error body, an exception or the browser's storage; request bodies are never
+  logged. Tests check every one of these, and a search of every log and of a dump of the database after
+  the real run found no copy.
+- **What Mrsad does not do.** Store, hash, cache or forward the password anywhere else; send a
+  Platform Admin's password to the SIS; change how tokens are verified (`core/auth/tokens.py` is
+  byte-for-byte as before).
+- **The protections.** One generic 401 with equal work and a minimum time, so nobody can learn who
+  exists, who is a local admin or who is a SIS user. Limits per identifier and per address, counted
+  as attempts arrive, because the SIS has none of its own. HTTPS in production, as for every request.
+  The form clears the password the moment it is sent.
+- **Why the redirect was the more secure design.** With the redirect, a university password was
+  typed only on the SIS's own page and Mrsad never saw it: a compromised Mrsad (its server, its logs,
+  a malicious deployment) could not capture passwords, and the SIS kept full control of the login
+  (lockout, and later MFA). With the one page, Mrsad's backend is in the password's path. A
+  compromised Mrsad could capture passwords as people sign in, users learn to type their university
+  password into a page that is not the SIS, and any future SIS-side protection (MFA, CAPTCHA) needs
+  Mrsad's help. The team accepted this trade for a single sign-in page.
+
 ### 3.3 Database (migration `ac018e9d954b`, 23 tables + `alembic_version`)
 ```mermaid
 erDiagram
@@ -494,6 +560,10 @@ synced timetable plus ad-hoc sessions.
     needs a section the caller can see, a date that is not in the past
     (`date_in_past`), an end after the start, and an instructor on the section
     (`section_has_no_instructor`).
+    Removing one in which attendance has already been taken is refused with 409
+    `attendance_taken` (added 2026-11-05): its attendance session, and any absence it
+    finalized, are kept. Until then this crashed with a 500 that the page showed as "Cannot
+    reach the Mrsad API".
 
 ## 4. Mrsad frontend (`marsad/frontend`)
 
@@ -526,6 +596,10 @@ verdict is memoised per hash so React's double-invocation cannot consume the non
 
 The token only *appears* valid at this point; `GET /api/me` is what actually verifies it. A 401
 from any API call clears the session and returns the user to the home page.
+
+**Since 2026-11-07 this redirect is no longer used:** the one-page login (§3.2a) replaced it.
+`sisLogin.js`, `AuthCallback.jsx` and the separate admin page are in `marsad/_cleanup_trash/`;
+`/auth/callback` and `/admin/login` lead to the sign-in form, so old bookmarks still work.
 
 ### 4.2 Shell
 - **Header** (spec §7), modelled on the dashboard reference: the university logo from
@@ -889,6 +963,63 @@ the next one overtakes, and keeps the chosen student while the search changes.
 
 **Auditing what is already there:** `backend/scripts/audit_duplicate_faces.py` lists existing
 pairs of students in tiers 1–3 in one read-only transaction; it never changes a row.
+
+### 5.10 The `mrsad_ml` package by feature and layer (added 2026-11-01)
+The package was restructured with no change in behaviour. [ML_ARCHITECTURE.md](ML_ARCHITECTURE.md)
+has each decision and its reason, every old definition's new place, and the proofs; §5.1 and §5.8
+above describe the earlier layout.
+- **Features:** `recognition/` (who is this face), `proctoring/` (what is happening in each seat),
+  `evaluation/` (the harness's metrics, never imported by the API), plus `core/` (the error types)
+  and `runtime/` (`ModelLoader`, the composition root that builds each model once, lazily).
+- **Layers inside a feature:** `config/`, `domain/`, `contracts/`, `preprocessing/`, `rules/`,
+  `tracking/`, `versioning/`, `pipelines/`, and `infrastructure/` (`loading/`, `inference/`,
+  `imaging/`), the only code that imports torch, facenet-pytorch, Ultralytics or PIL.
+- **The surface:** the backend still imports only `from mrsad_ml import ...`: 93 names (one added,
+  `DECISION_CANDIDATES`), 19 of them loaded on first use, so the API process never imports torch.
+- **Backend call sites:** `app/core/inference/matching_thresholds.py` builds the `Thresholds` from
+  `MATCH_*` for live attendance, exam arrivals and the enrollment check; the three face searches
+  ask for `DECISION_CANDIDATES` (2) candidates; `WorkerConfig`'s YOLO defaults read
+  `ObjectDetectorConfig`. Same values, same SQL, same responses.
+- **Checked by** `ML/scripts/check_structure.py` (layout, layers, import direction, one
+  responsibility per file, callers on the surface) and `backend/tests/test_ml_characterization.py`
+  (79 tests at the decision boundaries, the timelines and the adapters).
+
+### 5.11 Measured improvements (added 2026-11-02)
+The measurements are in [ML_PIPELINE.md](ML_PIPELINE.md) Part 2; the new code is listed in
+ML_ARCHITECTURE.md §12.
+- **Two-photo agreement** (`MATCH_TWO_PHOTO_AGREEMENT`, on):
+  - **The rule:** after `decide`, and in live attendance after the twin rule, the mean of the
+    decided student's two most similar photos must clear the same thresholds. Below
+    `MATCH_REVIEW` the face is nobody; below `MATCH_ACCEPT` an accept becomes a suggestion.
+  - **Where:** live attendance, exam arrivals and the enrollment check, with one extra indexed
+    query per accepted or suggested face.
+  - **Measured on the held-out TEST set:** unknown faces auto-accepted fell from 15.9% to 10.5% in
+    a class of 30, and no genuine accept was lost.
+- **Multi-face channels-last** (`INFERENCE_MULTI_FACE_CHANNELS_LAST`, on): the worker hands a batch
+  of two faces or more to the network channels-last, which takes 0.73 of the time for nine faces.
+  One face, and so every stored vector, is computed exactly as before. The setting and
+  `WorkerConfig` default to true; the package's own `BatchLayoutConfig` stays false.
+- **Unchanged:** stored embeddings and `model_version` (no re-enrollment), the API contract, the
+  schema, and the frozen pieces.
+
+### 5.12 False accepts: the auto-mark level (added 2026-11-05)
+The investigation and its numbers are in [ML_PIPELINE.md](ML_PIPELINE.md) Part 3; the new code is
+listed in ML_ARCHITECTURE.md §13.
+- **Auto-mark level** (`MATCH_AUTO_MARK_LEVEL`; off unless set, recommended 0.75):
+  - **Since a later update on 2026-11-05 the default is 0.70** (empty turns it off).
+  - **The rule:** after `decide`, the twin rule and the two-photo agreement, an accept whose score
+    is below the level becomes a review. It is shown under "Needs your decision" and never marked
+    by the camera. An exam arrival needs the level too.
+  - **Why:** `MATCH_ACCEPT` is a per-comparison threshold. A class camera compares every face with
+    every roster student's photos, and a still picture repeats one decision on every frame, so
+    K-of-T confirms it.
+  - **Measured on TEST** (class of 40, level 0.75): wrong marks per session 0.567 → 0.003; present
+    students marked by the camera within 60 s 99.99% → 94.3% (the rest wait as suggestions).
+- **Sticky Dismiss** (`SUGGESTION_DISMISS_FOR_SESSION`, on): a dismissed suggestion stays dismissed
+  for the rest of the session (`LiveSession.dismissed`).
+- **Read-only diagnostic:** `backend/scripts/diagnose_false_accept.py` and `.sql`.
+- **Unchanged:** stored embeddings and `model_version`, the API contract, the schema, the frozen
+  pieces.
 
 ## 6. Live attendance (`features/attendance/`: `service.py`, `live.py`, `camera.py`; `app/ws.py`)
 

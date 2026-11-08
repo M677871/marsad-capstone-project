@@ -76,6 +76,10 @@ Columns:
 | `ADMIN_JWT_TTL_SECONDS` | | | `features/admin/` | Lifetime of an admin session token |
 | `ADMIN_LOGIN_MAX_FAILURES` | | | `main.py` → `features/admin/` | Failed admin sign-ins allowed per window |
 | `ADMIN_LOGIN_WINDOW_SECONDS` | | | `main.py`, `features/admin/` | That window |
+| `LOGIN_MAX_FAILURES_PER_IDENTIFIER` | | | `main.py` → `features/identity/` | The one-page login (2026-11-07): attempts per identifier (email) per window before 429 (5) |
+| `LOGIN_MAX_FAILURES_PER_CLIENT` | | | `main.py` → `features/identity/` | Attempts per client address per window before 429 (30); a success gives its attempt back |
+| `LOGIN_WINDOW_SECONDS` | | | `main.py` → `features/identity/` | That window (900) |
+| `LOGIN_FAILURE_MIN_SECONDS` | | | `features/identity/` | The least time a failed login takes, so no failure can be told apart by timing (1.0) |
 | `BCRYPT_ROUNDS` | | | `main.py`, `cli.py` | Cost of the admin password hash |
 | `CAMERA_PAIR_MAX_FAILURES` | | | `main.py` → `features/proctoring/` | Failed room-camera pairing attempts allowed per client and window |
 | `CAMERA_PAIR_WINDOW_SECONDS` | | | `main.py`, `features/proctoring/` | That window |
@@ -96,14 +100,23 @@ Columns:
 | `INFERENCE_TORCH_THREADS` | | | `main.py` → `core/inference/` | Torch threads per worker |
 | `INFERENCE_TIMEOUT_SECONDS` | | | `main.py` → `core/inference/` | Timeout of one inference call |
 | `INFERENCE_WARMUP` | | | `main.py` → `core/inference/` | Load the models at startup |
+| `INFERENCE_MULTI_FACE_CHANNELS_LAST` | | | `main.py` → `core/inference/` | Several faces of one frame reach the embedder channels-last: faster, the same decisions (on) |
 | `MTCNN_MARGIN`, `MTCNN_MIN_FACE_SIZE`, `MTCNN_MIN_PROBABILITY` | | | `main.py` → `core/inference/` | Face detection and alignment |
 | `MATCH_ACCEPT`, `MATCH_REVIEW`, `MATCH_MARGIN` | | | `features/attendance/`, `features/enrollment/`, `features/proctoring/` | The calibrated match thresholds (docs/ML_EVALUATION.md) |
 | `MATCH_COMBINE` | | | the same three features | How a student's photos become one score: `max`, `mean` or `centroid` |
+| `MATCH_TWO_PHOTO_AGREEMENT` | | | the same three features | The decided student's two best photos must also clear the thresholds (on; docs/ML_PIPELINE.md Part 2) |
+| `MATCH_AUTO_MARK_LEVEL` | | | `features/attendance/`, `features/proctoring/` | An accept scoring below this is a suggestion, never a mark; exam arrivals need it too (empty = off; recommended 0.75; docs/ML_PIPELINE.md Part 3) |
+| `SUGGESTION_DISMISS_FOR_SESSION` | | | `features/attendance/` | "Dismiss" on a camera suggestion holds for the rest of the session (on) |
 | `CONFIRM_K`, `CONFIRM_WINDOW_SECONDS` | | | `features/attendance/` | Confirmations needed, and the window, before a student is marked present |
 | `TWIN_REVIEW_MARGIN` | | | `features/attendance/`, `features/enrollment/` | Confirmed twins this close are shown to the instructor, not marked |
 | `DUPLICATE_SAME_IMAGE_SIMILARITY`, `DUPLICATE_LIKELY_SIMILARITY`, `DUPLICATE_POSSIBLE_SIMILARITY` | | | `features/enrollment/` | The three duplicate-face tiers |
 | `ENROLL_MIN_PHOTOS`, `ENROLL_MAX_PHOTOS`, `ENROLL_CONSISTENCY`, `ENROLL_MAX_PHOTO_BYTES` | | | `features/enrollment/` | What an enrollment needs |
 | `ENROLL_QUALITY_GATE` | | | `main.py` → the inference pool | Refuse unusable photos with a reason (off by default) |
+
+Since 2026-11-01 (ML_ARCHITECTURE.md §7), `MATCH_ACCEPT`, `MATCH_REVIEW` and `MATCH_MARGIN` become
+one `Thresholds` in a single place, `core/inference/matching_thresholds.py` (`thresholds_from`),
+which live attendance, exam arrivals and the enrollment check call. The rows above still name the
+features that use them.
 
 ### `notifications.py`: email and WhatsApp
 
@@ -176,6 +189,9 @@ Vite reads these at build time. `src/config/env.js` is the one module that reads
 | `VITE_MRSAD_API_URL` | `src/config/env.js` | The API, and the base of the WebSocket URL. The API's `CORS_ORIGINS` must include this dashboard's origin. |
 | `VITE_SIS_LOGIN_URL` | `src/shared/auth/sisLogin.js` | The SIS's hosted login page |
 | `VITE_AUTH_CALLBACK_URL` | `src/shared/auth/sisLogin.js` | Where the SIS sends the browser back. It must be listed exactly in the SIS's `ALLOWED_REDIRECT_URIS`. |
+
+Since 2026-11-07 (the one-page login) nothing reads `VITE_SIS_LOGIN_URL` or
+`VITE_AUTH_CALLBACK_URL`: `sisLogin.js` is in `marsad/_cleanup_trash/`.
 
 The end-to-end suite is configured with `E2E_*` and `PW_CHANNEL` environment variables, listed
 with their defaults at the top of `e2e/env.js`.

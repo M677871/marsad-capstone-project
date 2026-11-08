@@ -100,6 +100,8 @@ Routes are composed in `src/App.jsx` and guarded by the session's `status` from 
 - **`/camera`** (the paired room camera) is outside the shell on purpose: the device has no
   account and must not see the university's pages.
 - **`/auth/callback`** completes the SIS login (§6).
+- **Since 2026-11-07** the home page shows one sign-in form instead of the two buttons, and
+  `/auth/callback` and `/admin/login` only lead back to it (ARCHITECTURE.md §3.2a).
 
 ## 5. The API and WebSocket layer
 - **`shared/api/config.js`**: `API_URL` (from `VITE_MRSAD_API_URL`, default
@@ -128,6 +130,10 @@ Routes are composed in `src/App.jsx` and guarded by the session's `status` from 
   `/auth/callback#token=…&state=…`, where `features/auth/AuthCallback.jsx` checks the state,
   removes the fragment from the address bar, and hands the token to `AuthProvider`, which verifies
   it through `GET /api/me`. These files are the handshake: move or change them only on purpose.
+- **Since 2026-11-07, one sign-in form** (`features/auth/components/LoginForm.jsx`):
+  `AuthProvider.signIn(identifier, password)` calls `POST /api/auth/login` and starts the same
+  session the redirect and the admin form used to start. The handshake files above are in
+  `marsad/_cleanup_trash/` (ARCHITECTURE.md §3.2a).
 - **The session** (`shared/auth/session.js`) is kept in `sessionStorage` (`mrsad.session`), one of
   two kinds: `sis` or `admin`, never both.
 
