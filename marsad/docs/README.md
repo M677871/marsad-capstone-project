@@ -19,12 +19,20 @@ between it and this one.
 | [MIDDLEWARE.md](MIDDLEWARE.md) | CORS, the security headers and the exception handlers: what each does and the order they run in. |
 | [FRONTEND_STRUCTURE_PLAN.md](FRONTEND_STRUCTURE_PLAN.md) | The 2026-10 move of the frontend to the reference repo's layout: the reference's conventions, every file's old and new path, and where Mrsad deliberately differs. |
 | [ML_EVALUATION.md](ML_EVALUATION.md) | How the face model was measured, and why the platform runs on stock VGGFace2 with the thresholds it uses. |
+| [ML_ARCHITECTURE.md](ML_ARCHITECTURE.md) | The `mrsad_ml` package by feature and layer (2026-11-01): the rules, each decision and its reason, every old definition's new place, the backend call sites, how each batch was proved. |
+| [ML_PIPELINE.md](ML_PIPELINE.md) | The ML pipelines' measurements and experiments: Part 1 (2026-10-14), and Part 2 (2026-11-02: a held-out TEST set, the two improvements now on, and every rejected idea with its numbers). |
+| [ML_DATA_COLLECTION.md](ML_DATA_COLLECTION.md) | How to record and label proctoring footage (and classroom recognition video) so the harness can measure it. |
+| [RECOGNITION_FLOW.md](RECOGNITION_FLOW.md) | How a student gets marked present, step by step, from the instructor's click to the database: the files to follow, and answers to likely questions. |
 | [AI.md](AI.md) | Every AI, ML, computer-vision and automation piece, in the order you would build it, each with its inputs, outputs and logic. |
 | [architecture/system_architecture.md](architecture/system_architecture.md) | The team's one-page system overview, with its diagram. |
 | [pgadmin/README.md](pgadmin/README.md) | The database diagram (ERD) and how to open it in pgAdmin. It predates the two evidence-clip tables (see CLEANUP_REPORT.md). |
 
 **Raw measurements** behind those documents:
 - `ml_evaluation_results.json`: the LFW evaluation (`ML/evaluation/evaluate_lfw_aligned.py`);
+- `ml_improvement_results.json`: the 2026-11-02 measurements behind ML_PIPELINE.md Part 2 (DEV
+  and TEST, intervals, conditions, cost) (`ML/evaluation/recognition_eval.py`);
+- `false_accept_results.json`: the 2026-11-05 false-accept measurements behind ML_PIPELINE.md
+  Part 3 (DEV and TEST, sessions, scenes, the real run) (`ML/evaluation/false_accept_eval.py`);
 - `proctoring_throughput.json`: frames per second for an exam hall
   (`ML/evaluation/measure_proctoring_throughput.py`);
 - `clip_encode_contention.json`: what encoding evidence clips costs the live proctoring pipeline,

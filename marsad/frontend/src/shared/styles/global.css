@@ -609,6 +609,62 @@ form.stack label {
   color: var(--text-muted);
 }
 
+/* The one sign-in form's fields (2026-11-08): calmer and roomier than the app's working inputs,
+   with a soft hover, a quiet focus ring in the text colour, and the page's own surface kept even
+   when the browser autofills (Chrome otherwise paints autofilled fields light blue). */
+.login-form label {
+  gap: 0.45rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.login-form input {
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.login-form input:hover {
+  border-color: color-mix(in srgb, var(--text) 22%, var(--border));
+}
+
+.login-form input:focus-visible {
+  outline: none;
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.login-form input:-webkit-autofill,
+.login-form input:-webkit-autofill:hover {
+  -webkit-text-fill-color: var(--text);
+  caret-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  transition: background-color 600000s 0s;
+}
+
+.login-form input:-webkit-autofill:focus-visible {
+  box-shadow:
+    0 0 0 1000px var(--surface) inset,
+    0 0 0 3px color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.login-form button {
+  margin-top: 0.4rem;
+  transition:
+    filter 0.15s ease,
+    transform 0.15s ease;
+}
+
+.login-form button.primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 .login .meta {
   margin: 1.5rem 0 0;
 }

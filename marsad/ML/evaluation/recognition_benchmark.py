@@ -64,9 +64,11 @@ def variant_pipeline(name: str, detector: MtcnnFaceDetector, embedder: FaceEmbed
     """(crop function, embed function, embed-faces function for latency, model_version) for a variant."""
     if name not in VARIANTS:
         raise SystemExit(f"unknown variant {name!r}; one of: {', '.join(VARIANTS)}")
-    from mrsad_ml.alignment.similarity import TEMPLATES, align, alignment_tag
-    from mrsad_ml.embedding.tta import FlipAveragingEmbedder
-    from mrsad_ml.embedding.versions import derived_version
+    from mrsad_ml import ALIGNMENT_TEMPLATES as TEMPLATES
+    from mrsad_ml import align_face as align
+    from mrsad_ml import alignment_tag
+    from mrsad_ml import FlipAveragingEmbedder
+    from mrsad_ml import derived_version
 
     model = FlipAveragingEmbedder(embedder) if name in ("flip-tta", "align-mtcnn+flip") else embedder
     version = model.info.model_version

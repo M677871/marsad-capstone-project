@@ -15,6 +15,20 @@ It describes the code as it exists today. Use it in one of two ways:
 Very small helpers that only make sense together (for example the five box-geometry functions)
 share one step. Every one of them is still named in that step.
 
+> **Since 2026-11-01** the package is laid out by feature and layer
+> ([ML_ARCHITECTURE.md](ML_ARCHITECTURE.md)). The steps below keep the file names they were written
+> with (`config/__init__.py`, `protocols.py`, `matching/decision.py`, ...); §5 of that document gives
+> every definition's new place. What each step computes is unchanged.
+
+> **Since 2026-11-02** two measured changes are on by default: the two-photo agreement rule after
+> the match decision, and multi-face batches embedded channels-last ([ML_PIPELINE.md](ML_PIPELINE.md)
+> Part 2). How a student is marked, step by step: [RECOGNITION_FLOW.md](RECOGNITION_FLOW.md).
+
+> **Since 2026-11-05** an auto-mark level can stop the camera from marking anyone below a set score
+> (`MATCH_AUTO_MARK_LEVEL`; off unless set, recommended 0.75), and a dismissed suggestion stays
+> dismissed for the session. Why a painting on the wall marked an absent student, and what the level
+> costs: [ML_PIPELINE.md](ML_PIPELINE.md) Part 3.
+
 ---
 
 ## Contents

@@ -14,18 +14,21 @@ export async function sisLogin(request, email) {
 
 export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 
-/** The browser half of §6.2: Mrsad → the SIS's own hosted login page → back to the dashboard. */
+/** A university user signs in on the one sign-in page (2026-11-07). The SIS check now happens in
+ * Mrsad's backend: the browser never leaves Mrsad, and lands on the dashboard as before. */
 export async function signInWithSis(page, email) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Login with SIS' }).click();
-  await page.waitForURL((url) => url.href.startsWith(env.sisLoginUrl));
-  await expect(page.getByRole('heading', { name: 'Mock SIS — Sign in' })).toBeVisible();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(env.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await signInOnForm(page, email, env.password);
   await page.waitForURL('**/dashboard');
-  // The token must not linger in the address bar or the history.
+  expect(page.url().startsWith(env.baseUrl)).toBe(true);
   expect(page.url()).not.toContain('token');
+}
+
+/** Fills and sends the one sign-in form. */
+export async function signInOnForm(page, identifier, password) {
+  await page.getByLabel('Username or email').fill(identifier);
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Login' }).click();
 }
 
 export const nav = (page, name) =>

@@ -63,6 +63,18 @@ class FailureRateLimiter:
     def reset(self, key: str) -> None:
         self._failures.pop(key, None)
 
+    def release(self, key: str) -> None:
+        """Give back the most recent attempt `admit` counted for `key` (it succeeded).
+
+        Unlike `reset`, earlier failures stay counted: the one-page login keeps one key per
+        client address, which a whole classroom can share behind a NAT.
+        """
+        entries = self._failures.get(key)
+        if entries:
+            entries.pop()
+            if not entries:
+                del self._failures[key]
+
     @property
     def tracked_keys(self) -> int:
         """How many keys currently hold a failure (for tests and diagnostics)."""

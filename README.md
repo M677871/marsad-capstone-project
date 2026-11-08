@@ -113,6 +113,9 @@ the same.
 ## A first demo, step by step
 Plan on 15–20 minutes, with the presenter's own face as the student being recognised.
 
+> **Since 2026-11-07** both sign-ins below use the one sign-in form: type the email and password
+> and choose **Login** (the Platform Admin and the director alike).
+
 1. **Onboard the university.** On <http://localhost:5174>, choose *Login as Admin* and sign in
    as the Platform Admin. Onboard the university with the id `db:seed` printed and the timezone
    `Asia/Beirut`. Mrsad syncs the students, courses and timetable from the SIS. Sign out.

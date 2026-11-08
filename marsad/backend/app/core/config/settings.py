@@ -16,6 +16,7 @@ from app.core.config.clips import ClipSettings
 from app.core.config.constants import MIN_SECRET_LENGTH
 from app.core.config.cors import CORSSettings
 from app.core.config.database import DatabaseSettings
+from app.core.config.login import LoginSettings
 from app.core.config.notifications import NotificationSettings
 from app.core.config.proctoring import ProctoringSettings
 from app.core.config.recognition import EnrollmentSettings, RecognitionSettings
@@ -24,6 +25,7 @@ from app.core.config.sis import SISSettings
 
 
 class Settings(
+    LoginSettings,
     EnrollmentSettings,
     TickerSettings,
     ClipSettings,

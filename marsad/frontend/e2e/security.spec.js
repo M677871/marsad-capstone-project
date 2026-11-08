@@ -6,7 +6,7 @@
 import { expect, test } from '@playwright/test';
 
 import { env } from './env.js';
-import { bearer, sisLogin } from './support.js';
+import { bearer, signInOnForm, sisLogin } from './support.js';
 
 const FOREIGN = 'https://evil.example';
 const mrsadUi = new URL(env.baseUrl).origin;
@@ -46,10 +46,29 @@ test.describe('the running stack', () => {
   });
 
   test('a forged sign-in callback is refused and leaves no session behind', async ({ page }) => {
+    // Since 2026-11-07 the old callback address only leads back to the sign-in form.
     await page.goto('/auth/callback#token=forged.token.value&state=not-this-browsers');
-    await expect(page.getByRole('heading', { name: 'Sign-in failed' })).toBeVisible();
-    expect(page.url()).not.toContain('forged'); // the fragment is stripped either way
+    await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible();
+    expect(page.url()).not.toContain('forged');
     expect(await page.evaluate(() => sessionStorage.getItem('mrsad.session'))).toBeNull();
+  });
+
+  test('a wrong password and an unknown account get the same answer, and nothing is kept', async ({
+    page,
+  }) => {
+    test.skip(!env.password, 'Set E2E_PASSWORD to the SIS SEED_PASSWORD');
+    const answers = [];
+    for (const identifier of [env.directorEmail, 'nobody-at-all@demo-university.example']) {
+      await page.goto('/');
+      await signInOnForm(page, identifier, `${env.password}-wrong`);
+      const alert = page.getByRole('alert');
+      await expect(alert).toBeVisible();
+      answers.push(await alert.innerText());
+      await expect(page.getByLabel('Password')).toHaveValue('');
+      expect(page.url().startsWith(env.baseUrl)).toBe(true);
+      expect(await page.evaluate(() => sessionStorage.getItem('mrsad.session'))).toBeNull();
+    }
+    expect(answers[0]).toBe(answers[1]);
   });
 
   test('the API takes only tokens the SIS signed, and keeps the two kinds apart', async ({

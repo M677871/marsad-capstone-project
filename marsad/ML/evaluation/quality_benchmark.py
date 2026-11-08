@@ -48,7 +48,9 @@ from harness import faces, lfw  # noqa: E402
 from mrsad_ml import FaceEmbedder, MtcnnFaceDetector, QualityConfig, Thresholds  # noqa: E402
 from mrsad_ml import stack_faces as stack  # noqa: E402
 from mrsad_ml.evaluation import metrics  # noqa: E402
-from mrsad_ml.quality.checks import FaceQuality, judge, measure  # noqa: E402
+from mrsad_ml import FaceQuality  # noqa: E402
+from mrsad_ml import judge_quality as judge  # noqa: E402
+from mrsad_ml import measure_quality as measure  # noqa: E402
 
 ACCEPT, REVIEW, MARGIN = 0.47, 0.39, 0.05
 CONFIRM_K, CONFIRM_WINDOW = 3, 10.0

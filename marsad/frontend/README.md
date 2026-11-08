@@ -3,6 +3,8 @@
 The React app instructors, directors and students use (React 19, Vite, React Router, TanStack
 Query). It signs in through the SIS's hosted login, or as the Platform Admin, and shows only what
 the API returns for that person. It streams the webcam to the API for live attendance and exams.
+Since 2026-11-07 everybody signs in on its one sign-in page (ARCHITECTURE.md §3.2a); the SIS's
+hosted login and `ALLOWED_REDIRECT_URIS` below are no longer used by it.
 What each page does is in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) §4; how the code is
 organised, and how to add to it, is in [docs/FRONTEND.md](../docs/FRONTEND.md).
 

@@ -11,7 +11,9 @@ agent.
 2026-10-14 (the ML pipelines' architecture and accuracy work, [ML_PIPELINE.md](ML_PIPELINE.md));
 2026-10-14 (one face, one identity at enrollment, and the enrollment search: ARCHITECTURE.md §5.9);
 2026-10-26 (the frontend's folders moved to the reference repo's layout: FRONTEND_STRUCTURE_PLAN.md);
-2026-10-27 (the layered refactor of backend and frontend: ARCHITECTURE_STANDARD.md)
+2026-10-27 (the layered refactor of backend and frontend: ARCHITECTURE_STANDARD.md);
+2026-11-01/02 (the `mrsad_ml` package by feature and layer: [ML_ARCHITECTURE.md](ML_ARCHITECTURE.md));
+2026-11-02 (recognition measurably better on held-out data: [ML_PIPELINE.md](ML_PIPELINE.md) Part 2)
 
 ## Phases
 
@@ -38,6 +40,95 @@ The root [README.md](../../README.md) says how to run and demo the platform, and
 [run.md](../../run.md) how to start and stop it day to day.
 
 ### Since the plan
+- **One sign-in page** (2026-11-07, the team's decision; ARCHITECTURE.md §3.2a).
+  - **What:** the two buttons became one form (username or email, password, Login). The
+    Platform Admin is checked locally; anyone else is signed in at the SIS by the backend
+    (`POST /api/auth/login`). The user never sees the SIS.
+  - **Unchanged:** the token, its checks (`core/auth`), RBAC, the session, every page after login.
+  - **Protections:** one generic 401 with equal work and a minimum time; limits per identifier
+    and per address (429); the password never stored, logged or kept.
+  - **Verified:** the 840 backend baseline test ids unchanged (+30 tests); 224 untouched UI test
+    ids unchanged (11 that asserted the old page or handshake replaced, 13 added); OpenAPI only
+    gained the one path; both browser suites; every page for every role; the token claims of
+    the old redirect and the new login identical.
+- **The auto-mark level defaults to 0.70 in code** (2026-11-05, the team's instruction: "if the
+  confidence is under 0.7 do not mark present"). A 0.50 face had been marked on a server whose
+  `.env` had no `MATCH_AUTO_MARK_LEVEL`. Empty turns it off. See ML_PIPELINE.md Part 3 §15.
+- **Fixed (2026-11-05): removing an extra session that already has attendance.** "Remove"
+  crashed with a 500 (the attendance session's foreign key refuses the delete), shown as "Cannot
+  reach the Mrsad API". It now answers 409 `attendance_taken` and keeps the attendance
+  (`backend/tests/test_adhoc_session_delete.py`). The team chose `MATCH_AUTO_MARK_LEVEL=0.70`
+  (`backend/.env.example`).
+- **False accepts: an absent student marked present** (2026-11-05,
+  [ML_PIPELINE.md](ML_PIPELINE.md) Part 3).
+  - **Cause:** `MATCH_ACCEPT` (0.47) is a per-comparison threshold. A class camera compares every
+    face with every roster photo, and a picture does not move, so K-of-T confirms it. On the
+    held-out TEST set, 13% of unknown faces in a class of 40 were accepted frame by frame, and 49%
+    of simulated sessions had a wrong mark. Reproduced on a throwaway stack: two paintings marked
+    two absent students (0.584, 0.651), and one frame recorded an exam arrival.
+  - **Fix, off unless set:** `MATCH_AUTO_MARK_LEVEL` (recommended 0.75) took wrong marks per session
+    from 0.567 to 0.003, at a cost: 94.3% of present students are marked by the camera within a
+    minute, and the rest wait under "Needs your decision". A code default would change three
+    tests from 2026-11-02, so it is the team's decision.
+  - **On:** `SUGGESTION_DISMISS_FOR_SESSION` (Dismiss holds for the session).
+  - **New tools:** `ML/evaluation/false_accept_eval.py`; `backend/scripts/diagnose_false_accept.py`
+    and `.sql` (read-only). `scripts/audit_duplicate_faces.py` runs again.
+  - **Verified:** the 814 baseline test ids keep their outcomes (plus 21 new tests); OpenAPI, DDL
+    and the frozen pieces are identical; the SQL trace and the golden check are identical with the
+    switches off; a fresh venv; both browser suites (19 + 6) with the level off and at 0.75.
+  - **Still needs real data:** negative recordings (ML_DATA_COLLECTION.md §8) to set the level for
+    the university's own camera. A look-alike scoring above the level, or a photograph of an
+    enrolled student, is still marked: no liveness check exists.
+- **Recognition measurably better, judged on held-out data** (2026-11-02,
+  [ML_PIPELINE.md](ML_PIPELINE.md) Part 2).
+  - **Measured first:**
+    - the LFW benchmark, split by person into DEV (for tuning) and TEST (reported once), with 95%
+      intervals;
+    - sessions at the live page's real rate, about one frame a second;
+    - six synthetic conditions, and pose;
+    - proctoring on scripted fixture scenarios only. There is no labelled footage;
+      [ML_DATA_COLLECTION.md](ML_DATA_COLLECTION.md) says how to record it.
+  - **On by default:**
+    - two-photo agreement (`MATCH_TWO_PHOTO_AGREEMENT`): unknown faces auto-accepted 15.9% →
+      10.5%, outsiders marked 19.9% → 13.4%, no genuine accept lost;
+    - multi-face channels-last (`INFERENCE_MULTI_FACE_CHANNELS_LAST`): nine faces embed in 0.73 of
+      the time, and no decision changed.
+
+    Setting either switch to false restores the previous behaviour exactly.
+  - **Rejected, with their numbers:** roster z-score normalisation, a live quality gate, low-light
+    correction, and other ways of combining a student's photos.
+  - **Off, needs a decision:** recognising faces of 30–40 px.
+  - **Proctoring:** nothing changed, because there is nothing to measure yet.
+  - **Verified after every batch:**
+    - the 789 baseline test ids keep their outcomes (plus 25 new tests);
+    - OpenAPI, DDL and the frozen pieces are identical;
+    - the SQL trace is identical with the switches off;
+    - the golden check, a fresh-venv install, and latency within +5%;
+    - stored embeddings and `model_version` are unchanged.
+  - **Real run on a throwaway stack:** both browser suites passed (19 + 6, the same ids) with the switches on and off; the stored ML rows and the model-raised alert identical, apart from frame-timing values that vary as much between repeated runs of identical code; a camera stream of fixture photographs: genuine faces marked after 3 frames, strangers and a stranger beside a student never marked, a simulated twin pair suggested with both names then marked on a clear lead, the exam's arrival and events identical on and off.
+  - **How a student gets marked, step by step, for explaining it:**
+    [RECOGNITION_FLOW.md](RECOGNITION_FLOW.md).
+- **The ML package's layered refactor** (2026-11-01/02, [ML_ARCHITECTURE.md](ML_ARCHITECTURE.md)).
+  - **What changed:** where the inference code lives, never what it computes. `mrsad_ml` is
+    `core/`, `recognition/`, `proctoring/`, `evaluation/` and `runtime/`, with one folder per
+    concern inside each feature (ARCHITECTURE.md §5.10; `ML/mrsad_ml/README.md`). The backend
+    builds its matching thresholds in one place (`app/core/inference/matching_thresholds.py`); no
+    other backend code changed, and no test.
+  - **Verified after every batch** (ml-02 to ml-08: errors and config, recognition, proctoring and
+    the loader, two refactoring passes, the backend call sites, cleanup):
+    - ruff, ruff format and mypy `--strict` clean; `ML/scripts/check_structure.py` OK;
+    - pytest's 710 baseline ids with the same outcomes, plus 79 characterization tests that pin
+      every boundary, timeline and adapter detail; every SQL statement in the same order, test by
+      test, outside the known noise;
+    - the OpenAPI document, route table, DDL, frozen backend pieces and settings identical;
+    - the ML golden check (fixed images through the package and the backend's real paths, 98,557
+      values) identical, and every checkpoint's md5 unchanged;
+    - latency within +5% and memory equal (interleaved A/B against the original package);
+    - a fresh venv from the requirements files: install, import, API start.
+  - **At the end:** the evaluation harness on its data sets (detection, embedding and quality
+    caches for 4,989 images byte-identical, 3,142 result values identical); latency within +2.4%
+    and memory +0.4% over six fresh pairs of workers; the real chain and a model-raised alert on a
+    throwaway stack identical to the original code run the same day (ML_ARCHITECTURE.md §11).
 - **The layered refactor** (2026-10-26/27, [ARCHITECTURE_STANDARD.md](ARCHITECTURE_STANDARD.md)).
   - **What changed:** where code lives, never what it does.
     - Backend: every feature is `__init__.py` plus the layer folders it needs (`models/`, `dto/`,
@@ -1926,6 +2017,20 @@ tables below, with the reason. The items Phase 10 itself found follow the tables
 | The e2e chain makes no clip | Its camera video shows one face, so no flag fires. Clips are covered by the socket test and the live check, which uses a real phone photograph |
 | The bundled ffmpeg is a GPL build (31 MB wheel), and H.264 is patent-encumbered | It runs as a separate process. Recorded like D-ML-4 (AGPL YOLO) for anyone shipping this commercially |
 | The API must stay a single uvicorn worker | The frame buffers and the encode queue are in-process, like the rest of the live state |
+
+### Found during the ML architecture refactor (2026-11-01/02; not changed, for the team)
+- **Ultralytics is still in no requirements file** (also in CLEANUP_REPORT.md). A fresh venv built
+  from the requirements files starts the API and recognises faces, but cannot load YOLO, so
+  proctoring stays unavailable until it is installed by hand.
+- **The enrollment batch rule's arithmetic lives in the backend.** `enrollment_service._weakest_pair`
+  computes the photos' pairwise agreement; `mrsad_ml.consistency` only takes the minimum. Moving
+  it into the package changes backend logic, so it stayed (ML_ARCHITECTURE.md §10).
+- **`ML/evaluation/derive_alignment_template.py`'s docstring names the old
+  `alignment/similarity.py`.** Evaluation scripts may change in import lines only; the template is
+  now in `recognition/config/alignment_templates.py`.
+- **104 stale `.pyc` files under `backend/app/`**, left by the 2026-10-26/27 backend refactor
+  (their sources moved). Python ignores a compiled file whose source is gone; they are gitignored
+  and were left alone, as outside this work.
 
 ### Found during the duplicate-face work (2026-10-14)
 **The duplicate tiers as specified stop most enrollments in a large university** (open; a team
