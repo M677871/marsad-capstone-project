@@ -1,0 +1,38 @@
+# Uptime alert for the Railway deployment. Every 30 minutes it asks the four public services
+# whether they answer; if one does not, the run fails and GitHub emails the repository's
+# watchers (Settings > Notifications > Actions). The URLs are repository *variables* (not
+# secrets; they are public): MRSAD_WEB_URL, MRSAD_API_URL, SIS_WEB_URL, SIS_API_URL.
+name: Production health
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    if: vars.MRSAD_API_URL != ''
+    steps:
+      - name: Check the four services
+        env:
+          MRSAD_WEB_URL: ${{ vars.MRSAD_WEB_URL }}
+          MRSAD_API_URL: ${{ vars.MRSAD_API_URL }}
+          SIS_WEB_URL: ${{ vars.SIS_WEB_URL }}
+          SIS_API_URL: ${{ vars.SIS_API_URL }}
+        run: |
+          status=0
+          check() {
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$2") || code=000
+            echo "$1: HTTP $code"
+            [ "$code" = "200" ] || status=1
+          }
+          check mrsad-web "$MRSAD_WEB_URL/"
+          check mrsad-api "$MRSAD_API_URL/api/health"
+          check sis-web   "$SIS_WEB_URL/"
+          check sis-api   "$SIS_API_URL/health"
+          exit $status
