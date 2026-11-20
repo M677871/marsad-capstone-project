@@ -4,6 +4,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { TODAY_KEY } from '../../../shared/api/query-keys.js';
 import { useAuth } from '../../../shared/auth/context.js';
 
 /** Every attendance query's key starts with this, so invalidating it refreshes all of them. */
@@ -20,6 +21,19 @@ export function useCurrentSession(enabled) {
     queryFn: () => request('/api/attendance/current'),
     refetchInterval: 60_000,
     enabled,
+  });
+}
+
+/**
+ * Today's timetable, the same query the dashboard reads (one cache entry), so an empty "right now"
+ * can still say what comes next.
+ */
+export function useTodaySchedule() {
+  const { request } = useAuth();
+  return useQuery({
+    queryKey: TODAY_KEY,
+    queryFn: () => request('/api/dashboard/today'),
+    refetchInterval: 60_000,
   });
 }
 

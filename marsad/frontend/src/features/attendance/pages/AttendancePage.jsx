@@ -10,7 +10,9 @@ import {
 } from '../services/attendance.service.js';
 import LiveAttendance from '../components/LiveAttendance.jsx';
 import { ExtraSessions } from '../components/ExtraSessions.jsx';
+import { NoSessionNow } from '../components/NoSessionNow.jsx';
 import { PendingFinalization } from '../components/PendingFinalization.jsx';
+import '../attendance.css';
 
 /**
  * Spec §4.11 C: the system works out what is happening right now. There is deliberately no
@@ -45,47 +47,56 @@ export default function Attendance() {
   const session = current.data?.session ?? null;
   return (
     <>
-      <h1>Attendance</h1>
+      <div className="page-intro">
+        <h1>Attendance</h1>
+        <p className="meta">
+          Mrsad picks the class happening now from your timetable. Start it, let the classroom
+          camera take the register, then review and finalize.
+        </p>
+      </div>
       <ErrorMessage error={current.error} />
 
-      <SectionLabel>Right now</SectionLabel>
-      {current.isLoading && <p>Checking the schedule…</p>}
-      {current.isSuccess && !session && (
-        <p className="notice">There is no session scheduled right now.</p>
-      )}
-      {session && (
-        <Card>
-          <StatusPill tone="success">In progress</StatusPill>
-          <h3>
-            {session.course.course_code} — {session.course.course_name}
-          </h3>
-          <p className="meta">
-            {session.start_time}–{session.end_time}
-            {' · '}
-            {session.sections.length > 1
-              ? `Sections ${session.sections.map((s) => s.section_name).join(', ')}`
-              : `Section ${session.sections[0].section_name}`}
-            {session.rooms.length > 0 && ` · ${session.rooms.join(', ')}`}
-            {session.source === 'adhoc' && ' · extra session'}
-          </p>
-          {current.data.other_matches > 0 && (
-            <p className="meta">
-              {current.data.other_matches} other session
-              {current.data.other_matches > 1 ? 's' : ''} also overlap this time.
+      <section className="attendance-block" aria-label="Right now">
+        <SectionLabel>Right now</SectionLabel>
+        {current.isLoading && <p className="meta">Checking the schedule…</p>}
+        {current.isSuccess && !session && <NoSessionNow />}
+        {session && (
+          <Card>
+            <StatusPill tone="success">In progress</StatusPill>
+            <h3>
+              {session.course.course_code} — {session.course.course_name}
+            </h3>
+            <p className="session-time">
+              {session.start_time}–{session.end_time}
             </p>
-          )}
-          {!started && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => startSession.mutate(session.key)}
-              disabled={startSession.isPending}
-            >
-              {startSession.isPending ? 'Starting…' : 'Take attendance'}
-            </button>
-          )}
-        </Card>
-      )}
+            <p className="meta">
+              {session.sections.length > 1
+                ? `Sections ${session.sections.map((s) => s.section_name).join(', ')}`
+                : `Section ${session.sections[0].section_name}`}
+              {session.rooms.length > 0 && ` · ${session.rooms.join(', ')}`}
+              {session.source === 'adhoc' && ' · extra session'}
+            </p>
+            {current.data.other_matches > 0 && (
+              <p className="meta">
+                {current.data.other_matches} other session
+                {current.data.other_matches > 1 ? 's' : ''} also overlap this time.
+              </p>
+            )}
+            {!started && (
+              <div className="card-actions">
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => startSession.mutate(session.key)}
+                  disabled={startSession.isPending}
+                >
+                  {startSession.isPending ? 'Starting…' : 'Take attendance'}
+                </button>
+              </div>
+            )}
+          </Card>
+        )}
+      </section>
 
       {started && (
         <LiveAttendance

@@ -241,6 +241,9 @@ describe('reports', () => {
     mockApi(base());
     renderApp('/reports', { session: sisSession });
 
+    // The absences open as a chart; the same numbers are one click away as a table.
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Table' }));
     const table = await screen.findByRole('table', { name: 'Absences this semester' });
     const row = within(table).getByRole('row', { name: /Karim Aoun/ });
     expect(within(row).getByText('3')).toBeInTheDocument();

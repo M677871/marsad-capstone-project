@@ -204,6 +204,14 @@ describe('dashboard', () => {
     expect(card).toHaveTextContent('Sections A, B');
     expect(card).toHaveTextContent('B201, B202');
     expect(card).toHaveTextContent('In progress');
+    // Measured from the server's clock (05:15Z) to the end (06:30Z), not the browser's.
+    expect(card).toHaveTextContent('ends in 1 h 15 min');
+    // A class in progress offers its next step to the teacher.
+    expect(within(card).getByRole('link', { name: 'Take attendance' })).toHaveAttribute(
+      'href',
+      '/attendance',
+    );
+    expect(screen.getByText(/^Today · .*21/)).toBeInTheDocument();
   });
 
   it('is genuinely empty on a day with nothing scheduled', async () => {

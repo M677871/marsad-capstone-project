@@ -1,56 +1,74 @@
 import { useState } from 'react';
 
 import { Card, ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
-import { useDailyDigest, useOverview, useSemesterSummary } from '../services/reporting.service.js';
+import {
+  useDailyDigest,
+  useOverview,
+  useSemesterSummary,
+  useSessions,
+} from '../services/reporting.service.js';
+import { initialTable } from '../utils/table.js';
 import { onlyTime, percent } from '../utils/present.js';
+import { AbsenceBars } from './AbsenceBars.jsx';
+import { SessionTrend } from './SessionTrend.jsx';
+import { StandingBar } from './StandingBar.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+// Every session of the scope in one request (the API's largest page), oldest first.
+const ALL_SESSIONS = initialTable({ sort: 'start_time', dir: 'asc', pageSize: 200 });
+
 /**
- * Summary tiles for the chosen scope, then the spec's two aggregate reports: the semester summary
- * (§4.7 C) and a single day's absences (§4.7 B).
+ * The overview reads top-down: the headline numbers, then who stands where against the absence
+ * thresholds, then how attendance moved session by session, then who is absent most, and finally
+ * a single day. Each chart has its numbers in words beside it or a table view (spec §4.7 B, C).
  */
 export default function OverviewTab({ filters }) {
+  const overview = useOverview(filters);
   return (
     <>
-      <Tiles filters={filters} />
-      <SemesterSummary courseId={filters.course} semesterId={filters.semester} />
+      <Summary overview={overview} />
+      <div className="ws-chart-grid">
+        <AttendanceTrend filters={filters} average={overview.data?.attendance_rate} />
+        <Standing overview={overview} />
+      </div>
+      <SemesterSummary
+        courseId={filters.course}
+        semesterId={filters.semester}
+        thresholds={overview.data?.thresholds}
+      />
       <DailyDigest courseId={filters.course} />
     </>
   );
 }
 
-function Tiles({ filters }) {
-  const overview = useOverview(filters);
+function Summary({ overview }) {
   const data = overview.data;
   if (overview.error) return <ErrorMessage error={overview.error} />;
   if (!data) return <p className="meta">Loading…</p>;
   const { thresholds } = data;
   return (
-    <section aria-label="Summary" className="ws-tiles">
-      <Tile label="Students" figure={data.students}>
-        {data.dropped_students > 0 ? `${data.dropped_students} dropped` : 'enrolled'}
-      </Tile>
-      <Tile label="Sessions held" figure={data.sessions_finalized}>
-        {data.sessions_unfinalized > 0
-          ? `${data.sessions_unfinalized} not finalized yet`
-          : 'all finalized'}
-      </Tile>
-      <Tile label="Attendance" figure={percent(data.attendance_rate)}>
-        of {data.records_settled} settled records
-      </Tile>
-      <Tile label="At or above warning" figure={data.at_or_above_warning} tone={data.at_or_above_warning ? 'warning' : ''}>
-        {thresholds.warning} {thresholds.warning === 1 ? 'absence' : 'absences'}
-      </Tile>
-      <Tile label="At or above drop" figure={data.at_or_above_drop} tone={data.at_or_above_drop ? 'danger' : ''}>
-        {thresholds.drop} {thresholds.drop === 1 ? 'absence' : 'absences'}
-      </Tile>
-      <Tile label="Drop decisions pending" figure={data.pending_drop_decisions}>
-        {data.failed_drop_decisions > 0 ? `${data.failed_drop_decisions} failed in the SIS` : 'awaiting you'}
-      </Tile>
-      <Tile label="Exam flags to review" figure={data.events_awaiting_review}>
-        flagged for review
-      </Tile>
+    <section aria-label="Summary" className="ws-summary">
+      <div className="ws-tiles">
+        <Tile label="Attendance" figure={percent(data.attendance_rate)} hero>
+          of {data.records_settled} settled records
+        </Tile>
+        <Tile label="Students" figure={data.students}>
+          {data.dropped_students > 0 ? `${data.dropped_students} dropped` : 'enrolled'}
+        </Tile>
+        <Tile label="Sessions held" figure={data.sessions_finalized}>
+          {data.sessions_unfinalized > 0
+            ? `${data.sessions_unfinalized} not finalized yet`
+            : 'all finalized'}
+        </Tile>
+        <Tile
+          label="Exam flags to review"
+          figure={data.events_awaiting_review}
+          tone={data.events_awaiting_review ? 'warning' : ''}
+        >
+          {data.events_awaiting_review ? 'waiting for your review' : 'all reviewed'}
+        </Tile>
+      </div>
       <p className="meta ws-tiles-note">
         Thresholds: warning at {thresholds.warning}, drop at {thresholds.drop}
         {thresholds.is_default ? ' (the defaults — nobody has set them for this course)' : ''}. Counts
@@ -60,9 +78,9 @@ function Tiles({ filters }) {
   );
 }
 
-function Tile({ label, figure, tone = '', children }) {
+function Tile({ label, figure, tone = '', hero = false, children }) {
   return (
-    <div className={`card tile ${tone}`.trim()}>
+    <div className={`card tile ${tone} ${hero ? 'hero' : ''}`.replace(/\s+/g, ' ').trim()}>
       <p className="section-label">{label}</p>
       <p className="figure">{figure}</p>
       <p className="meta">{children}</p>
@@ -70,13 +88,97 @@ function Tile({ label, figure, tone = '', children }) {
   );
 }
 
-function SemesterSummary({ courseId, semesterId }) {
+function Standing({ overview }) {
+  const data = overview.data;
+  return (
+    <Card className="card chart-card">
+      <SectionLabel>Absence standing</SectionLabel>
+      <p className="chart-subtitle">Where each enrolled student stands against the thresholds.</p>
+      {data ? (
+        <>
+          <StandingBar
+            students={data.students}
+            atWarning={data.at_or_above_warning}
+            atDrop={data.at_or_above_drop}
+          />
+          <p className="meta chart-footnote">
+            <strong>{data.pending_drop_decisions}</strong> drop{' '}
+            {data.pending_drop_decisions === 1 ? 'decision' : 'decisions'} pending
+            {data.failed_drop_decisions > 0 && `, ${data.failed_drop_decisions} failed in the SIS`}
+          </p>
+        </>
+      ) : (
+        <p className="meta">Loading…</p>
+      )}
+    </Card>
+  );
+}
+
+function AttendanceTrend({ filters, average }) {
+  const sessions = useSessions(filters, ALL_SESSIONS);
+  const rows = sessions.data?.rows ?? [];
+  // Drafts count for nothing until they are finalized, so the chart leaves them out.
+  const finalized = rows
+    .filter((row) => row.session.finalized && row.present + row.absent > 0)
+    .map((row) => ({
+      id: row.session.session_id,
+      date: row.session.session_date,
+      start: row.session.start_time,
+      present: row.present,
+      absent: row.absent,
+      rate: row.present / (row.present + row.absent),
+    }))
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const drafts = rows.length - rows.filter((row) => row.session.finalized).length;
+
+  return (
+    <Card className="card chart-card">
+      <SectionLabel>Attendance per session</SectionLabel>
+      <p className="chart-subtitle">Share of the roster present at each finalized session.</p>
+      <ErrorMessage error={sessions.error} />
+      {sessions.isPending ? <p className="meta">Loading…</p> : <SessionTrend sessions={finalized} average={average} />}
+      {drafts > 0 && (
+        <p className="meta chart-footnote">
+          {drafts} {drafts === 1 ? 'session is' : 'sessions are'} not finalized yet and not shown.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function SemesterSummary({ courseId, semesterId, thresholds }) {
   const summary = useSemesterSummary(courseId, semesterId);
+  const [view, setView] = useState('chart');
 
   const rows = summary.data?.rows ?? [];
   return (
-    <Card>
-      <SectionLabel>Absences this semester</SectionLabel>
+    <Card className="card chart-card">
+      <div className="chart-head">
+        <div>
+          <SectionLabel>Absences this semester</SectionLabel>
+          <p className="chart-subtitle">
+            Students with at least one absence, against the warning and drop thresholds.
+          </p>
+        </div>
+        {rows.length > 0 && (
+          <div className="view-toggle" role="group" aria-label="Show absences as">
+            <button
+              type="button"
+              aria-pressed={view === 'chart'}
+              onClick={() => setView('chart')}
+            >
+              Chart
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === 'table'}
+              onClick={() => setView('table')}
+            >
+              Table
+            </button>
+          </div>
+        )}
+      </div>
       <ErrorMessage error={summary.error} />
       {rows.length === 0 ? (
         <p className="meta">
@@ -84,6 +186,8 @@ function SemesterSummary({ courseId, semesterId }) {
             ? 'Loading…'
             : `No absences recorded yet for any of the ${summary.data?.students_considered ?? 0} students on this course.`}
         </p>
+      ) : view === 'chart' ? (
+        <AbsenceBars rows={rows} thresholds={thresholds} />
       ) : (
         <table aria-label="Absences this semester" className="dt-table">
           <thead>
@@ -109,9 +213,8 @@ function SemesterSummary({ courseId, semesterId }) {
           </tbody>
         </table>
       )}
-      <p className="meta">
-        Only students with at least one absence appear. The count is the same one the absence
-        automation uses to decide on a warning letter.
+      <p className="meta chart-footnote">
+        The count is the same one the absence automation uses to decide on a warning letter.
       </p>
     </Card>
   );
@@ -125,17 +228,22 @@ function DailyDigest({ courseId }) {
   const pending = digest.data?.sessions_awaiting_finalization ?? 0;
 
   return (
-    <Card>
-      <SectionLabel>A single day</SectionLabel>
-      <label>
-        Date
-        <input
-          type="date"
-          aria-label="Date"
-          value={day}
-          onChange={(event) => setDay(event.target.value)}
-        />
-      </label>
+    <Card className="card chart-card">
+      <div className="chart-head">
+        <div>
+          <SectionLabel>A single day</SectionLabel>
+          <p className="chart-subtitle">Who was absent on the day you pick.</p>
+        </div>
+        <label className="digest-date">
+          Date
+          <input
+            type="date"
+            aria-label="Date"
+            value={day}
+            onChange={(event) => setDay(event.target.value)}
+          />
+        </label>
+      </div>
       <ErrorMessage error={digest.error} />
 
       {pending > 0 && (
