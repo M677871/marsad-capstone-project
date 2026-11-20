@@ -107,7 +107,287 @@
 
 .ws-tiles-note {
   grid-column: 1 / -1;
+  margin: 0.75rem 0 0;
+}
+
+.tile.hero .figure {
+  font-size: 2.8rem;
+}
+
+/* ---- sessions: the register a row opens ---------------------------------------------------- */
+
+/* Scrolled to when opened; the margin keeps its top clear of the page edge. */
+.session-register {
+  scroll-margin-top: 1rem;
+}
+
+.session-register:focus {
+  outline: none;
+}
+
+.session-register:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dt-table button.is-open {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+/* ---- overview charts ---------------------------------------------------------------------- */
+
+/* Chart colours: one series hue, and the status trio for the absence standing (always paired
+   with a label and a count). Text never takes these colours; it keeps --text / --text-muted. */
+.reports-workspace {
+  --chart-series: #2a78d6;
+  --chart-good: #0ca30c;
+  --chart-warning: #fab219;
+  --chart-critical: #d03b3b;
+  --chart-grid: #e1e0d9;
+  --chart-axis: #c3c2b7;
+}
+
+[data-theme='dark'] .reports-workspace {
+  --chart-series: #3987e5;
+  --chart-grid: #2c2c2a;
+  --chart-axis: #4a4945;
+}
+
+.ws-summary {
+  margin-bottom: 0.9rem;
+}
+
+.ws-chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .ws-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ws-chart-grid .card + .card {
+  margin-top: 0;
+}
+
+.ws-panel .chart-card {
+  margin-top: 0;
+}
+
+.chart-card .section-label {
+  margin-bottom: 0.2rem;
+}
+
+.chart-subtitle {
+  margin: 0 0 0.9rem;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.chart-footnote {
+  margin: 0.75rem 0 0;
+  font-size: 13px;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.view-toggle button {
+  border: none;
+  border-radius: 0;
+  padding: 0.3rem 0.8rem;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.view-toggle button[aria-pressed='true'] {
+  background: var(--surface-muted);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.digest-date {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.chart {
+  position: relative;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.chart-grid line {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.chart-baseline {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-name {
+  fill: var(--text);
+  font-size: 12.5px;
+}
+
+.chart-value {
+  fill: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chart-col,
+.chart-bar {
+  fill: var(--chart-series);
+  transition: opacity 120ms;
+}
+
+.chart:hover .chart-col:not(.active) {
+  opacity: 0.55;
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: default;
+}
+
+.chart-hit:focus-visible {
+  outline: none;
+  fill: var(--chart-grid);
+  fill-opacity: 0.5;
+}
+
+/* Reference lines are the one place a dash is meant: a target or a threshold, not a grid. */
+.chart-reference line,
+.chart-threshold line {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.chart-reference text,
+.chart-threshold text {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.chart-threshold.drop line {
+  stroke: var(--chart-critical);
+}
+
+.chart-tip {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 10px));
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 9rem;
+  padding: 0.45rem 0.65rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 14px rgb(20 20 15 / 12%);
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.chart-tip strong {
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* The absence standing: one segmented bar, a 2px surface gap between segments. */
+.standing {
   margin: 0;
+}
+
+.standing-bar {
+  display: flex;
+  gap: 2px;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.standing-seg {
+  flex-basis: 0;
+  min-width: 6px;
+}
+
+.seg-good {
+  background: var(--chart-good);
+}
+
+.seg-warning {
+  background: var(--chart-warning);
+}
+
+.seg-critical {
+  background: var(--chart-critical);
+}
+
+.chart-legend {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.chart-legend li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto 3rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 14px;
+}
+
+.chart-legend .meta {
+  text-align: right;
+  font-size: 13px;
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
 }
 
 /* ---- tables ------------------------------------------------------------------------------- */
