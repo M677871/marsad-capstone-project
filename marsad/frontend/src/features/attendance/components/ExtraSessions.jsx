@@ -12,13 +12,17 @@ import {
   deleteAdhocSession,
   useAdhocSessions,
 } from '../services/attendance.service.js';
+import { calendarDay, localToday } from '../utils/schedule-time.js';
+
+const emptyForm = () => ({ section_id: '', date: localToday(), start_time: '', end_time: '' });
 
 /** Spec §4.11 B: an extra session outside the regular SIS schedule, created here in Mrsad. */
 export function ExtraSessions() {
   const { request } = useAuth();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ section_id: '', date: '', start_time: '', end_time: '' });
+  const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState(null);
+  const [added, setAdded] = useState(false);
 
   const sections = useVisibleSections();
   const adhoc = useAdhocSessions();
@@ -32,50 +36,80 @@ export function ExtraSessions() {
   const create = useMutation({
     mutationFn: (body) => createAdhocSession(request, body),
     onSuccess: () => {
-      setForm({ section_id: '', date: '', start_time: '', end_time: '' });
+      setForm(emptyForm());
+      setError(null);
+      setAdded(true);
+      invalidate();
+    },
+    onError: (err) => {
+      setAdded(false);
+      setError(err);
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: (id) => deleteAdhocSession(request, id),
+    // "Added" describes the last thing done; once something is removed it no longer is.
+    onMutate: () => setAdded(false),
+    onSuccess: () => {
       setError(null);
       invalidate();
     },
     onError: setError,
   });
 
-  const remove = useMutation({
-    mutationFn: (id) => deleteAdhocSession(request, id),
-    onSuccess: invalidate,
-    onError: setError,
-  });
-
   const field = (name) => ({
     value: form[name],
-    onChange: (event) => setForm({ ...form, [name]: event.target.value }),
+    onChange: (event) => {
+      setAdded(false);
+      setForm({ ...form, [name]: event.target.value });
+    },
   });
 
+  // Said before sending, next to the times, rather than as an error from the server.
+  const timesBackwards =
+    form.start_time !== '' && form.end_time !== '' && form.end_time <= form.start_time;
+
+  const rows = adhoc.data ?? [];
   return (
-    <section aria-label="Extra sessions">
+    <section id="extra-sessions" aria-label="Extra sessions" className="card attendance-block">
       <SectionLabel>Extra sessions</SectionLabel>
+      <p className="section-intro">
+        A class outside the SIS timetable, such as a make-up lecture. It stays in Mrsad and appears
+        under Right now when it starts.
+      </p>
       <ErrorMessage error={error} />
-      {adhoc.data?.length > 0 && (
-        <table className="data">
+
+      {rows.length > 0 && (
+        <table className="data extra-list">
           <thead>
             <tr>
-              <th>Course</th>
-              <th>Section</th>
-              <th>Date</th>
-              <th>Time</th>
-              <th />
+              <th scope="col">Course</th>
+              <th scope="col">Section</th>
+              <th scope="col">Date</th>
+              <th scope="col">Time</th>
+              <th scope="col">
+                <span className="visually-hidden">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
-            {adhoc.data.map((item) => (
+            {rows.map((item) => (
               <tr key={item.id}>
-                <td>{item.course.course_code}</td>
+                <td>
+                  <strong>{item.course.course_code}</strong>
+                </td>
                 <td>{item.section.section_name}</td>
-                <td>{item.date}</td>
+                <td>{calendarDay(item.date)}</td>
                 <td>
                   {item.start_time}–{item.end_time}
                 </td>
-                <td>
-                  <button type="button" onClick={() => remove.mutate(item.id)}>
+                <td className="row-end">
+                  <button
+                    type="button"
+                    onClick={() => remove.mutate(item.id)}
+                    disabled={remove.isPending && remove.variables === item.id}
+                  >
                     Remove
                   </button>
                 </td>
@@ -86,18 +120,18 @@ export function ExtraSessions() {
       )}
 
       <form
-        className="stack"
+        className="stack extra-form"
         aria-label="Create extra session"
         onSubmit={(event) => {
           event.preventDefault();
-          create.mutate(form);
+          if (!timesBackwards) create.mutate(form);
         }}
       >
-        <label>
+        <label className="field-grow">
           Course and section
           {/* Only what this instructor actually teaches (spec §4.11 B). */}
           <select required {...field('section_id')}>
-            <option value="">Choose…</option>
+            <option value="">Choose a section…</option>
             {(sections.data ?? []).map((section) => (
               <option key={section.id} value={section.id}>
                 {section.course.course_code}-{section.section_name} ({section.semester.name})
@@ -115,12 +149,33 @@ export function ExtraSessions() {
         </label>
         <label>
           End
-          <input type="time" required {...field('end_time')} />
+          <input
+            type="time"
+            required
+            aria-invalid={timesBackwards}
+            aria-describedby={timesBackwards ? 'extra-times-error' : undefined}
+            {...field('end_time')}
+          />
         </label>
-        <button type="submit" className="primary" disabled={create.isPending}>
-          Add extra session
+        <button
+          type="submit"
+          className="primary"
+          disabled={create.isPending || timesBackwards}
+          aria-busy={create.isPending}
+        >
+          {create.isPending ? 'Adding…' : 'Add extra session'}
         </button>
       </form>
+      {timesBackwards && (
+        <p id="extra-times-error" className="field-error">
+          The end time must be after the start time.
+        </p>
+      )}
+      {added && (
+        <p role="status" className="success extra-added">
+          Extra session added.
+        </p>
+      )}
     </section>
   );
 }

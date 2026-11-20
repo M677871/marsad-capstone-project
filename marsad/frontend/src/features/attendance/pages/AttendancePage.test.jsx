@@ -100,6 +100,7 @@ describe('extra sessions', () => {
     const form = await screen.findByRole('form', { name: 'Create extra session' });
     await within(form).findByRole('option', { name: /CSIS222-A/ });
     await user.selectOptions(within(form).getByLabelText('Course and section'), 's-1');
+    await user.clear(within(form).getByLabelText('Date'));
     await user.type(within(form).getByLabelText('Date'), '2026-09-26');
     await user.type(within(form).getByLabelText('Start'), '10:00');
     await user.type(within(form).getByLabelText('End'), '11:30');
@@ -112,7 +113,8 @@ describe('extra sessions', () => {
       start_time: '10:00',
       end_time: '11:30',
     });
-    expect(await screen.findByRole('cell', { name: '2026-09-26' })).toBeInTheDocument();
+    // Shown as a day a person reads ("Sat, Sep 26"), not the ISO date.
+    expect(await screen.findByRole('cell', { name: /Sep 26/ })).toBeInTheDocument();
   });
 
   it('shows the API error when the session is refused', async () => {
@@ -130,6 +132,7 @@ describe('extra sessions', () => {
     const form = await screen.findByRole('form', { name: 'Create extra session' });
     await within(form).findByRole('option', { name: /CSIS222-A/ });
     await user.selectOptions(within(form).getByLabelText('Course and section'), 's-1');
+    await user.clear(within(form).getByLabelText('Date'));
     await user.type(within(form).getByLabelText('Date'), '2020-01-01');
     await user.type(within(form).getByLabelText('Start'), '10:00');
     await user.type(within(form).getByLabelText('End'), '11:30');
