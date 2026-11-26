@@ -1,11 +1,13 @@
 #!/bin/sh
-# Mrsad API container entrypoint.
-#
-# Railway mounts volumes owned by root. Started as root, this creates the clip directory on the
-# volume, gives it to the unprivileged `mrsad` user, and then runs the command as that user.
-# Started as any other user (docker run --user, or a platform that never grants root), it just
-# runs the command.
 set -eu
+
+run_as_app() {
+    if [ "$(id -u)" = "0" ]; then
+        setpriv --reuid=10001 --regid=10001 --init-groups -- "$@"
+    else
+        "$@"
+    fi
+}
 
 if [ "$(id -u)" = "0" ]; then
     clip_dir="${CLIP_STORAGE_DIR:-/data/clips}"
@@ -13,6 +15,13 @@ if [ "$(id -u)" = "0" ]; then
     chown mrsad:mrsad "$clip_dir"
     parent="$(dirname "$clip_dir")"
     [ "$parent" != "/" ] && chown mrsad:mrsad "$parent" 2>/dev/null || true
+fi
+
+if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
+    run_as_app alembic upgrade head
+fi
+
+if [ "$(id -u)" = "0" ]; then
     exec setpriv --reuid=10001 --regid=10001 --init-groups -- "$@"
 fi
 exec "$@"

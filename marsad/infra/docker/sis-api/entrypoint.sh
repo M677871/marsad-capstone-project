@@ -1,11 +1,4 @@
 #!/bin/sh
-# Mock SIS API container entrypoint.
-#
-# The SIS reads its RS256 key pair from files (JWT_PRIVATE_KEY_PATH / JWT_PUBLIC_KEY_PATH,
-# SIS/backend_sis/src/utils/jwt.js). In production the pair is held only in two Railway variables,
-# base64-encoded PEM, and written here to a private temporary directory (mode 0700, files 0600)
-# that lives only as long as the container. The variables are then removed from the environment
-# of the Node process. Nothing is printed.
 set -eu
 
 if [ -n "${JWT_PRIVATE_KEY_PEM_B64:-}" ] || [ -n "${JWT_PUBLIC_KEY_PEM_B64:-}" ]; then
@@ -28,4 +21,9 @@ elif [ "${NODE_ENV:-}" = "production" ]; then
     echo "sis-entrypoint: JWT_PRIVATE_KEY_PEM_B64 and JWT_PUBLIC_KEY_PEM_B64 are required in production" >&2
     exit 1
 fi
+
+if [ "${RUN_MIGRATIONS:-0}" = "1" ]; then
+    npx prisma migrate deploy
+fi
+
 exec "$@"
