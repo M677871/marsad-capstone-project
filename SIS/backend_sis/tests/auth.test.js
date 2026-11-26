@@ -82,7 +82,7 @@ describe('token verification on the SIS API', () => {
     const res = await request(ctx.app).get('/auth/me').set(bearer(tokenFor(ctx, fx.director)));
     expect(res.status).toBe(200);
     expect(res.body.user.role).toBe('director');
-    expect(res.body.profile.name).toBe('Dana Director');
+    expect(res.body.profile.name).toBe('Amine Bitar');
     expect(res.body.university.logo_url).toBe('https://cdn.example/test-logo.png');
   });
 

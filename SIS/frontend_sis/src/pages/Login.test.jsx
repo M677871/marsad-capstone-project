@@ -83,7 +83,7 @@ describe('hosted login for Mrsad (IMPLEMENTATION_PLAN §6.2)', () => {
     });
     renderApp(hostedPath({ redirect_uri: CALLBACK, state: 's1' }));
 
-    await signIn('ahmad@uni.example', 'wrong');
+    await signIn('charbel@uni.example', 'wrong');
     expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password.');
     expect(navigateAway).not.toHaveBeenCalled();
 
@@ -134,7 +134,7 @@ describe('director console login', () => {
       'POST /auth/login': [200, { token: 'ins-token', user: { id: 'u1', role: 'instructor', university_id: 'uni-1' } }],
     });
     renderApp('/login');
-    await signIn('ahmad@uni.example', 'pw');
+    await signIn('charbel@uni.example', 'pw');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('for directors');
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
