@@ -1,5 +1,3 @@
-"""Platform Admin: local login, rate limiting, onboarding, and strict token separation."""
-
 import os
 import subprocess
 import sys

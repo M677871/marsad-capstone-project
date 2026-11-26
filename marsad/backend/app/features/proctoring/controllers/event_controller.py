@@ -1,5 +1,3 @@
-"""An exam's proctoring events, and an instructor's review of one (spec §4.5)."""
-
 import uuid
 from typing import Annotated
 
@@ -34,7 +32,7 @@ async def review(
     request: Request,
     now: Now,
 ) -> ProctoringEventResponse:
-    """Confirm or dismiss an event. Only an instructor may (spec §4.5)."""
+    """Confirm or dismiss an event."""
     exam = await exam_service.load_for(session, principal, exam_id)
     event = await exam_service.review_event(
         session,
@@ -44,8 +42,6 @@ async def review(
         review_status=ProctoringReviewStatus(body.review_status),
         now=now,
     )
-    # The decision also decides how long the evidence is kept (a dismissed flag's clip goes
-    # sooner): same transaction, so the two can never disagree.
     await clip_service.apply_review(session, event, get_clip_runtime(request).retention)
     await session.commit()
     student = (

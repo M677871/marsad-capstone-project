@@ -1,5 +1,3 @@
-"""Room-camera pairing codes (hashes only), and the exam a redeemed code belongs to."""
-
 from __future__ import annotations
 
 import uuid

@@ -91,9 +91,7 @@ describe('taking attendance', () => {
     const user = userEvent.setup();
     await openLive(user, base());
 
-    // An AI mark is labelled as such and offered for confirmation.
     expect(screen.getByText('AI · unreviewed')).toBeInTheDocument();
-    // The people not seen are NOT called absent.
     const notSeen = screen.getByText(/Not seen yet \(2\)/);
     expect(notSeen).toBeInTheDocument();
     expect(
@@ -237,7 +235,7 @@ describe('taking attendance', () => {
 
     const row = screen.getByText('Sara Nassar').closest('tr');
     expect(within(row).getByText('you')).toBeInTheDocument();
-    expect(row).toHaveTextContent('—'); // no confidence for a human decision
+    expect(row).toHaveTextContent('—');
     expect(within(row).queryByRole('button', { name: 'Confirm' })).not.toBeInTheDocument();
   });
 

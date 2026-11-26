@@ -1,5 +1,3 @@
-"""Every database access of enrollment."""
-
 from app.features.enrollment.repositories import (
     confirmed_pair_repository,
     duplicate_repository,

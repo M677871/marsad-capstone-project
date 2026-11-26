@@ -1,12 +1,3 @@
-"""Live attendance: start, mark, review, override, finalize (spec §4.4, plan §9.2, D3).
-
-Real `mrsad_test` database throughout. The model is the stub from `fake_inference.py`, so the
-frames are deterministic and the awkward cases (a lookalike, a stranger, a student who dropped
-mid-session) can actually be produced.
-
-The property most of these defend: **an absence does not exist until an instructor finalizes.**
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -23,13 +14,11 @@ from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import STUB_MODEL_VERSION, StubInferencePool, vector_for
 from tests.fake_sis import FakeSIS
 
-# The fake SIS timetable puts CSIS222 sections A and B together on Monday 08:00-09:30, Beirut.
 DURING_CLASS = datetime(2026, 9, 21, 5, 30, tzinfo=UTC)
 
 
 @pytest.fixture
 async def taking(fake_sis: FakeSIS) -> AsyncIterator[Api]:
-    # Frozen mid-class, so the detected session is deterministic whatever day the suite runs.
     async for context in build_api(make_settings(), fake_sis, now=DURING_CLASS):
         context.app.state.inference_pool = StubInferencePool()
         await context.onboard()
@@ -127,17 +116,12 @@ async def open_live(api: Api, session_id: uuid.UUID) -> None:
         )
 
 
-# -- starting ---------------------------------------------------------------------------------
-
-
 async def test_starting_uses_the_detected_session_not_a_chosen_course(taking: Api) -> None:
     body = await start(taking)
     assert body["session"]["status"] == "active"
     assert body["session"]["course"]["course_code"] == "CSIS222"
-    # A combined session: both sections of the same course at the same time (spec §4.4).
     assert len(body["session"]["sections"]) == 2
     assert body["session"]["accepting_frames"] is True
-    # Nobody is absent yet — before Finalize, "absent" does not exist.
     assert body["records"] == []
     assert len(body["not_yet_seen"]) == body["session"]["roster_count"]
 
@@ -190,9 +174,6 @@ async def test_a_director_can_see_any_session_in_their_university(taking: Api) -
     assert response.status_code == 200
 
 
-# -- recognition ------------------------------------------------------------------------------
-
-
 async def test_three_confirmations_mark_a_student_present(taking: Api) -> None:
     body = await start(taking)
     session_id = uuid.UUID(body["session"]["id"])
@@ -240,12 +221,7 @@ async def test_a_stranger_is_never_marked(taking: Api) -> None:
 
 
 async def test_a_student_not_on_this_roster_is_never_marked(taking: Api) -> None:
-    """The roster filter (plan §9.2 step 3).
-
-    Someone enrolled at the same university but not in this class — a friend sitting in, or a
-    student from the next lecture — must not be marked present here, however well the model
-    recognises them.
-    """
+    """The roster filter (plan §9.2 step 3)."""
     body = await start(taking)
     session_id = uuid.UUID(body["session"]["id"])
 
@@ -270,9 +246,6 @@ async def test_a_student_not_on_this_roster_is_never_marked(taking: Api) -> None
 
     results = await send_frames(taking, session_id, "outsider", count=5, start_at=DURING_CLASS)
     assert all(result.marked == [] for result in results)
-    # `unmatched` is what proves the roster filter did the work: the face must not even be a
-    # candidate. Without the filter it would be the top match on every frame, and a stranger's
-    # score would start competing with the real students' for the runner-up margin.
     assert all(result.unmatched == 1 for result in results)
     assert all(result.suggested == [] for result in results)
     async with taking.app.state.db.sessionmaker() as session:
@@ -284,9 +257,9 @@ async def test_marks_land_under_the_students_own_section(taking: Api) -> None:
     body = await start(taking)
     session_id = uuid.UUID(body["session"]["id"])
     students = await student_ids(taking)
-    await enroll_face(taking, students["S004"], "dana")  # ST4 is in section B
+    await enroll_face(taking, students["S004"], "amine")
     await open_live(taking, session_id)
-    await send_frames(taking, session_id, "dana", count=3, start_at=DURING_CLASS)
+    await send_frames(taking, session_id, "amine", count=3, start_at=DURING_CLASS)
 
     async with taking.app.state.db.sessionmaker() as session:
         record = await session.scalar(select(Attendance))
@@ -313,9 +286,6 @@ async def test_a_marked_student_is_not_marked_again(taking: Api) -> None:
         assert len((await session.scalars(select(Attendance))).all()) == 1
 
 
-# -- review, override, finalize -----------------------------------------------------------------
-
-
 async def test_an_instructor_can_mark_someone_the_camera_missed(taking: Api) -> None:
     body = await start(taking)
     session_id = body["session"]["id"]
@@ -331,7 +301,7 @@ async def test_an_instructor_can_mark_someone_the_camera_missed(taking: Api) -> 
     assert record["status"] == "present"
     assert record["marked_by"].startswith("instructor:")
     assert record["review_status"] == "overridden"
-    assert record["confidence"] is None  # a human's mark carries no model confidence
+    assert record["confidence"] is None
 
 
 async def test_every_override_is_logged(taking: Api) -> None:
@@ -371,8 +341,6 @@ async def test_overriding_an_ai_mark_records_what_it_replaced(taking: Api) -> No
     assert response.status_code == 200
     assert response.json()["status"] == "absent"
 
-    # The model's confidence described a mark the instructor has just replaced; keeping it would
-    # attach the AI's certainty to a human's decision.
     assert response.json()["confidence"] is None
     assert response.json()["marked_by"].startswith("instructor:")
 
@@ -384,7 +352,7 @@ async def test_overriding_an_ai_mark_records_what_it_replaced(taking: Api) -> No
     assert log is not None
     assert log.details["from"]["status"] == "present"
     assert log.details["from"]["marked_by"] == "ai"
-    assert log.details["from"]["confidence"] is not None  # what it replaced is still recorded
+    assert log.details["from"]["confidence"] is not None
     assert log.details["to"] == "absent"
 
 
@@ -404,7 +372,6 @@ async def test_a_student_the_instructor_marked_absent_is_not_re_marked_immediate
         headers=bearer(taking.sis.instructor_token("I1")),
     )
 
-    # The camera keeps seeing them; the record must not flip back on its own.
     await send_frames(
         taking, session_id, "alice", count=3, start_at=DURING_CLASS + timedelta(minutes=1)
     )
@@ -430,7 +397,7 @@ async def test_confirming_keeps_the_mark_attributed_to_the_ai(taking: Api) -> No
     assert response.status_code == 200
     body = response.json()
     assert body["review_status"] == "confirmed"
-    assert body["marked_by"] == "ai"  # a human agreeing is not a human observation
+    assert body["marked_by"] == "ai"
     assert body["confidence"] is not None
 
 
@@ -446,7 +413,7 @@ async def test_ending_stops_the_cameras_without_deciding_anything(taking: Api) -
     assert response.json()["accepting_frames"] is False
 
     async with taking.app.state.db.sessionmaker() as session:
-        assert (await session.scalars(select(Attendance))).all() == []  # still no absences
+        assert (await session.scalars(select(Attendance))).all() == []
 
 
 async def test_an_ended_session_waits_to_be_finalized(taking: Api) -> None:
@@ -491,7 +458,6 @@ async def test_finalize_writes_the_absences(taking: Api) -> None:
     assert attendance.finalized_by == "USR-I1"
 
     absences = [row for row in rows if row.status is AttendanceStatus.ABSENT]
-    # Absences are the instructor's decision, not the model's.
     assert all(row.marked_by == "instructor:USR-I1" for row in absences)
     assert all(row.confidence is None for row in absences)
 

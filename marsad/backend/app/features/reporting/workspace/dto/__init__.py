@@ -1,5 +1,3 @@
-"""The report workspace's payloads."""
-
 from app.features.reporting.workspace.dto.workspace_dto import (
     ReportCell,
     ReportEvent,

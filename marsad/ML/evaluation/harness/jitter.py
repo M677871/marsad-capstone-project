@@ -1,19 +1,3 @@
-"""Consecutive frames of a still scene: the same picture, seen again and again by a webcam.
-
-A face that does not move (a painting, a poster, a photo on a screen, or a person sitting very
-still) reaches the matcher as almost the same vector on every frame: K-of-T then confirms whatever
-the first frame said, because its errors are fully correlated. LFW has no video, so each "frame"
-here is the photograph with what changes between two webcam frames of a still scene: sensor noise,
-a pixel or two of shift, a small change of exposure, and the live page's JPEG encoding (quality
-0.92, `frontend/src/shared/hooks/useCamera.js`). Each frame is then detected and embedded by the
-platform's own detector and embedder.
-
-This is an assumption, stated as one: real consecutive frames of a living person differ by more
-(breathing, blinking, small head movements). The jittered frames are the still extreme.
-
-Vectors are cached in the harness cache (never the repo); no image is written anywhere.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -29,9 +13,7 @@ from PIL import Image, ImageEnhance
 
 from harness.lfw import EvalSet
 
-#: Bumped whenever the jitter or the cached fields change.
 JITTER_FORMAT = 1
-#: The live page's JPEG quality.
 JPEG_QUALITY = 92
 
 
@@ -72,8 +54,6 @@ def jittered_vectors(
     *,
     frames: int = 4,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """(n, frames, 512) vectors of each photo's subject face in `frames` jittered frames, and
-    (n, frames) found masks. Seeded per image, so every run sees the same frames."""
     from mrsad_ml import stack_faces as stack
 
     selection = hashlib.sha256(",".join(map(str, indices)).encode()).hexdigest()[:10]

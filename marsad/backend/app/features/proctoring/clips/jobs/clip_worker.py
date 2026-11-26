@@ -1,19 +1,3 @@
-"""Encoding off the frame path, and the scheduled purge.
-
-**The worker** takes finished recordings from the recorder and encodes them **one at a time**,
-in a thread, while the event loop goes on receiving frames. One at a time is deliberate: the
-inference pool needs the processor more than a clip needs to be ready a second sooner, and an
-encode costs about a second of CPU (docs/PROGRESS.md, evidence clips). Each clip ends as
-`ready` (its file stored, its rows updated) or `failed` with a reason a person can read, and
-the instructor's page hears about either at once (`proctoring.clip`).
-
-If a recording's rows never made it into the database, the encoded file has nobody to be shown
-to and is deleted on the spot: no video is ever kept that the platform cannot account for.
-
-**The purge** runs on a timer (`CLIP_PURGE_INTERVAL_SECONDS`) with the injected clock, deleting
-the evidence whose retention has run out (service.purge_due).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -42,7 +26,6 @@ from app.features.proctoring.repositories import exam_repository
 
 logger = logging.getLogger("app.proctoring.clips")
 
-#: How often the worker checks for recordings whose camera went quiet.
 SWEEP_SECONDS = 1.0
 
 
@@ -91,11 +74,11 @@ class ClipWorker:
         recorder.attach(self.submit)
 
     def submit(self, job: ClipJob) -> None:
-        """Called by the recorder, on the event loop. Never blocks."""
+        """Called by the recorder, on the event loop."""
         self.queue.put_nowait(job)
 
     async def run(self, stop: asyncio.Event) -> None:
-        """Encode until stopped. One failing clip never stops the worker."""
+        """Encode until stopped."""
         while not stop.is_set():
             try:
                 job = await asyncio.wait_for(self.queue.get(), timeout=SWEEP_SECONDS)
@@ -162,8 +145,6 @@ class ClipWorker:
             exam = await exam_repository.get(session, job.exam_id)
             await session.commit()
         if not rows:
-            # Nobody's event points at this recording (its rows failed or were never written):
-            # a video the platform cannot account for is not kept.
             await asyncio.to_thread(self.storage.delete, key)
             return ClipStatus.FAILED
         if exam is not None:
@@ -188,7 +169,7 @@ async def run_purge(
     interval_seconds: float,
     stop: asyncio.Event,
 ) -> None:
-    """The scheduled retention purge. A failing run is logged and the next one retries."""
+    """The scheduled retention purge."""
     while not stop.is_set():
         try:
             async with sessionmaker() as session:

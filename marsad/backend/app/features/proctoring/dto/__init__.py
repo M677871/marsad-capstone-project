@@ -1,5 +1,3 @@
-"""Exam proctoring request/response models (spec §4.5)."""
-
 from app.features.proctoring.dto.camera_dto import (
     CameraCodeRequest,
     CameraTokenResponse,

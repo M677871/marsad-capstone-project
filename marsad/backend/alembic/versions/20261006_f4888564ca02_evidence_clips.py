@@ -1,24 +1,8 @@
-"""Evidence clips for proctoring events, their access log, and the instructor's own flag.
-
-- `proctoring_clips`: one row per event; overlapping events of one student share a recording
-  (`recording_id`) and, once encoded, one stored file (`storage_key`). Only the key is stored.
-- `proctoring_clip_access_log`: every request for a clip's video — who, when, which bytes.
-- `proctoring_events`:
-  - a fourth `event_type`, `instructor_flag` ("Flag incident" in the live monitor);
-  - `confidence` becomes nullable, but only an instructor flag may leave it empty;
-  - `flagged_by` names the instructor, and only an instructor flag has one.
-
-Revision ID: f4888564ca02
-Revises: ac018e9d954b
-Create Date: 2026-10-06 17:19:16.871543
-"""
-
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "f4888564ca02"
 down_revision: str | Sequence[str] | None = "ac018e9d954b"
 branch_labels: str | Sequence[str] | None = None
@@ -164,7 +148,6 @@ def upgrade() -> None:
         unique=False,
     )
 
-    # The instructor's own flag. A VARCHAR + CHECK enum (D-DB-7), so a new value is a new CHECK.
     op.drop_constraint(
         op.f("ck_proctoring_events_proctoring_event_type"), "proctoring_events", type_="check"
     )
@@ -193,8 +176,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Deliberately no data deletion: if instructor flags exist, restoring the old CHECK and the
-    # NOT NULL on confidence fails loudly here rather than throwing those flags away.
     op.drop_constraint(
         op.f("ck_proctoring_events_instructor_flag_has_author"), "proctoring_events", type_="check"
     )

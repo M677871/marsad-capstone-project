@@ -1,12 +1,3 @@
-"""Several faces handed to the embedder channels-last (INFERENCE_MULTI_FACE_CHANNELS_LAST; R-SPEED).
-
-A batch of two faces or more (only a live camera frame makes one: an enrollment photo or a
-verification capture is refused unless it holds exactly one face) is laid out channels-last, which
-the CPU runs faster. One face keeps the default layout, so every stored vector is computed exactly
-as before. These tests pin both halves, the defaults, the wiring from the settings to the worker,
-and, with the real stock model, that the two layouts differ by float rounding only.
-"""
-
 from dataclasses import dataclass, field
 
 import pytest
@@ -72,8 +63,6 @@ def test_the_wrapper_keeps_the_models_version() -> None:
 
 
 def test_the_platform_turns_it_on_and_the_package_default_stays_off() -> None:
-    """The API's workers embed several faces channels-last (measured: docs/ML_PIPELINE.md Part 2);
-    a ModelLoader built anywhere else keeps the default layout unless asked."""
     assert Settings.model_fields["inference_multi_face_channels_last"].default is True
     assert WorkerConfig.__dataclass_fields__["multi_face_channels_last"].default is True
     assert BatchLayoutConfig().multi_face_channels_last is False
@@ -120,8 +109,6 @@ def test_with_the_real_model_the_layouts_differ_by_rounding_only() -> None:
     embedder = FaceEmbedder.stock_vggface2(torch_threads=2)
     fast = MultiFaceLayoutEmbedder(embedder)
     one, several = crops(1), crops(5)
-    assert torch.equal(
-        fast.embed(one), embedder.embed(one)
-    )  # bit for bit: stored vectors unchanged
+    assert torch.equal(fast.embed(one), embedder.embed(one))
     difference = (fast.embed(several) - embedder.embed(several)).abs().max().item()
     assert difference < 1e-5

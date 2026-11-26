@@ -16,17 +16,6 @@ import {
   useAttendanceSession,
 } from '../services/attendance.service.js';
 
-/**
- * Taking attendance for one session (spec §4.4, plan §9.2).
- *
- * Two things this page is careful about:
- *
- *  - **Nothing here is final.** Everything the camera produces is a draft until the instructor
- *    clicks Finalize, and the page says so rather than implying the register is done.
- *  - **The instructor stays in charge.** Borderline matches appear as suggestions to accept or
- *    dismiss, every mark can be overridden, and the roster is always visible — so a student the
- *    camera never sees is a person on a list, not an absence that happened silently.
- */
 export default function LiveAttendance({ sessionId, onClosed }) {
   const { request, token } = useAuth();
   const queryClient = useQueryClient();
@@ -40,7 +29,6 @@ export default function LiveAttendance({ sessionId, onClosed }) {
     [queryClient, sessionId],
   );
 
-  // Live events: marks and suggestions appear as they happen rather than on the next poll.
   useEffect(() => {
     if (!token) return undefined;
     return openEventStream({

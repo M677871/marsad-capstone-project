@@ -1,7 +1,3 @@
-// Data access for absence automation: a course's thresholds and the notifications log with each
-// channel's status (the drop decision prompts are the dashboard's). Reads are query hooks; a write is a plain call
-// the page makes with its own `request`, inside its own mutation.
-
 import { useQuery } from '@tanstack/react-query';
 
 import { NOTIFICATIONS_KEY } from '../../../shared/api/query-keys.js';

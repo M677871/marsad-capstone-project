@@ -1,5 +1,3 @@
-"""A course's thresholds row (absent until a director sets them)."""
-
 import uuid
 
 from sqlalchemy import select

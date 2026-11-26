@@ -1,5 +1,3 @@
-"""The course and sections an attendance session covers, and the sections a caller may see."""
-
 from __future__ import annotations
 
 import uuid

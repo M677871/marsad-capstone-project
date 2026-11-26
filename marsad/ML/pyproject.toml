@@ -4,8 +4,7 @@
 #
 # Its torch/torchvision/facenet-pytorch dependencies are NOT declared here: facenet-pytorch pins
 # torch<2.3 and numpy<2, which cannot install on Python 3.13. The backend installs them from
-# requirements-ml.txt and requirements-nodeps.txt instead (see backend/README notes and
-# docs/IMPLEMENTATION_PLAN.md §10).
+# requirements-ml.txt and requirements-nodeps.txt instead (see docs/backend.md and docs/ml.md).
 [build-system]
 requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"

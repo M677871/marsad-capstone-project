@@ -1,5 +1,3 @@
-"""The university's name and logo, live from the SIS: GET /api/branding."""
-
 import uuid
 
 from app.core.dto import APIModel

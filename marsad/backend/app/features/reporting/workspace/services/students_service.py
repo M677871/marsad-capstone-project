@@ -1,5 +1,3 @@
-"""The Students tab, and the per-student rows every course view is built on."""
-
 from __future__ import annotations
 
 import uuid

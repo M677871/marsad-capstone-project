@@ -1,10 +1,3 @@
-"""The composition of evidence clips: the one place that picks the implementations.
-
-`build_clip_runtime` wires `RingFrameBuffer`s, `FfmpegClipEncoder` and `LocalClipStorage` behind
-the ports, and the result lives on `app.state.clips`. Swapping storage for S3/MinIO, or the
-encoder for another, is a change here and nowhere else.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -42,7 +35,6 @@ class ClipRuntime:
     worker: ClipWorker
     sessionmaker: async_sessionmaker[AsyncSession]
     hub: EventHub
-    #: Why clips cannot be encoded, when they cannot (no ffmpeg, or one without libx264).
     encoder_problem: str | None = None
 
     @property

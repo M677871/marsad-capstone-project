@@ -1,11 +1,3 @@
-"""Exam proctoring (spec §4.5, decision D1).
-
-What other code may use: the router, the four tables, `exam_service` (the lifecycle, events and
-pairing, as callers reach them), the live exam registry, the ticker's jobs, and the camera stream
-the WebSocket endpoint runs. Loaded on first use (core/surface.py). Evidence clips are the
-`clips` sub-feature.
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in admin_controller."""
-
 from fastapi import APIRouter, status
 
 from app.core.dto import SyncResultResponse

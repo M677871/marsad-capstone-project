@@ -5,7 +5,6 @@ import { fetchClipBlob } from './clips.js';
 
 afterEach(() => vi.restoreAllMocks());
 
-/** A server that answers byte ranges of `bytes`, the way the clip stream endpoint does. */
 function rangeServer(bytes, calls) {
   return async (input, init = {}) => {
     calls.push({ url: String(input), headers: init.headers ?? {} });

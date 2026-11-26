@@ -1,8 +1,3 @@
-"""The object detector's role: the people and phones in one frame, everything else dropped.
-
-Implemented by `YoloObjectDetector`.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol

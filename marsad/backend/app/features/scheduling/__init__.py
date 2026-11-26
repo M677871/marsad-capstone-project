@@ -1,9 +1,3 @@
-"""Scheduling: today's sessions, attendance auto-detection and extra sessions (spec §4.11).
-
-What other code may use: the router, the table, and the detection that attendance builds on.
-Loaded on first use (core/surface.py), like every feature's surface.
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

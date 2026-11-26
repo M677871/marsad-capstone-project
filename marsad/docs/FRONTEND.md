@@ -1,168 +1,119 @@
-# Mrsad frontend: how it is built
+# Mrsad frontend
 
-The guide to `marsad/frontend` for whoever changes it next. What each page *does* is in
-[ARCHITECTURE.md](ARCHITECTURE.md) §4 (and §6, §8, §9 for attendance, proctoring and reports); the
-rules the UI must keep are in [../CLAUDE.md](../CLAUDE.md), "Frontend rules". The folder shape
-follows the frontend of the team's reference repository; why, and where Mrsad deliberately differs,
-is in [FRONTEND_STRUCTURE_PLAN.md](FRONTEND_STRUCTURE_PLAN.md).
+The Mrsad dashboard lives in `marsad/frontend/`.
+- **Stack:** React 19, Vite 8, React Router 7 and TanStack Query 5.
+- **Styling:** plain CSS with design tokens and the Jost font.
+- **Tests:** Vitest with React Testing Library, ESLint, and Playwright for end-to-end runs.
 
-**Stack:** React 19, Vite 8, React Router 7, TanStack Query 5, plain CSS with design tokens. Tests:
-Vitest + React Testing Library (jsdom), ESLint, Playwright. JavaScript and JSX, no TypeScript.
+![Frontend architecture](design/08-frontend-architecture.svg)
 
-## 1. Architecture
+## 1. Run it locally
 
+```bash
+cd marsad/frontend
+npm install
+npm run dev        # http://localhost:5174 (the API must be on :8000)
+npm test           # Vitest
+npm run lint       # ESLint
+npm run build      # production build into dist/
+node scripts/check-structure.mjs   # folder and import rules
 ```
-browser ── main.jsx ── BrowserRouter ── QueryClientProvider ── AuthProvider ── App (routes)
-                                                                      │
-              ┌──────────────────────── public ───────────────────────┼──── signed in ───────────┐
-              /  /auth/callback  /camera  /admin/login  /admin         Shell (Header + Footer)
-                                                                         /dashboard /attendance
-                                                                         /proctoring /reports /help
-                                                                         /enrollment /course-settings
-                                                                         /notifications
-```
-- **`src/main.jsx`** only mounts the providers and the app, and imports the global stylesheet.
-- **`src/App.jsx`** is the route map (below).
-- **`src/app/queryClient.js`** is the app-wide store: every server read is cached by TanStack
-  Query under a key; nothing else holds app-wide state. The session lives in `AuthProvider`.
-- **`src/shared/`** is what more than one feature uses, and it **never imports a feature**.
-- **`src/features/<area>/`** is one area of the product: its pages, their components, its hooks,
-  its API calls and its helpers.
 
-## 2. Folder rules
+**Configuration:** one build-time variable, `VITE_MRSAD_API_URL`. It defaults to
+`http://localhost:8000` and is read only in `src/config/env.js`. Copy `.env.example` to `.env`
+only if the API runs elsewhere. A production build bakes the value in, so set it before
+`npm run build`.
+
+**Camera:** the camera pages need a secure context, either `localhost` or HTTPS.
+
+## 2. Layout
 
 ```
 src/
-  main.jsx  App.jsx  App.css  tokens.css  App.test.jsx
-  app/          queryClient.js
-  shared/
-    api/        config.js  http.js  ws.js  sections.js
-    auth/       AuthContext.jsx  context.js  session.js  sisLogin.js
-    components/ Shell  Header  Footer  UserMenu  ThemeToggle  BrandLogo  LoginLayout  NotFound  Pieces
-    hooks/      useCamera  useCameraStream  useTheme
-    navigation/ app-navigation.js
-  features/<area>/
-    pages/      <Name>Page.jsx           the routed screens
-    components/ <Name>.jsx               what those screens render
-    hooks/      use<Name>.js             hooks only this area uses
-    services/   <area>.service.js        this area's API calls
-    utils/      <kebab-name>.js          pure helpers
-    <area>.css                           the area's own stylesheet, when it has one
-  test/         setup.js  utils.jsx
+  main.jsx          providers: QueryClient, AuthProvider, BrowserRouter
+  App.jsx           the route map
+  app/queryClient.js
+  config/env.js     API_URL and WS_URL
+  shared/           imports no feature
+    api/            http.js (fetch + Bearer token), ws.js (camera and event sockets),
+                    branding.js, sections.js, clips.js, query-keys.js
+    auth/           AuthContext, session (kept in sessionStorage)
+    data/           navigation.js (the five header items)
+    hooks/          useCamera, useCameraStream, useClipVideo, useTheme
+    layout/         Shell, Header, Footer, UserMenu, ThemeToggle, LoginLayout, NotFound
+    ui/             BrandLogo, Pieces (cards, pills, errors), ClipPanel, Decision
+    styles/         global.css, tokens.css, clips.css
+    utils/          clip-state.js
+  features/<area>/  pages/ components/ hooks/ services/ utils/ styles/ as each needs
+    admin  attendance  auth  automation  dashboard  enrollment  help  proctoring  reporting
 ```
-1. **One component per page file**, named `<Name>Page.jsx`. A page renders its components; it does
-   not define them.
-2. **One exported component per component file**, PascalCase. A small child that only that
-   component renders may stay beside it.
-3. **One hook per hook file**, `use<Name>.js`, in the area that uses it; a hook used by several
-   areas or by the shell goes to `shared/hooks/`.
-4. **An area's API calls live in its service file**, never inline in a page or component (§5).
-5. **Helpers that render nothing** go to `utils/`, in kebab-case files.
-6. **Relative imports, with the file extension**, no path aliases, no `index.js` barrels.
-7. **`shared/` imports no feature.** A feature imports `shared/` and its own files. Three older
-   cross-feature imports remain and are listed in FRONTEND_STRUCTURE_PLAN.md §5 ("needs your
-   decision"): dashboard → automation (`DropPrompts`), attendance → dashboard (`TODAY_KEY`),
-   reporting → proctoring (`ReportClip`, the clip hooks).
-8. **Tests sit beside the module they test**, `<Module>.test.jsx`. The two characterization suites
-   that span several features (`api.characterization`, `cameraStream.characterization`) sit in
-   `src/features/`.
-9. Pages keep `export default`; components, hooks and helpers are named exports.
 
-## 3. Adding a feature
-1. Create `src/features/<area>/` with only the folders it needs.
-2. Put the API calls in `services/<area>.service.js`: read hooks built on `useQuery` with the
-   caller's `request` from `useAuth()`, and write functions that take `request` (§5).
-3. Write the screen as `pages/<Name>Page.jsx`, its parts in `components/`.
-4. Add the route in `src/App.jsx`: inside `<Route element={<Shell />}>` for a signed-in page
-   (it then gets the header, the logo, the footer and the sign-in guard), outside it for a public
-   or admin page.
-5. If it belongs in the header, it does not: spec §7 fixes the header at exactly five items
-   (`shared/navigation/app-navigation.js`). Director and instructor tools go in the user menu
-   (`shared/components/UserMenu.jsx`), as Face enrollment and Absence automation do.
-6. Write its tests beside it, rendering through `renderApp(path, { session })` and `mockApi(routes)`
-   from `src/test/utils.jsx`.
+**The rules,** checked by `scripts/check-structure.mjs`:
+- `shared` never imports a feature, and features don't import each other.
+- **Data access lives in `services/<area>.service.js`.**
+  - **Reads** are TanStack Query hooks.
+  - **Writes** are plain functions that take the page's `request`, called inside the page's own
+    `useMutation`.
+- One component per file. Pages are named `<Name>Page.jsx`.
 
-## 4. Routing and guards
-Routes are composed in `src/App.jsx` and guarded by the session's `status` from `useAuth()`
-(`anonymous`, `loading`, `ready`, `error`, or `admin`):
-- **The `Shell` layout route** (`shared/components/Shell.jsx`) wraps every signed-in page: an
-  anonymous visitor goes to `/`, an admin session to `/admin`; while `/api/me` loads it shows
-  "Loading…", and on an error it shows the error with a Sign out button. Otherwise it renders the
-  header, the page and the footer.
-- **Role checks are inside the pages**, not in the router: a student opening `/enrollment` sees
-  that the page is for directors rather than being redirected, and Attendance, Proctoring and
-  Reports show each role its own view.
-- **The admin console** (`/admin`) sends anything but an admin session to `/`; `/admin/login`
-  sends an admin session on to `/admin`. A SIS session never reaches the console, and an admin
-  session never reaches the university pages.
-- **The home page** (`/`, `features/auth/Home.jsx`) sends a signed-in user to `/dashboard` and an
-  admin to `/admin`; otherwise it offers the two sign-in buttons.
-- **`/camera`** (the paired room camera) is outside the shell on purpose: the device has no
-  account and must not see the university's pages.
-- **`/auth/callback`** completes the SIS login (§6).
-- **Since 2026-11-07** the home page shows one sign-in form instead of the two buttons, and
-  `/auth/callback` and `/admin/login` only lead back to it (ARCHITECTURE.md §3.2a).
+## 3. Routes
 
-## 5. The API and WebSocket layer
-- **`shared/api/config.js`**: `API_URL` (from `VITE_MRSAD_API_URL`, default
-  `http://localhost:8000`) and `WS_URL` (the same origin with `ws`).
-- **`shared/api/http.js`**: `apiRequest(path, { method, body, form, token, signal })` and
-  `ApiError(status, code, message, details)`. Every API error arrives as
-  `{ error: { code, message, details? } }` and is thrown as an `ApiError`.
-- **`useAuth().request`** is `apiRequest` with the session's token; a 401 signs the user out.
-  Pages and services use it rather than `apiRequest`, except the two public calls (the admin
-  sign-in in `AuthContext`, and pairing a room camera).
-- **Service files**: reads are TanStack Query hooks with the options the page needs; writes are
-  plain functions `(request, …) => request(path, { method, body })` that the page calls inside its
-  own `useMutation`, so the page keeps its callbacks and the order of what happens around a write.
-  A query key is exported only where something outside its hook invalidates it.
-- **`shared/api/ws.js`**: `openEventStream` (live events for the sections the user can see,
-  reconnecting with backoff) and `openCameraStream` (JPEG frames to `/ws/camera`, one frame per
-  acknowledgement). **The token goes in the first message, never in the URL.**
-- **`shared/hooks/useCameraStream.js`**: the webcam plus `openCameraStream`, started and stopped
-  together; all three camera pages (live attendance, the live exam, the room camera) use it.
-- **Evidence clips** are fetched with the token in the `Authorization` header, in byte ranges, and
-  played from a `blob:` URL (`features/proctoring/services/clips.service.js`).
+| Path | Who | What |
+|---|---|---|
+| `/` | everyone | the one sign-in form (`features/auth/components/LoginForm.jsx`) |
+| `/admin` | Platform Admin | onboard universities, run a sync |
+| `/camera` | a paired room camera | enters a pairing code and streams; it never sees names or rosters |
+| `/dashboard` | signed-in users | today's sessions that haven't finished, drop decisions |
+| `/attendance` | instructor, director | the auto-detected session, live marks, suggestions, Finalize |
+| `/proctoring` | instructor, director | start an exam, pair cameras, the register, flags with clips |
+| `/enrollment` | director | enroll faces, check one, handle duplicate and twin questions |
+| `/course-settings` | director | absence thresholds per course |
+| `/notifications` | instructor, director | the send log and channel status |
+| `/reports` | everyone | course reports; a student sees only their own record |
+| `/help` | everyone | a guide written for the signed-in role |
 
-## 6. Sign-in and the session
-- **SIS login** (`shared/auth/sisLogin.js`): `beginSisLogin()` stores a random `state` in
-  `sessionStorage` and returns the SIS hosted-login URL; the SIS sends the browser back to
-  `/auth/callback#token=…&state=…`, where `features/auth/AuthCallback.jsx` checks the state,
-  removes the fragment from the address bar, and hands the token to `AuthProvider`, which verifies
-  it through `GET /api/me`. These files are the handshake: move or change them only on purpose.
-- **Since 2026-11-07, one sign-in form** (`features/auth/components/LoginForm.jsx`):
-  `AuthProvider.signIn(identifier, password)` calls `POST /api/auth/login` and starts the same
-  session the redirect and the admin form used to start. The handshake files above are in
-  `marsad/_cleanup_trash/` (ARCHITECTURE.md §3.2a).
-- **The session** (`shared/auth/session.js`) is kept in `sessionStorage` (`mrsad.session`), one of
-  two kinds: `sis` or `admin`, never both.
+`/auth/callback` and `/admin/login` are old addresses that now lead to `/`.
 
-## 7. State
-- **Server state** is TanStack Query's cache (`app/queryClient.js`: no retries, no refetch on
-  window focus). After a write, a page invalidates the keys it changed.
-- **Session state** is `AuthProvider`'s (`status`, `me`, `request`, `signOut`).
-- **Live state** arrives over `openEventStream`; a page reacts by invalidating its query.
-- Everything else is component state.
+**The header** follows spec §7:
+- the university logo, fetched live from `/api/branding`;
+- exactly five items: **Dashboard, Attendance, Proctoring, Reports, Help**;
+- a user menu with an avatar, a light/dark toggle and sign out.
 
-## 8. Styling
-- **`src/App.css`** is the global stylesheet (layout, shell, components); it imports the Jost font
-  and **`src/tokens.css`**, the design tokens (colours, radii, spacing), with the dark palette
-  behind `[data-theme="dark"]`. `shared/hooks/useTheme.js` sets the theme before first paint.
-- An area with many styles of its own keeps them in `<area>.css` beside its folders
-  (`features/reporting/reports.css`, `features/proctoring/clips.css`), imported by the component
-  that needs them.
-- Class names and `aria-label`s are what the tests and the e2e specs select on: rename one only
-  with its tests.
+The pages only directors use are in that menu. The footer is on every page.
 
-## 9. Testing
-- **Unit and page tests** (`npm test`): Vitest in jsdom. `src/test/setup.js` adds jest-dom,
-  stubs object URLs and makes `WebSocket` inert, so no test touches the network.
-  `src/test/utils.jsx` gives `renderApp(path, { session })` (the whole app in a memory router)
-  and `mockApi(routes)` (an in-memory API keyed `"METHOD /path"`, recording every call).
-- **Lint** (`npm run lint`): ESLint with the React hooks and react-refresh rules.
-- **End to end** (`npm run e2e`): Playwright drives both UIs against both real APIs, a real
-  Mailpit and the real face model, with a video standing in for the webcam (`e2e/env.js`,
-  `e2e/make_y4m.py`). It writes to both systems, so it runs only against throwaway databases.
-  The root README has the recipe. Run the chain outside the hours when the seeded instructor
-  teaches (Mon/Fri 08:00–09:30, Tue/Thu 11:00–12:30): its extra session would overlap the seeded
-  class, and attendance auto-detection would rightly show that class instead.
+## 4. Sign-in and session
+
+1. **Sign-in.** `LoginForm` posts the identifier and password to `POST /api/auth/login`. The
+   backend decides whether they belong to the Platform Admin or a university user.
+2. **Session.** The token and its kind (`admin` or `sis`) go into `sessionStorage`. They are
+   cleared on sign-out or a 401.
+3. **Requests.** Every request sends `Authorization: Bearer <token>`. WebSockets send it as
+   their first message, never in the URL.
+
+## 5. Cameras
+
+- **One hook streams for every camera page:** `shared/hooks/useCameraStream.js`.
+- **One frame at a time.** It captures a JPEG from the webcam, sends it over `/ws/camera`, and
+  sends the next frame only after the server's acknowledgement.
+- **Live updates** arrive over `/ws/events`: marks, suggestions, exam state, flags and clips.
+  TanStack Query caches are refreshed from them.
+- **Evidence clips** are fetched with the token in the header and played from a `blob:` URL.
+  There is never a public link.
+
+## 6. Look and feel
+
+- **Tokens:** colours, spacing and radii are CSS variables in `shared/styles/tokens.css`, with
+  a dark theme.
+- **Reference:** [ui-ux/dashboard-design-reference.png](ui-ux/dashboard-design-reference.png).
+- **Wording:** the UI never accuses. A proctoring event is *Flagged for review*, never
+  "cheating", and a test checks for those words.
+
+## 7. Tests
+
+- **Unit and component tests** sit beside the module they test (`*.test.jsx`). `npm test` runs
+  them.
+- **End-to-end tests** in `e2e/`:
+  - `full-chain.spec.js` drives both systems with a fake webcam video;
+  - `security.spec.js` checks headers, CORS and rate limits.
+
+  They need the whole stack running. The recipe is in the root README.

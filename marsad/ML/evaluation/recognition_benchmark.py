@@ -1,25 +1,4 @@
-"""Recognition benchmark: the numbers every recognition change is judged against.
-
-    cd marsad/ML
-    python evaluation/recognition_benchmark.py --variant baseline --out ../docs/ml_pipeline_results.json
-    python evaluation/recognition_benchmark.py --variant baseline --latency      # adds per-frame cost
-
-What it measures (harness/metrics.py says how):
-
-* verification on all pairs of a fixed LFW subset: TAR at FAR 0.01%, 0.1% and 1%, the EER, and
-  what MATCH_ACCEPT and MATCH_REVIEW mean on it;
-* identification on simulated class rosters (30 students, and a large 200-student one), enrolled
-  and decided exactly as the platform does: true accepts, wrong-person accepts, reviews, false
-  rejects, and how unknown faces are treated;
-* K-of-T sessions with the platform's tracker: time to mark, wrong marks, outsiders marked;
-* optionally, latency per frame on CPU at the platform's thread count.
-
-Detection and embeddings are cached in ~/.cache/mrsad_eval (or --cache-dir), outside the repo, so
-re-running a variant is cheap and a new variant only recomputes what it changes. The results file
-is merged, keyed by variant, so one file holds every experiment.
-
-Nothing is trained and no image is written anywhere.
-"""
+"""Recognition benchmark: the numbers every recognition change is judged against."""
 
 from __future__ import annotations
 
@@ -43,14 +22,11 @@ from mrsad_ml import FaceEmbedder, MtcnnFaceDetector, Thresholds  # noqa: E402
 from mrsad_ml import stack_faces as stack  # noqa: E402
 from mrsad_ml.evaluation import metrics  # noqa: E402
 
-#: The platform's settings (backend/app/core/config.py defaults; backend/.env does not override them).
 ACCEPT, REVIEW, MARGIN = 0.47, 0.39, 0.05
 CONFIRM_K, CONFIRM_WINDOW = 3, 10.0
 ENROLL_PHOTOS, ENROLL_CONSISTENCY = 3, 0.60
 
 
-#: The pipelines under test. Everything but the baseline changes how a vector is computed, so each
-#: has its own model_version (embedding/tta.py, `derived_version`).
 VARIANTS = {
     "baseline": "the platform: MTCNN's box crop, one forward pass",
     "flip-tta": "the box crop, averaged with its mirror image",
@@ -61,7 +37,6 @@ VARIANTS = {
 
 
 def variant_pipeline(name: str, detector: MtcnnFaceDetector, embedder: FaceEmbedder):  # type: ignore[no-untyped-def]
-    """(crop function, embed function, embed-faces function for latency, model_version) for a variant."""
     if name not in VARIANTS:
         raise SystemExit(f"unknown variant {name!r}; one of: {', '.join(VARIANTS)}")
     from mrsad_ml import ALIGNMENT_TEMPLATES as TEMPLATES

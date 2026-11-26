@@ -1,11 +1,3 @@
-"""Scheduling: auto-detection, today's dashboard, and ad-hoc sessions (spec §4.11).
-
-Every assertion uses an explicit frozen `now`; nothing here reads the wall clock. The fake SIS
-fixture's university is Asia/Beirut (UTC+3 in September), and its schedule is:
-  CSIS222 (C1) section A (S1) and section B (S2): Monday 08:00-09:30, same instructor I1
-  CS401   (C2) section A (S3):                    Tuesday and Thursday 11:00-12:30, instructor I2
-"""
-
 import uuid
 from datetime import UTC, date, datetime, time
 
@@ -22,11 +14,10 @@ from tests.fake_sis import FakeSIS
 
 Sessions = async_sessionmaker[AsyncSession]
 
-# Monday 2026-09-21, 08:15 in Beirut (UTC+3) — inside the CSIS222 slot.
 MONDAY_INSIDE = datetime(2026, 9, 21, 5, 15, tzinfo=UTC)
-MONDAY_BEFORE = datetime(2026, 9, 21, 4, 30, tzinfo=UTC)  # 07:30 local
-MONDAY_AFTER = datetime(2026, 9, 21, 7, 0, tzinfo=UTC)  # 10:00 local, slot finished
-THURSDAY_INSIDE = datetime(2026, 9, 24, 8, 30, tzinfo=UTC)  # 11:30 local
+MONDAY_BEFORE = datetime(2026, 9, 21, 4, 30, tzinfo=UTC)
+MONDAY_AFTER = datetime(2026, 9, 21, 7, 0, tzinfo=UTC)
+THURSDAY_INSIDE = datetime(2026, 9, 24, 8, 30, tzinfo=UTC)
 SATURDAY = datetime(2026, 9, 26, 9, 0, tzinfo=UTC)
 
 
@@ -56,14 +47,13 @@ async def test_combines_sections_of_one_course_at_the_same_time(
         principal = await principal_for(synced, session, "USR-I1", "instructor")
         sessions = await sessions_on(session, principal, day=date(2026, 9, 21))
 
-    assert len(sessions) == 1  # S1 and S2 are one combined session, not two
+    assert len(sessions) == 1
     combined = sessions[0]
     assert combined.course_code == "CSIS222"
     assert [s.section_name for s in combined.sections] == ["A", "B"]
     assert combined.rooms == ("B201", "B202")
     assert combined.source is SessionSource.SCHEDULE
     assert combined.instructor_name == "Ian One"
-    # 08:00-09:30 Beirut is 05:00-06:30 UTC.
     assert combined.starts_at == datetime(2026, 9, 21, 5, 0, tzinfo=UTC)
     assert combined.ends_at == datetime(2026, 9, 21, 6, 30, tzinfo=UTC)
 
@@ -111,7 +101,6 @@ async def test_auto_detection_picks_the_session_happening_now(
         assert detected is not None
         assert detected.course_code == "CSIS222"
         assert others == 0
-        # Before it starts and after it ends there is nothing to take attendance for.
         assert await current_session(session, principal, now=MONDAY_BEFORE) == (None, 0)
         assert await current_session(session, principal, now=MONDAY_AFTER) == (None, 0)
 
@@ -119,7 +108,6 @@ async def test_auto_detection_picks_the_session_happening_now(
 async def test_each_role_sees_only_its_own_sessions(synced: Api, sessionmaker: Sessions) -> None:
     async with sessionmaker() as session:
         instructor_two = await principal_for(synced, session, "USR-I2", "instructor")
-        # I2 teaches CS401 (Tue/Thu), so Monday is empty for them.
         assert await sessions_on(session, instructor_two, day=date(2026, 9, 21)) == []
         thursday = await sessions_on(session, instructor_two, day=date(2026, 9, 24))
         assert [s.course_code for s in thursday] == ["CS401"]
@@ -129,7 +117,6 @@ async def test_each_role_sees_only_its_own_sessions(synced: Api, sessionmaker: S
             s.course_code for s in await sessions_on(session, director, day=date(2026, 9, 21))
         ] == ["CSIS222"]
 
-        # ST1 is enrolled in S1 (CSIS222) and S3 (CS401); ST4 only in S2 (CSIS222).
         student_one = await principal_for(synced, session, "USR-ST1", "student")
         assert [
             s.course_code for s in await sessions_on(session, student_one, day=date(2026, 9, 24))
@@ -141,7 +128,6 @@ async def test_each_role_sees_only_its_own_sessions(synced: Api, sessionmaker: S
 async def test_a_session_outside_the_semester_dates_is_ignored(
     synced: Api, sessionmaker: Sessions
 ) -> None:
-    # The fixture semester is 2026-09-14 … 2026-12-31; a Monday after it has no sessions.
     async with sessionmaker() as session:
         principal = await principal_for(synced, session, "USR-I1", "instructor")
         assert await sessions_on(session, principal, day=date(2027, 1, 4)) == []
@@ -165,7 +151,7 @@ async def test_adhoc_sessions_appear_alongside_the_weekly_schedule(
                 id=uuid.uuid4(),
                 section_id=section.id,
                 instructor_id=instructor.id,
-                session_date=date(2026, 9, 26),  # a Saturday: nothing regular that day
+                session_date=date(2026, 9, 26),
                 start_time=time(10, 0),
                 end_time=time(11, 30),
             )
@@ -176,7 +162,6 @@ async def test_adhoc_sessions_appear_alongside_the_weekly_schedule(
         assert len(saturday) == 1
         assert saturday[0].source is SessionSource.ADHOC
         assert saturday[0].adhoc_session_id is not None
-        # 10:00 Beirut = 07:00 UTC
         assert saturday[0].starts_at == datetime(2026, 9, 26, 7, 0, tzinfo=UTC)
 
         detected, _ = await current_session(
@@ -198,11 +183,6 @@ async def test_timezone_of_the_tenant_decides_the_local_day(
         assert sessions[0].session_date == date(2026, 9, 21)
 
 
-# --------------------------------------------------------------------------------------------
-# API
-# --------------------------------------------------------------------------------------------
-
-
 async def test_dashboard_endpoint(synced: Api) -> None:
     response = await synced.client.get(
         "/api/dashboard/today", headers=bearer(synced.sis.instructor_token("I1"))
@@ -210,7 +190,7 @@ async def test_dashboard_endpoint(synced: Api) -> None:
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["timezone"] == "Asia/Beirut"
-    assert isinstance(body["sessions"], list)  # contents depend on the real clock
+    assert isinstance(body["sessions"], list)
 
 
 async def test_attendance_current_is_for_teaching_roles_only(synced: Api) -> None:
@@ -258,7 +238,6 @@ async def test_adhoc_session_crud_through_the_api(synced: Api, sessionmaker: Ses
     listed = await synced.client.get(f"/api/adhoc-sessions?from={future}", headers=headers)
     assert [item["id"] for item in listed.json()] == [created.json()["id"]]
 
-    # A section this instructor does not teach is not found for them.
     forbidden = await synced.client.post(
         "/api/adhoc-sessions",
         headers=headers,

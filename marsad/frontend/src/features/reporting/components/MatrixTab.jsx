@@ -9,19 +9,12 @@ import { THRESHOLD, cellDetails, cellView, onlyTime, percent, shortDate } from '
 import { exportQuery } from '../utils/table.js';
 import StatusFilter, { useStatusFilter } from './StatusFilter.jsx';
 
-/**
- * Students down, sessions across, like a register. Each cell carries a symbol as well as a colour
- * and explains itself on hover or keyboard focus. Draft sessions are columns too, visibly marked,
- * and count for nothing until an instructor finalizes them.
- */
 export default function MatrixTab({ filters, table, onOpenStudent }) {
   const { token } = useAuth();
   const [state, setState] = table;
   const [status, setStatus] = useStatusFilter();
   const matrix = useMatrix(filters, state, status ? { status } : {});
   const sessions = matrix.data?.sessions ?? [];
-  // One tooltip for the whole matrix, placed beside the cell being hovered or focused. Fixed
-  // positioning keeps it clear of the scrolling table's edges.
   const [tip, setTip] = useState(null);
 
   const columns = [
@@ -139,8 +132,6 @@ function MatrixCell({ row, index, session, active, onTip }) {
     const box = event.currentTarget.getBoundingClientRect();
     onTip({ key, text: view.text, lines, x: box.left + box.width / 2, y: box.bottom + 6 });
   };
-  // Leaving a cell hides only that cell's tooltip: by then another cell may own it (focus can
-  // scroll the grid under a still mouse, and the old cell's mouseleave arrives afterwards).
   const hide = () => onTip((current) => (current?.key === key ? null : current));
   return (
     <button

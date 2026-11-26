@@ -1,5 +1,3 @@
-"""Live attendance's routes, mounted in the order the API has always listed them."""
-
 from fastapi import APIRouter
 
 from app.features.attendance.routes import record_routes, session_routes

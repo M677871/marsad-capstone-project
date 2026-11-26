@@ -1,19 +1,3 @@
-"""Derive the five-point alignment template from where MTCNN's landmarks sit in the platform crop.
-
-    cd marsad/ML
-    python evaluation/derive_alignment_template.py --out ../docs/ml_pipeline_results.json
-
-The platform crops MTCNN's box plus a margin and resizes it to 160x160, with no rotation (the
-same framing the VGGFace2 model was trained on). A similarity alignment can keep that framing and
-remove only what varies from face to face — tilt, scale, offset — by mapping each face's five
-landmarks onto their *average* position in the platform crop. This script measures that average.
-
-It reads LFW photographs that the recognition benchmark never uses (people with exactly two or
-three photographs; the benchmark takes people with four or more, and single-photo strangers), so
-the template is not fitted to the images it is then judged on. The result is printed, merged into
-the results file, and copied by hand into `mrsad_ml/alignment/similarity.py` (`MTCNN_TEMPLATE`).
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -37,7 +21,6 @@ from mrsad_ml import IMAGE_SIZE, FaceDetectorConfig  # noqa: E402
 def crop_coordinates(
     box: tuple[float, float, float, float], points: tuple[tuple[float, float], ...], width: int, height: int, margin: int
 ) -> np.ndarray:
-    """The landmarks in the 160x160 crop's pixels, computed as facenet-pytorch's `extract_face` crops."""
     x1, y1, x2, y2 = box
     margin_x = margin * (x2 - x1) / (IMAGE_SIZE - margin)
     margin_y = margin * (y2 - y1) / (IMAGE_SIZE - margin)
@@ -75,11 +58,11 @@ def main() -> int:
             rgb = handle.convert("RGB")
         faces = detector.detect(rgb)
         if len(faces) != 1 or faces[0].landmarks is None:
-            continue  # the subject must be unambiguous
+            continue
         face = faces[0]
         x1, y1, x2, y2 = face.box
         if x1 < 0 or y1 < 0 or x2 > rgb.width or y2 > rgb.height:
-            clipped += 1  # a crop clipped at the border would skew the average
+            clipped += 1
             continue
         layouts.append(crop_coordinates(face.box, face.landmarks, rgb.width, rgb.height, config.margin))
 

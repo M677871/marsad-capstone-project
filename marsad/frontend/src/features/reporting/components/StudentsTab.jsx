@@ -10,7 +10,6 @@ import { apiFilters } from '../utils/filters.js';
 import { PROMPT_LABEL, THRESHOLD, percent, when } from '../utils/present.js';
 import { exportQuery } from '../utils/table.js';
 
-/** Every student in scope with their whole record in one row; click a name for the detail. */
 export default function StudentsTab({ filters, table, openStudent, onOpenStudent }) {
   const { token } = useAuth();
   const [state, setState] = table;

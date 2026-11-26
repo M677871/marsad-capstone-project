@@ -1,18 +1,3 @@
-""" "Flag incident": the instructor's own flag, for anything the model cannot detect.
-
-In the live monitor an instructor can flag a **seat** (a student the cameras have placed) or a
-**whole camera**. Either way it becomes a proctoring event of type `instructor_flag` with a clip
-built from that camera's buffer: the pre-roll before the press and the post-roll after it.
-
-It is an event like any other in every way that matters: it starts `unreviewed`, it is reviewed
-with Confirm or Dismiss, its clip follows the same retention and access rules, and it is never
-pushed anywhere. It differs in two honest ways: it has **no confidence** (a person's judgement is
-not a model score), and it names **who raised it** (`flagged_by`).
-
-The flag's moment is the newest frame that camera had sent when the button was pressed — the
-picture the instructor's press refers to — so the clip lines up with the buffer by construction.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -112,7 +97,7 @@ async def flag_incident(
     camera_id: str | None,
     note: str | None,
 ) -> Flagged:
-    """Create the instructor's event and start its clip. The caller commits, then announces."""
+    """Create the instructor's event and start its clip."""
     if exam.status is ExamStatus.ENDED:
         raise APIError(409, "exam_ended", "That exam has ended; there is no live picture to flag.")
     if clips is None or not clips.enabled:

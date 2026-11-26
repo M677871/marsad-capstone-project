@@ -1,21 +1,3 @@
-"""The absence automation state machine (spec §4.6; the rules are in the root CLAUDE.md §4).
-
-It runs **once for every absence that becomes final** — which, after Phase 6, means when an
-instructor finalizes a session, or overrides a record to absent. Nothing here runs on a draft.
-
-Two things this module is careful about:
-
-* **The count is computed, never stored.** `absence_automation_state` holds what has already
-  been *done* (a warning sent, a "No" answered, a drop applied); the number of absences is
-  always derived from final attendance rows. A stored counter would drift the first time a
-  record was corrected, and the whole feature hangs off that number being right.
-* **The state row is locked** (`SELECT … FOR UPDATE`) for the length of the decision, so two
-  sessions finalized at the same moment cannot both decide to send the same warning.
-
-Notices are only *queued* here, inside the caller's transaction. They are sent after the commit
-(`notifications.service.deliver`), so a mail server being down can never roll back an absence.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -59,7 +41,6 @@ from app.features.proctoring.models import ExamPreAttendance
 
 logger = logging.getLogger("app.automation")
 
-#: Spec §4.6 defaults, used for any course whose director has not configured it.
 DEFAULT_WARNING_THRESHOLD = 3
 DEFAULT_DROP_THRESHOLD = 6
 DEFAULT_RE_ASK_INTERVAL = 1
@@ -102,24 +83,7 @@ async def final_absence_counts(
     course_id: uuid.UUID,
     semester_id: uuid.UUID,
 ) -> dict[uuid.UUID, int]:
-    """Every final absence for each of these students, in this course, this semester.
-
-    **The** definition of the count: the state machine and every report read it from here,
-    whether for one student or a whole roster (D-REP-2). A student with no absence maps to 0.
-
-    Two sources, because the spec counts both (§4.6 fires on "every single time a student is
-    marked absent in a course"):
-
-    * a **finalized** attendance session — a missed lecture (D3);
-    * an exam whose grace window closed without them (§4.5, D-AUTO-2).
-
-    Derived every time rather than kept in a counter (D-AUTO-3): an instructor correcting a
-    record must change the count, a draft session must not contribute at all, and adding a
-    second source would silently break a stored tally.
-
-    One grouped query per source, however many students are asked for, so a report over a
-    roster costs two queries rather than two per student.
-    """
+    """Every final absence for each of these students, in this course, this semester."""
     wanted = list(dict.fromkeys(student_ids))
     counts = dict.fromkeys(wanted, 0)
     if not wanted:
@@ -157,11 +121,7 @@ async def final_absence_counts(
 async def final_absence_count(
     session: AsyncSession, *, student_id: uuid.UUID, course_id: uuid.UUID, semester_id: uuid.UUID
 ) -> int:
-    """Every final absence for this student, in this course, this semester.
-
-    One student's entry of `final_absence_counts`, so there is exactly one definition of the
-    count (D-REP-2); the rules it follows are documented there.
-    """
+    """Every final absence for this student, in this course, this semester."""
     counts = await final_absence_counts(
         session, student_ids=[student_id], course_id=course_id, semester_id=semester_id
     )
@@ -176,7 +136,6 @@ async def _state_row(
     semester_id: uuid.UUID,
     section_id: uuid.UUID,
 ) -> AbsenceAutomationState:
-    """The per student+course+semester row, locked for the length of this decision."""
     existing = await session.scalar(
         select(AbsenceAutomationState)
         .where(
@@ -200,12 +159,7 @@ async def _state_row(
 
 
 def should_warn(count: int, thresholds: Thresholds, state: AbsenceAutomationState) -> bool:
-    """Spec §4.6: once ever, at the warning threshold.
-
-    `>=` rather than `==`: with one-at-a-time counting they are the same, but if a director
-    lowers the threshold mid-semester, `==` would silently skip students who are already past it.
-    `warning_sent_at` is what makes it fire only once.
-    """
+    """Spec §4.6: once ever, at the warning threshold."""
     return state.warning_sent_at is None and count >= thresholds.warning
 
 
@@ -225,7 +179,6 @@ def should_prompt(
 
 
 async def _instructor_for(session: AsyncSession, section_id: uuid.UUID) -> Instructor | None:
-    """The instructor of the student's OWN section — who the notice is about, for them."""
     found: Instructor | None = await session.scalar(
         select(Instructor)
         .join(InstructorAssignment, InstructorAssignment.instructor_id == Instructor.id)
@@ -260,7 +213,6 @@ async def run_for_absence(
         section_id=section_id,
     )
     if state.dropped_at is not None:
-        # Dropped students stop being tracked (spec §4.6 Yes, step 2).
         return outcome
 
     thresholds = await thresholds_for(session, course_id)
@@ -273,9 +225,6 @@ async def run_for_absence(
     if should_warn(count, thresholds, state):
         outcome.warning_sent = True
         state.warning_sent_at = now
-        # The student is part of the scope even for their own copy: the instructor's copy is
-        # ABOUT a particular student, so keying it on the course alone would send them a notice
-        # for the first student to reach the threshold and silently swallow every one after.
         scope = f"{student_id}:{course_id}:{semester_id}"
         outcome.queued += await notifications.queue(
             session,
@@ -352,10 +301,7 @@ async def run_for_absence(
 async def run_for_session(
     session: AsyncSession, attendance: AttendanceSession, *, now: datetime
 ) -> list[AutomationOutcome]:
-    """Run the state machine for every absence a just-finalized session created.
-
-    Called from Finalize — the only thing that creates an absence (decision D3).
-    """
+    """Run the state machine for every absence a just-finalized session created."""
     rows = (
         await session.execute(
             select(Attendance.student_id, Attendance.section_id, CourseSection.semester_id)

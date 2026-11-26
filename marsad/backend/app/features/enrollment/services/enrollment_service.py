@@ -1,16 +1,3 @@
-"""Biometric enrollment (spec §4.3, plan §9.1).
-
-The director captures a few photos of a student who is already synced from the SIS. Each photo
-must contain **exactly one** face; the photos must agree with each other; and the resulting
-512-d vectors are stored against the student with the `model_version` that produced them.
-
-**The photos themselves are never persisted.** They exist as `bytes` for the length of one
-request, are passed to the inference pool, and are dropped when it returns. Nothing writes them
-to disk, to the database, or to a log line — not even on the error paths, which is why failures
-are reported by photo *index* and never by content. This is the whole reason enrollment is
-native to Mrsad and absent from the SIS (spec §4.3 and Principle 6).
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -41,7 +28,6 @@ class EnrollmentResult:
     student_id: uuid.UUID
     photos_accepted: int
     model_version: str
-    #: The weakest pairwise similarity between the accepted photos.
     consistency: float
 
 
@@ -60,11 +46,7 @@ class EnrollmentError(APIError):
 async def require_enrollable_student(
     session: AsyncSession, principal: Principal, student_id: uuid.UUID
 ) -> Student:
-    """The student must exist and belong to the director's own university.
-
-    A 404 (rather than a 403) for a student in another university: whether that id exists
-    elsewhere is not this director's business.
-    """
+    """The student must exist and belong to the director's own university."""
     student = await student_repository.get(session, student_id)
     if student is None or student.university_id != principal.university.id:
         raise APIError(404, "student_not_found", "No such student in your university")
@@ -89,8 +71,6 @@ def _check_photos(results: list[PhotoFaces]) -> list[PhotoProblem]:
                 )
             )
         elif photo.quality_reasons:
-            # Only with ENROLL_QUALITY_GATE on: the worker judged the face too poor to stand for
-            # this student all semester, and says what to change.
             problems.append(
                 PhotoProblem(
                     index,
@@ -102,11 +82,6 @@ def _check_photos(results: list[PhotoFaces]) -> list[PhotoProblem]:
 
 
 def _weakest_pair(vectors: list[tuple[float, ...]]) -> float:
-    """The lowest similarity between any two photos in the batch.
-
-    Every pair must agree, not the average: an average would let one photo of a different person
-    hide behind several good ones. The vectors are unit length, so the dot product is the cosine.
-    """
     weakest = 1.0
     for i in range(len(vectors)):
         for j in range(i + 1, len(vectors)):
@@ -127,12 +102,7 @@ async def enroll_student(
     confirm_distinct_from: Sequence[uuid.UUID] = (),
     distinct_reason: str | None = None,
 ) -> EnrollmentResult:
-    """Turn a batch of photos into stored embeddings, or refuse the batch and store nothing.
-
-    After the batch's own checks, the duplicate check (`duplicates.py`) makes sure these photos
-    do not already belong to another student; `confirm_*` and `distinct_reason` are the
-    director's answers to its questions, sent with a second attempt.
-    """
+    """Turn a batch of photos into stored embeddings, or refuse the batch and store nothing."""
     if not settings.enroll_min_photos <= len(photos) <= settings.enroll_max_photos:
         raise EnrollmentError(
             "wrong_photo_count",
@@ -157,8 +127,6 @@ async def enroll_student(
 
     consistency = _weakest_pair(vectors)
     if consistency < settings.enroll_consistency:
-        # The usual cause is a batch that mixes people. Refuse the whole batch: a partial
-        # enrollment would attach somebody else's face to this student permanently.
         raise EnrollmentError(
             "inconsistent_photos",
             "These photos do not appear to show the same person "
@@ -170,8 +138,6 @@ async def enroll_student(
     if info is None:  # pragma: no cover - embed_photos would have raised
         raise APIError(503, "model_unavailable", "The face recognition model is not loaded")
 
-    # One face, one identity: from here to the commit, one enrollment per university at a time,
-    # so the check below and the save cannot interleave with another director's.
     hashes = [duplicate_service.photo_sha256(payload) for payload in photos]
     await duplicate_repository.lock_enrollments(session, student.university_id)
     matches = await duplicate_service.find_duplicates(
@@ -193,8 +159,6 @@ async def enroll_student(
         distinct_reason=distinct_reason,
     )
 
-    # Only now, once the whole batch has been accepted: a refused re-enrollment must leave the
-    # student's existing enrollment intact rather than destroying it.
     await face_embedding_repository.delete_for_student(session, student.id)
     face_embedding_repository.add_enrollment(
         session,
@@ -208,7 +172,6 @@ async def enroll_student(
     try:
         await face_embedding_repository.flush(session)
     except IntegrityError as exc:
-        # The last safety net behind the lock: the same file already stands for another student.
         raise APIError(
             409,
             "duplicate_face",
@@ -232,8 +195,5 @@ async def enroll_student(
 
 
 async def clear_enrollment(session: AsyncSession, student_id: uuid.UUID) -> int:
-    """Remove a student's biometric data. Used to re-enroll, and to honour a deletion request.
-
-    The photos' fingerprints go with it, so those files may stand for somebody else later.
-    """
+    """Remove a student's biometric data."""
     return await face_embedding_repository.delete_for_student(session, student_id)

@@ -1,10 +1,3 @@
-"""Evidence clips through the API.
-
-Who may watch a clip, HTTP ranges, the access log, how a review decides retention, the purge on
-a frozen clock, "Flag incident", what happens when encoding fails, and the rule that evidence is
-never pushed. Clips here are real MP4s made by the bundled ffmpeg, kept in a temporary folder.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -60,8 +53,7 @@ async def api(fake_sis: FakeSIS, tmp_path: Path) -> AsyncIterator[Api]:
 
 @pytest.fixture
 async def shared_hall(fake_sis: FakeSIS, tmp_path: Path) -> AsyncIterator[Api]:
-    """S1 (Ian One's) and S3 (Ina Two's) sitting one exam together. Student 1 is moved off S3's
-    roster first, so nobody sits two of the papers (which the exam would rightly refuse)."""
+    """S1 (Ian One's) and S3 (Ina Two's) sitting one exam together."""
     fake_sis.data["rosters"]["S3"] = ["ST4"]
     settings = make_settings(clip_storage_dir=tmp_path / "clips")
     async for context in build_api(settings, fake_sis, now=NOW):
@@ -206,9 +198,6 @@ async def flagged(api: Api, tmp_path: Path) -> dict[str, Any]:
     return {"exam": exam_id, "event": event_id, "clip": clip, "student": student_id}
 
 
-# -- what the instructor sees ----------------------------------------------------------------------
-
-
 async def test_a_clip_is_described_to_the_students_instructor(api: Api, flagged: Any) -> None:
     response = await api.client.get(clip_path(flagged["exam"], flagged["event"]), headers=ian(api))
     assert response.status_code == 200, response.text
@@ -254,9 +243,6 @@ async def test_the_policy_comes_from_settings_not_from_code(
         "retention_dismissed_days": 3,
         "retention_kept_days": 60,
     }
-
-
-# -- the stream: ranges, and every playback logged ------------------------------------------------
 
 
 async def test_the_stream_serves_the_whole_clip_and_logs_who_played_it(
@@ -331,9 +317,6 @@ async def test_the_ui_may_send_range_and_read_content_range_across_origins(api: 
     assert "content-disposition" in exposed
 
 
-# -- who may watch ---------------------------------------------------------------------------------
-
-
 async def test_a_student_gets_no_access_to_proctoring_evidence(api: Api, flagged: Any) -> None:
     path = clip_path(flagged["exam"], flagged["event"])
     for method, url in (
@@ -375,13 +358,11 @@ async def test_in_a_shared_hall_only_the_students_own_instructor_and_directors_w
     assert refused.json()["error"]["code"] == "clip_not_yours"
     assert (await watch(inas_student, ina(api))).status_code == 200
     assert (await watch(ians_student, ina(api))).status_code == 403
-    # Nobody's seat: a whole-room picture, for any instructor of the exam.
     assert (await watch(nobodys, ian(api))).status_code == 200
     assert (await watch(nobodys, ina(api))).status_code == 200
     for event_id in (ians_student, inas_student, nobodys):
         assert (await watch(event_id, director(api))).status_code == 200
 
-    # Ian invigilates the hall, so he sees that every flag exists; only the video is withheld.
     events = (await api.client.get(f"/api/exams/{exam_id}/events", headers=ian(api))).json()
     can_watch = {event["id"]: event["clip"]["can_watch"] for event in events}
     assert can_watch == {str(ians_student): True, str(inas_student): False, str(nobodys): True}
@@ -419,9 +400,6 @@ async def test_a_flag_with_no_clip_says_so(api: Api) -> None:
     assert response.json()["error"]["code"] == "clip_not_found"
     state = (await api.client.get(f"/api/exams/{exam_id}", headers=ian(api))).json()
     assert state["events"][0]["clip"] is None
-
-
-# -- retention -------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -484,7 +462,6 @@ async def test_a_shared_recording_is_deleted_only_when_no_event_still_needs_it(
     storage = api.app.state.clips.storage
     key = flagged["clip"].storage_key
     later_event = await an_event(api, flagged["exam"], flagged["student"])
-    # Two events, one file: the first is due in 7 days (dismissed), the second in 90.
     async with api.app.state.db.sessionmaker() as session:
         first = await session.get(ProctoringClip, flagged["clip"].id)
         assert first is not None
@@ -515,7 +492,7 @@ async def test_a_file_that_cannot_be_deleted_is_retried_never_marked_gone(
     storage = api.app.state.clips.storage
 
     def locked(_key: str) -> None:
-        raise PermissionError("the file is open")  # e.g. being streamed, on Windows
+        raise PermissionError("the file is open")
 
     monkeypatch.setattr(storage, "delete", locked)
     async with api.app.state.db.sessionmaker() as session:
@@ -582,9 +559,6 @@ async def test_clips_left_processing_by_a_restart_are_marked_failed(api: Api) ->
     assert "restarted" in body["failure_reason"]
 
 
-# -- "Flag incident" -------------------------------------------------------------------------------
-
-
 def stream_frames(
     api: Api, exam_id: uuid.UUID, seconds: range | list[float], camera: str = CAMERA
 ) -> None:
@@ -627,7 +601,7 @@ async def test_flagging_a_camera_makes_an_instructor_flag_with_a_clip_of_the_mom
     api: Api,
 ) -> None:
     exam_id = await start_exam(api, "S1", headers=ian(api))
-    stream_frames(api, exam_id, [s / 2 for s in range(0, 20)])  # 0 .. 9.5 s
+    stream_frames(api, exam_id, [s / 2 for s in range(0, 20)])
     pressed = await api.client.post(
         f"/api/exams/{exam_id}/flags",
         json={"camera_id": CAMERA, "note": "someone at the door"},
@@ -643,7 +617,7 @@ async def test_flagging_a_camera_makes_an_instructor_flag_with_a_clip_of_the_mom
     assert event["details"]["note"] == "someone at the door"
     assert event["clip"]["status"] == "processing"
 
-    stream_frames(api, exam_id, [s / 2 for s in range(20, 31)])  # through 15 s: past press + 5
+    stream_frames(api, exam_id, [s / 2 for s in range(20, 31)])
     await api.app.state.clips.worker.drain()
 
     clip = (
@@ -692,7 +666,7 @@ async def test_flagging_a_seat_crops_to_it(api: Api) -> None:
 async def test_a_student_not_sitting_the_exam_cannot_be_flagged(api: Api) -> None:
     exam_id = await start_exam(api, "S1", headers=ian(api))
     stream_frames(api, exam_id, [0.0, 0.5])
-    outsider = await student(api, "S003")  # section S2, not in this exam
+    outsider = await student(api, "S003")
     response = await api.client.post(
         f"/api/exams/{exam_id}/flags", json={"student_id": str(outsider)}, headers=ian(api)
     )
@@ -709,9 +683,6 @@ async def test_an_ended_exam_cannot_be_flagged(api: Api) -> None:
     )
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "exam_ended"
-
-
-# -- when encoding fails ---------------------------------------------------------------------------
 
 
 class BrokenEncoder:
@@ -739,7 +710,6 @@ async def test_an_encoder_failure_leaves_the_event_intact_with_the_clip_failed(a
     stream = await api.client.get(clip_path(exam_id, event_id) + "/stream", headers=ian(api))
     assert stream.status_code == 409
     assert stream.json()["error"]["code"] == "clip_failed"
-    # And it can still be reviewed: evidence failing never blocks the human decision.
     reviewed = await api.client.patch(
         f"/api/exams/{exam_id}/events/{event_id}",
         json={"review_status": "dismissed"},
@@ -766,9 +736,6 @@ async def test_no_ffmpeg_means_every_clip_fails_with_the_reason(api: Api) -> Non
     assert clip["failure_reason"].startswith("ffmpeg is not available")
 
 
-# -- never pushed ----------------------------------------------------------------------------------
-
-
 async def test_evidence_is_never_pushed(api: Api) -> None:
     """Record, encode, watch, review and purge: not one email or WhatsApp is even queued."""
     exam_id = await start_exam(api, "S1", headers=ian(api))
@@ -792,5 +759,4 @@ async def test_evidence_is_never_pushed(api: Api) -> None:
         await session.commit()
         queued = await session.scalar(select(func.count()).select_from(NotificationLog))
     assert queued == 0
-    # And no message the platform can send even mentions a clip.
     assert "clip" not in inspect.getsource(templates).casefold()

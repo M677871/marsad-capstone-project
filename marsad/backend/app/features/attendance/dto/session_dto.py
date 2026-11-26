@@ -1,5 +1,3 @@
-"""Starting, describing, listing and finalizing attendance sessions (spec §4.4, §4.11)."""
-
 import uuid
 from datetime import datetime
 
@@ -11,11 +9,7 @@ from app.core.enums import (
 
 
 class StartSessionRequest(APIModel):
-    """The session key from `GET /api/attendance/current`.
-
-    Deliberately not a course id: spec §4.11 says the instructor never picks a course, so the
-    only thing that can be started is the session the system already detected.
-    """
+    """The session key from `GET /api/attendance/current`."""
 
     session_key: str
 
@@ -33,7 +27,6 @@ class AttendanceSessionResponse(APIModel):
     finalized_at: datetime | None
     present_count: int
     roster_count: int
-    #: True only while the camera should be running.
     accepting_frames: bool
 
 

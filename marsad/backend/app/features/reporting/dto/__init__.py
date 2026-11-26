@@ -1,5 +1,3 @@
-"""Report payloads (spec §4.7)."""
-
 from app.features.reporting.dto.report_dto import (
     CourseHistoryResponse,
     DailyDigestResponse,

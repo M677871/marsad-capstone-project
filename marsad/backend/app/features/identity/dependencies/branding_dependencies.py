@@ -1,5 +1,3 @@
-"""FastAPI dependencies owned by the identity feature."""
-
 from fastapi import Request
 
 from app.features.identity.services import BrandingService

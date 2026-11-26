@@ -1,5 +1,3 @@
-"""The Platform Admin account behind an identifier, if any (the login's local branch)."""
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

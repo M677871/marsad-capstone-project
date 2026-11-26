@@ -1,9 +1,3 @@
-"""Response shapes of the report workspace.
-
-Every name starts with `Report` so none can collide with an existing OpenAPI component: FastAPI
-renames *both* sides of a name clash, which would silently change a published schema.
-"""
-
 import uuid
 from datetime import date, datetime
 from typing import Literal
@@ -15,7 +9,6 @@ class ReportThresholds(APIModel):
     warning: int
     drop: int
     re_ask: int
-    #: True when nobody configured this course and the spec's defaults apply.
     is_default: bool
 
 
@@ -30,7 +23,6 @@ class ReportSections(APIModel):
 
 class ReportCell(APIModel):
     status: Literal["present", "absent"]
-    #: An instructor changed this record (review_status = overridden).
     overridden: bool
     review_status: str
     marked_by: Literal["ai", "instructor"]
@@ -46,7 +38,6 @@ class ReportEvent(APIModel):
     event_type: str
     timestamp: datetime
     ended_at: datetime | None
-    #: None for an instructor's own flag: a person's judgement has no model confidence.
     confidence: float | None
     review_status: str
     camera_id: str
@@ -64,7 +55,6 @@ class ReportStudentRow(APIModel):
     enrollment_status: str
     dropped_at: datetime | None
     sessions_attended: int
-    #: The official count — the number §4.6 acted on (final_absence_counts), for the semester.
     absences: int
     occasions: int
     attendance_rate: float | None
@@ -111,7 +101,6 @@ class ReportSessionColumn(APIModel):
     start_time: datetime
     end_time: datetime
     status: str
-    #: Draft sessions are shown but count for nothing until an instructor finalizes them.
     finalized: bool
     source: str
     section_ids: list[uuid.UUID]
@@ -225,7 +214,6 @@ class ReportExamStudentRow(APIModel):
     result: str
     arrival: datetime | None
     confidence: float | None
-    #: Never stored (seat zones live only in memory during an exam), so always null.
     seat_zone: str | None
     cameras: list[str]
     flag_count: int
@@ -238,9 +226,7 @@ class ReportExamStudentRow(APIModel):
 
 class ReportExamStudents(APIModel):
     exam: ReportExamRow
-    #: Row counts per group: all, present, absent, flagged (the spec's three lists).
     groups: dict[str, int]
-    #: Events the camera could not tie to a seat (D-REP-5).
     unattributed: list[ReportEvent]
     rows: list[ReportExamStudentRow]
     total: int

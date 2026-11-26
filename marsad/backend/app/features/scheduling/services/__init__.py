@@ -1,5 +1,3 @@
-"""The scheduling feature's rules: what is on today, what is happening now, extra sessions."""
-
 from app.features.scheduling.services.adhoc_session_service import (
     create_adhoc_session,
     delete_adhoc_session,

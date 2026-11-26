@@ -1,5 +1,3 @@
-"""The Platform Admin's own login (the one local-account exception)."""
-
 from typing import Literal
 
 from pydantic import Field

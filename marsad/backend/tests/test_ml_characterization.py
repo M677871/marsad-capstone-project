@@ -1,18 +1,3 @@
-"""Characterization of mrsad_ml, pinned before the 2026-11-01 architecture refactor.
-
-docs/ML_ARCHITECTURE.md moves every piece of the package into feature folders with a layer per
-concern. These tests pin what the existing tests leave open: the exact boundary of every threshold
-(a value equal to it, and the floating-point arithmetic around it), the K-of-T window, the
-watcher's persistence, gap and cooldown timelines, seat-zone borders, the person tracker, the
-model adapters' filtering and preprocessing (with fakes standing in for the models), the
-checkpoint loader, and the evaluation metrics.
-
-Every expected value was observed on the code as it stood before the refactor, and the refactor
-keeps every one. Only the public surface is imported (and `mrsad_ml.evaluation`, the evaluation
-harness's own door), so these tests survive the package's internal moves unchanged. No real face
-or object model is loaded: MTCNN's own small weights ship inside facenet-pytorch.
-"""
-
 import dataclasses
 import hashlib
 import json
@@ -112,9 +97,6 @@ def sha256(tensor: torch.Tensor) -> str:
     return hashlib.sha256(tensor.detach().numpy().tobytes()).hexdigest()
 
 
-# --------------------------------------------------------------------------------------------
-# configuration and model facts
-# --------------------------------------------------------------------------------------------
 def test_the_model_facts() -> None:
     assert (EMBEDDING_DIMENSIONS, IMAGE_SIZE, PERSON_CLASS, PHONE_CLASS) == (512, 160, 0, 67)
     assert ALL_TYPES == ("face_not_visible", "multiple_persons", "phone_detected")
@@ -229,9 +211,6 @@ def test_the_loader_keeps_the_configuration_it_was_given() -> None:
     assert custom.object_detector_config.image_size == 320
 
 
-# --------------------------------------------------------------------------------------------
-# the identity decision, at and around every boundary
-# --------------------------------------------------------------------------------------------
 def summary(decision: MatchDecision) -> tuple[Any, ...]:
     return (
         decision.outcome,
@@ -249,9 +228,7 @@ def summary(decision: MatchDecision) -> tuple[Any, ...]:
         ([0.4699999999], ("review", A, 0.4699999999, None, False)),
         ([0.39], ("review", A, 0.39, None, False)),
         ([0.3899999999], ("reject", None, 0.3899999999, None, False)),
-        # 0.52 - 0.47 is 0.050000000000000044 in floating point: clear of the margin.
         ([0.52, 0.47], ("accept", A, 0.52, 0.47, False)),
-        # 0.47 - 0.42 is 0.04999999999999999: NOT clear, so a high score becomes a review.
         ([0.47, 0.42], ("review", A, 0.47, 0.42, True)),
         ([0.8, 0.8], ("review", A, 0.8, 0.8, True)),
         ([0.38, 0.1], ("reject", None, 0.38, 0.1, False)),
@@ -292,12 +269,10 @@ def test_thresholds_refuse_an_impossible_order() -> None:
 
 
 def test_the_twin_rule_at_its_margin() -> None:
-    # 0.9 - 0.8 is 0.09999999999999998: inside a 0.10 margin, so the accept becomes a review.
     close = MatchDecision("accept", A, 0.9, 0.8)
     assert review_confirmed_twins(close, confirmed_distinct=True, margin=0.10) == MatchDecision(
         "review", A, 0.9, 0.8, ambiguous=True
     )
-    # 0.55 - 0.45 is 0.10000000000000003: at the margin, unchanged.
     clear = MatchDecision("accept", A, 0.55, 0.45)
     assert review_confirmed_twins(clear, confirmed_distinct=True, margin=0.10) is clear
     assert review_confirmed_twins(close, confirmed_distinct=False, margin=0.10) is close
@@ -361,9 +336,6 @@ def test_a_variant_version_to_the_last_character() -> None:
     )
 
 
-# --------------------------------------------------------------------------------------------
-# K-of-T
-# --------------------------------------------------------------------------------------------
 def accept(similarity: float, student: uuid.UUID = A) -> MatchDecision:
     return MatchDecision("accept", student, similarity, None)
 
@@ -440,9 +412,6 @@ def test_k_of_one_and_the_refused_settings() -> None:
     ).outcome == ("ignored")
 
 
-# --------------------------------------------------------------------------------------------
-# the watcher: persistence, gaps, cooldown, clear_after
-# --------------------------------------------------------------------------------------------
 PHONE = Observation(A, PHONE_DETECTED, 0.6)
 
 
@@ -484,7 +453,6 @@ def test_quiet_frames_close_an_event_only_past_the_tolerance_then_the_cooldown_r
     closed = watcher.observe([], now=at(8.000001))
     assert closed.closed == [EventClosed(A, PHONE_DETECTED, at(3))]
     assert not watcher.is_open(A, PHONE_DETECTED)
-    # Quiet until 68.000001 s: a sighting before then is ignored, at that moment it counts again.
     assert watcher.observe([PHONE], now=at(68)).pending == 0
     assert watcher.observe([PHONE], now=at(68.000001)).pending == 1
 
@@ -506,7 +474,6 @@ def test_close_all_reports_only_open_events() -> None:
     assert not watcher.is_open(A, PHONE_DETECTED)
     after = watcher.observe([], now=at(3))
     assert (after.opened, after.closed, after.pending) == ([], [], 0)
-    # close_all starts no cooldown: the same condition is watched again at once.
     assert watcher.observe([PHONE], now=at(3)).pending == 1
 
 
@@ -543,9 +510,6 @@ def test_clear_after_at_its_boundary() -> None:
     assert ProctoringWatcher(gap_tolerance=2.5).gap_tolerance == timedelta(seconds=2.5)
 
 
-# --------------------------------------------------------------------------------------------
-# seat zones, the person tracker, the per-seat checks
-# --------------------------------------------------------------------------------------------
 def test_a_seat_is_created_and_then_smoothed_towards_later_boxes() -> None:
     seats = SeatMap(camera_id="front")
     zone = seats.anchor(A, (0.0, 0.0, 100.0, 200.0), now=at(0))
@@ -566,10 +530,8 @@ def test_a_seat_is_created_and_then_smoothed_towards_later_boxes() -> None:
 def test_the_seat_border_is_the_overlap_threshold_itself() -> None:
     seats = SeatMap(camera_id="front")
     zone = seats.anchor(A, (0.0, 0.0, 10.0, 10.0), now=at(0))
-    # Exactly 35% of the new box lies inside the seat: the same seat, smoothed.
     seats.anchor(A, (0.0, 6.5, 10.0, 16.5), now=at(1))
     assert zone.box == (0.0, 1.625, 10.0, 11.625)
-    # Less than 35% (none): the student moved, and the seat follows at once.
     seats.anchor(A, (50.0, 50.0, 60.0, 60.0), now=at(2))
     assert zone.box == (50.0, 50.0, 60.0, 60.0)
     assert zone.confirmations == 3
@@ -582,10 +544,10 @@ def test_which_seat_a_box_belongs_to_and_which_it_touches() -> None:
     between = (50.0, 0.0, 150.0, 100.0)
     zone = seats.zone_for(between)
     assert zone is not None
-    assert zone.student_id == B  # an equal overlap: the later seat wins
+    assert zone.student_id == B
     assert [z.student_id for z in seats.zones_touching(between)] == [A, B]
     assert seats.zone_for((500.0, 0.0, 600.0, 100.0)) is None
-    edge = (65.0, 0.0, 165.0, 100.0)  # 35% in A's seat, 65% in B's
+    edge = (65.0, 0.0, 165.0, 100.0)
     assert [z.student_id for z in seats.zones_touching(edge)] == [A, B]
     zone = seats.zone_for(edge)
     assert zone is not None
@@ -609,7 +571,7 @@ def test_stale_seats_and_points_on_the_border() -> None:
 def test_the_tracker_matches_at_exactly_its_iou_and_forgets_after_max_misses() -> None:
     tracker = PersonTracker()
     (first,) = tracker.update([(0.0, 0.0, 10.0, 10.0)], now=at(0))
-    (same,) = tracker.update([(0.0, 0.0, 10.0, 3.0)], now=at(1))  # IoU exactly 0.3
+    (same,) = tracker.update([(0.0, 0.0, 10.0, 3.0)], now=at(1))
     assert (same.track_id, same.hits, same.box, same.last_seen) == (
         1,
         2,
@@ -617,7 +579,7 @@ def test_the_tracker_matches_at_exactly_its_iou_and_forgets_after_max_misses() -
         at(1),
     )
     assert first is same
-    (other,) = tracker.update([(0.0, 0.0, 10.0, 0.8999)], now=at(2))  # IoU just under 0.3
+    (other,) = tracker.update([(0.0, 0.0, 10.0, 0.8999)], now=at(2))
     assert other.track_id == 2
     assert [(t.track_id, t.misses) for t in tracker.tracks] == [(1, 1), (2, 0)]
     for second in range(3, 7):
@@ -670,11 +632,11 @@ def test_a_face_exactly_half_inside_its_person_does_not_count() -> None:
 def test_a_phone_exactly_at_the_overlap_threshold_is_in_the_seat() -> None:
     seats = one_seat()
     face = (160.0, 120.0, 240.0, 200.0)
-    inside = (200.0, 393.0, 210.0, 413.0)  # 35% of it overlaps the seat
+    inside = (200.0, 393.0, 210.0, 413.0)
     assert seat_observations(seats, faces=[face], people=[(SEAT, 0.9)], phones=[(inside, 0.6)]) == [
         Observation(A, PHONE_DETECTED, 0.6)
     ]
-    outside = (200.0, 393.5, 210.0, 413.5)  # 32.5%: no seat, so reported with no student
+    outside = (200.0, 393.5, 210.0, 413.5)
     assert seat_observations(
         seats, faces=[face], people=[(SEAT, 0.9)], phones=[(outside, 0.6)]
     ) == [Observation(None, PHONE_DETECTED, 0.6, outside)]
@@ -795,9 +757,6 @@ def test_small_boxes_are_dropped_below_the_minimum_and_kept_at_it() -> None:
     assert (scene.total, trimmed.total) == (4, 2)
 
 
-# --------------------------------------------------------------------------------------------
-# quality: the measurements and the verdict
-# --------------------------------------------------------------------------------------------
 FIXED_CROP = torch.arange(3 * 160 * 160, dtype=torch.float32).reshape(3, 160, 160) * 7919 % 256
 FIVE_POINTS = ((40.0, 60.0), (80.0, 62.0), (63.0, 80.0), (45.0, 100.0), (75.0, 100.0))
 
@@ -855,9 +814,6 @@ def test_the_quality_verdict_at_every_limit() -> None:
     assert judge_quality(at_the_limits, config).quality is at_the_limits
 
 
-# --------------------------------------------------------------------------------------------
-# the model adapters, with fakes standing in for the models
-# --------------------------------------------------------------------------------------------
 class FirstPixels(torch.nn.Module):
     """Stands in for the face network: the first 512 input values of each crop."""
 
@@ -1006,15 +962,11 @@ def test_the_face_detector_with_nothing_found_and_a_configured_minimum() -> None
     small = FakeMtcnn(boxes, np.asarray([0.99], dtype=np.float32), np.zeros((1, 5, 2)))
     assert fake_detector(small).detect(Image.new("RGB", (40, 40))) == []
     assert len(fake_detector(small, min_face_size=30).detect(Image.new("RGB", (40, 40)))) == 1
-    # 0.875 is exact in float32, so the comparison really is "equal to the minimum".
     exact = FakeMtcnn(boxes, np.asarray([0.875], dtype=np.float32), np.zeros((1, 5, 2)))
     found = fake_detector(exact, min_face_size=30, min_probability=0.875).detect(
         Image.new("RGB", (40, 40))
     )
     assert [face.probability for face in found] == [0.875]
-    # MTCNN's probabilities are float32, and NumPy 2 compares a float32 with a Python float in
-    # float32: 0.9 stored as 0.89999997... still clears a 0.9 minimum. (YOLO's confidences are
-    # Python floats before they are compared; see the object detector's tests.)
     float32 = FakeMtcnn(boxes, np.asarray([0.9], dtype=np.float32), np.zeros((1, 5, 2)))
     (kept,) = fake_detector(float32, min_face_size=30, min_probability=0.9).detect(
         Image.new("RGB", (40, 40))
@@ -1132,9 +1084,6 @@ def test_an_explicit_yolo_path_that_does_not_exist_is_named() -> None:
         YoloObjectDetector(missing)
 
 
-# --------------------------------------------------------------------------------------------
-# the checkpoint loader
-# --------------------------------------------------------------------------------------------
 def test_a_missing_checkpoint_names_its_path(tmp_path: Path) -> None:
     with pytest.raises(ModelUnavailableError, match="face recognition checkpoint not found at"):
         FaceEmbedder.from_checkpoint(tmp_path / "absent.pth")
@@ -1196,9 +1145,6 @@ def test_the_stock_weights_are_looked_up_in_torch_hub_then_in_the_old_layout(
     assert vggface2_cache_path() == new
 
 
-# --------------------------------------------------------------------------------------------
-# the pipelines: what they call, in what order
-# --------------------------------------------------------------------------------------------
 def test_the_pipelines_call_their_parts_in_order() -> None:
     calls: list[str] = []
     face = DetectedFace((160.0, 120.0, 240.0, 200.0), 0.99, FIXED_CROP, FIVE_POINTS)
@@ -1230,9 +1176,6 @@ def test_the_pipelines_call_their_parts_in_order() -> None:
     assert recognition.info.model_version == "d" * 64
 
 
-# --------------------------------------------------------------------------------------------
-# the evaluation metrics, on a fixed synthetic set
-# --------------------------------------------------------------------------------------------
 def test_the_evaluation_metrics_to_the_last_bit() -> None:
     rng = np.random.default_rng(11)
     identities: list[str] = []

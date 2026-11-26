@@ -1,10 +1,3 @@
-"""Exam proctoring endpoints (spec §4.5, plan §9.3).
-
-What is not here is as deliberate as what is: there is no endpoint that marks a student absent,
-and none that decides an event is cheating. The grace window settles the register (the ticker
-does it, or ending the exam early), and an instructor reviews each event by hand.
-"""
-
 import uuid
 
 from fastapi import BackgroundTasks, Request
@@ -44,7 +37,7 @@ async def start(
     request: Request,
     now: Now,
 ) -> LiveExamResponse:
-    """Start an exam. Pre-attendance begins at once and runs for the grace window."""
+    """Start an exam."""
     exam = await exam_service.start_exam(
         session,
         principal,
@@ -93,11 +86,7 @@ async def close_grace(
     background: BackgroundTasks,
     now: Now,
 ) -> LiveExamResponse:
-    """Settle pre-attendance now rather than waiting out the grace window.
-
-    Everyone recognised becomes present, everyone else absent — and each absence gets its §4.5
-    notice and goes through the §4.6 automation, exactly as when the ticker does it.
-    """
+    """Settle pre-attendance now rather than waiting out the grace window."""
     exam = await exam_service.load_for(session, principal, exam_id)
     result = await exam_service.close_grace_window(session, exam, now=now)
     fallout = await exam_absences.handle_absences(session, exam, result.absent, now=now)
@@ -128,14 +117,12 @@ async def end(
     background: BackgroundTasks,
     now: Now,
 ) -> LiveExamResponse:
-    """End the exam. The post-exam report is available immediately afterwards."""
+    """End the exam."""
     exam = await exam_service.load_for(session, principal, exam_id)
     settling = exam.status is ExamStatus.PRE_ATTENDANCE
 
     absent: list[ExamPreAttendance] = []
     if settling:
-        # Ending during the grace window still settles the register, or students who never
-        # arrived would sit in `pending` for ever and never be told.
         result = await exam_service.close_grace_window(session, exam, now=now)
         absent = result.absent
     await exam_service.end_exam(session, exam, now=now)

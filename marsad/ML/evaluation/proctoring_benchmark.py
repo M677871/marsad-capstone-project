@@ -1,23 +1,4 @@
-"""Proctoring benchmark: event precision, recall and false alerts per hour, and cost per frame.
-
-    cd marsad/ML
-    python evaluation/proctoring_benchmark.py --manifest <clips.json>      # labelled clips
-    python evaluation/proctoring_benchmark.py --throughput                 # cost per frame on CPU
-    python evaluation/proctoring_benchmark.py --smoke <frames dir>         # does the harness run?
-
-**No labelled proctoring footage exists in the repository**, so there is no accuracy number yet.
-The manifest format is documented in harness/proctoring.py; supply clips and the same command
-gives precision, recall and false alerts per hour per event type.
-
-`--smoke` builds a 110-second synthetic clip from composite still frames (an LFW photograph with
-a phone photograph pasted in, a second person, a hidden face) whose events are known by
-construction, and runs it through the harness. It proves the harness and the platform's logic
-run end to end. **It is not an accuracy measurement**: five stills repeated are nothing like a
-real exam hall. It copies those frames into `<--cache-dir>/smoke-clip/` (220 JPEGs), so point
-`--cache-dir` at a scratch folder if the frames should not stay.
-
-Results merge into `--out` under the key given by `--label` (default "proctoring").
-"""
+"""Proctoring benchmark: event precision, recall and false alerts per hour, and cost per frame."""
 
 from __future__ import annotations
 
@@ -35,7 +16,6 @@ sys.path.insert(0, str(HERE.parent))
 from harness import faces, proctoring  # noqa: E402
 from mrsad_ml import Durations, MtcnnFaceDetector, YoloObjectDetector  # noqa: E402
 
-#: (seconds, frame file, labels that apply) for the synthetic smoke clip, two frames a second.
 SMOKE_SCRIPT = [
     (0, 10, "frame_a.jpg"),
     (10, 20, "frame_a_phone.jpg"),
@@ -49,7 +29,6 @@ SMOKE_LABELS = [
     {"type": "phone_detected", "start": 10, "end": 20},
     {"type": "multiple_persons", "start": 35, "end": 50},
     {"type": "face_not_visible", "start": 60, "end": 100},
-    # The hidden-face frame holds the phone photograph in front of the face: a phone too.
     {"type": "phone_detected", "start": 60, "end": 100},
 ]
 
@@ -82,7 +61,6 @@ def main() -> int:
     parser.add_argument("--cache-dir", type=Path, default=faces.default_cache_dir())
     parser.add_argument("--out", type=Path)
     parser.add_argument("--label", default="proctoring")
-    # The proctoring options (docs/ML_PIPELINE.md, P-*); every default is the platform's.
     parser.add_argument("--exclusive-seats", action="store_true", help="SeatConfig.exclusive")
     parser.add_argument("--clear-after", type=float, default=None, help="WatcherConfig.clear_after, seconds")
     parser.add_argument("--min-track-hits", type=int, default=1, help="TrackerConfig.min_hits")

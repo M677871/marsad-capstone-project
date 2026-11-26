@@ -1,9 +1,3 @@
-"""Exam proctoring's rules. Callers reach the lifecycle and events through `exam_service`.
-
-Loaded on first use (core/surface.py). `live_proctoring_service` uses the clips sub-feature, and
-the clips use `exam_service`; importing every module here would close that loop.
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

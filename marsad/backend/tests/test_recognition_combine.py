@@ -1,10 +1,3 @@
-"""`best_per_student` scores a student exactly as `mrsad_ml.student_score` does, for every rule.
-
-The search runs in pgvector and the reference in numpy. The evaluation harness measures with the
-reference (docs/ML_PIPELINE.md, R-COMBINE), so the two must agree for its numbers to describe
-the platform.
-"""
-
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from datetime import UTC, datetime
@@ -59,7 +52,6 @@ async def test_the_search_scores_students_as_the_reference_does(
     university = University(sis_university_id="U1", timezone="Asia/Beirut")
     session.add(university)
     await session.flush()
-    # Photos far enough apart that the three rules give clearly different scores.
     photos = {
         "alice": [vector_for("alice", variant=v, spread=0.6) for v in range(1, 4)],
         "bob": [vector_for("bob", variant=v, spread=0.6) for v in range(1, 3)],
@@ -83,7 +75,6 @@ async def test_the_search_scores_students_as_the_reference_does(
     }
     assert [c.student_id for c in candidates] == [ids["alice"], ids["bob"]]
     for candidate in candidates:
-        # pgvector stores float32; the reference is float64.
         assert candidate.similarity == pytest.approx(expected[candidate.student_id], abs=1e-5)
 
 

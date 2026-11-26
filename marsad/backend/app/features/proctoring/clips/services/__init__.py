@@ -1,10 +1,3 @@
-"""The evidence-clip rules: ports, window, buffering, recording, encoding, clips, flags, hooks.
-
-Loaded on first use (core/surface.py). These modules sit at different heights of the clips import
-graph: the encode worker imports `clip_service`, and `clip_hooks` imports the worker. Importing
-them all here would close that loop.
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

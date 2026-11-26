@@ -1,5 +1,3 @@
-"""Declarative base, constraint naming convention, and shared column helpers."""
-
 import enum
 import uuid
 from datetime import datetime
@@ -7,7 +5,6 @@ from datetime import datetime
 from sqlalchemy import DateTime, Enum, MetaData, Uuid, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-# Deterministic constraint names so Alembic migrations are stable and reviewable.
 NAMING_CONVENTION = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
@@ -16,10 +13,7 @@ NAMING_CONVENTION = {
     "pk": "pk_%(table_name)s",
 }
 
-# Identifiers issued by the SIS are opaque strings: Mrsad makes no assumption about a real
-# SIS's id format (the mock SIS happens to use UUIDs).
 SIS_ID_LENGTH = 64
-# Actors are SIS users (directors have no local table), so audit columns store the SIS user id.
 ACTOR_ID_LENGTH = SIS_ID_LENGTH
 
 

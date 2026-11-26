@@ -23,7 +23,6 @@ describe('home page', () => {
   it('offers one sign-in form with one Login button (2026-11-07, replacing the two buttons)', () => {
     mockApi({});
     renderApp('/');
-    // The theme switch is a control, not a way to sign in: the form's Login is the only entry.
     const buttons = screen
       .getAllByRole('button')
       .filter((b) => !/^Switch to (light|dark) mode$/.test(b.getAttribute('aria-label') ?? ''))
@@ -49,7 +48,6 @@ describe('home page', () => {
 
     await user.click(screen.getByRole('button', { name: `Switch to ${other} mode` }));
     expect(document.documentElement.dataset.theme).toBe(other);
-    // ...and the switch now offers the way back.
     expect(screen.getByRole('button', { name: `Switch to ${before} mode` })).toBeInTheDocument();
   });
 
@@ -198,15 +196,13 @@ describe('dashboard', () => {
     });
     renderApp('/dashboard', { session: sisSession });
 
-    expect(await screen.findByRole('heading', { name: /Dr\. Ahmad Khalil\.$/ })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Dr\. Charbel Fakhri\.$/ })).toBeInTheDocument();
     const card = (await screen.findByText(/CSIS222 — Data Structures/)).closest('.card');
     expect(card).toHaveTextContent('08:00–09:30');
     expect(card).toHaveTextContent('Sections A, B');
     expect(card).toHaveTextContent('B201, B202');
     expect(card).toHaveTextContent('In progress');
-    // Measured from the server's clock (05:15Z) to the end (06:30Z), not the browser's.
     expect(card).toHaveTextContent('ends in 1 h 15 min');
-    // A class in progress offers its next step to the teacher.
     expect(within(card).getByRole('link', { name: 'Take attendance' })).toHaveAttribute(
       'href',
       '/attendance',
@@ -218,7 +214,6 @@ describe('dashboard', () => {
     mockApi(baseRoutes);
     renderApp('/dashboard', { session: sisSession });
     await screen.findByRole('heading', { name: /Good (morning|afternoon|evening)/ });
-    // No "Today" heading, no placeholder card, nothing implying something is missing.
     expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('main .card')).toHaveLength(0);
     expect(screen.queryByText(/no sessions|nothing scheduled|empty/i)).not.toBeInTheDocument();

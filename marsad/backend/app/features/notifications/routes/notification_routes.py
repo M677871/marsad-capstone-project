@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in notification_controller."""
-
 from fastapi import APIRouter
 
 from app.features.notifications.controllers import notification_controller

@@ -1,16 +1,3 @@
-"""Notification delivery (plan §9.5).
-
-The rule under test throughout: **nothing is ever recorded as sent when it was not.**
-
-No SMTP server or Twilio account is contacted here. Two different things are being checked and
-only one of them needs a network:
-
-* **the decision** — what gets queued, to whom, with what text, exactly once, and what the log
-  says afterwards. That is all verifiable locally and is where the bugs would be.
-* **the transport** — that `aiosmtplib`/Twilio are actually called with the right arguments.
-  Checked by substituting the transport at its own boundary, not by faking the result.
-"""
-
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -53,9 +40,6 @@ def recipient(**overrides: Any) -> notifications.Recipient:
 
 def settings_with(**overrides: Any) -> Settings:
     return make_settings(**overrides)
-
-
-# -- what a channel says when it cannot send ------------------------------------------------------
 
 
 async def test_email_without_configuration_refuses_by_name() -> None:
@@ -101,11 +85,7 @@ async def test_a_phone_number_that_is_not_e164_is_refused_before_calling_twilio(
     )
     with pytest.raises(DeliveryError, match=r"E\.164") as refused:
         await channel.send(to="70123456", message=MESSAGE)
-    # The number is already on the log row; the error text does not repeat it.
     assert "70123456" not in str(refused.value)
-
-
-# -- the log --------------------------------------------------------------------------------------
 
 
 async def test_queue_writes_one_pending_row_per_channel(sessionmaker: Any) -> None:
@@ -128,7 +108,6 @@ async def test_queue_writes_one_pending_row_per_channel(sessionmaker: Any) -> No
     }
     assert all(row.status is NotificationStatus.PENDING for row in rows)
     assert all(row.sent_at is None for row in rows)
-    # The address is recorded as it was at the time, so a later change does not rewrite history.
     assert {row.recipient_address for row in rows} == {person.email, person.phone}
 
 
@@ -221,7 +200,7 @@ async def test_a_successful_send_is_recorded_as_sent_with_a_timestamp(
 
     monkeypatch.setattr(aiosmtplib, "send", fake_send)
 
-    person = recipient(phone=None)  # email only, so exactly one attempt succeeds
+    person = recipient(phone=None)
     async with sessionmaker() as session:
         queued = await notifications.queue(
             session,
@@ -249,9 +228,6 @@ async def test_a_successful_send_is_recorded_as_sent_with_a_timestamp(
     assert email.status is NotificationStatus.SENT
     assert email.sent_at == NOW
     assert email.error is None
-    # WhatsApp failed rather than being skipped. It reports the channel being unconfigured
-    # before the missing phone number, which is the useful order: telling somebody "no phone on
-    # file" when Twilio was never set up would send them to fix the wrong thing.
     assert whatsapp.status is NotificationStatus.FAILED
     assert "whatsapp is not configured" in whatsapp.error
 
@@ -308,7 +284,6 @@ async def test_one_channel_failing_does_not_stop_the_other(
         )
         await session.commit()
 
-    # Email configured, WhatsApp not.
     channels = Channels(settings_with(smtp_host="localhost", smtp_from="mrsad@example.com"))
     outcomes = await notifications.deliver(sessionmaker, channels, queued, now=NOW)
     assert outcomes == [NotificationStatus.SENT, NotificationStatus.FAILED]
@@ -317,7 +292,7 @@ async def test_one_channel_failing_does_not_stop_the_other(
 async def test_channel_status_reports_what_is_missing() -> None:
     channels = Channels(settings_with(smtp_host="localhost", smtp_from="mrsad@example.com"))
     assert channels.email.configured is True
-    assert channels.email.missing() == " not set"  # nothing absent
+    assert channels.email.missing() == " not set"
     assert channels.whatsapp.configured is False
     assert "TWILIO_ACCOUNT_SID" in channels.whatsapp.missing()
 

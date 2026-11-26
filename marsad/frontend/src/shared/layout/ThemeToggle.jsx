@@ -1,7 +1,5 @@
 import { useTheme } from '../hooks/useTheme.js';
 
-// Feather-style line icons, drawn as SVG so they centre exactly instead of depending on the
-// metrics of whichever font happens to supply a sun or moon glyph.
 const SUN = (
   <>
     <circle cx="12" cy="12" r="4" />
@@ -10,13 +8,6 @@ const SUN = (
 );
 const MOON = <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />;
 
-/**
- * Light/dark switch. It shows the mode you would switch TO: a sun while dark, a moon while
- * light. Used on the pages that have no user menu yet (sign-in) and in the header.
- *
- * It is a control, not a login entry point: spec 4.1.2's "exactly two buttons" is about how
- * people can sign in, and this does not add a third way.
- */
 export function ThemeToggle({ className = '' }) {
   const { theme, toggle } = useTheme();
   return (

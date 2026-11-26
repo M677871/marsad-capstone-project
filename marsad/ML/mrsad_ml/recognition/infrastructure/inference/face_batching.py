@@ -1,5 +1,3 @@
-"""Batching crops into one tensor, so a frame is embedded in a single forward pass."""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

@@ -1,27 +1,3 @@
-"""Inference-only face recognition and proctoring for Mrsad (spec §4.5, §4.8).
-
-Nothing here trains a model. The training record is `senior.ipynb`, run offline in Colab.
-
-**This module is the package's one public surface**: the backend imports from `mrsad_ml` and
-nothing deeper. Behind it, two features and their layers (docs/ML_ARCHITECTURE.md):
-
-| Package | Job |
-|---|---|
-| `recognition/` | who is this face: detection, embedding, decisions, K-of-T, duplicates, quality |
-| `proctoring/` | what happens in each seat of an exam hall: objects, seats, checks, the watcher |
-| `evaluation/` | the harness's metrics (`ML/evaluation/`), never imported by the API |
-| `core/` | the shared kernel: the error types |
-| `runtime/` | the composition root: `ModelLoader`, the one place models are built |
-
-Inside a feature each layer is a folder: `config/`, `domain/`, `contracts/`, `preprocessing/`,
-`rules/`, `tracking/`, `versioning/`, `pipelines/`, and `infrastructure/` (`loading/`,
-`inference/`, `imaging/`), the only code that imports torch, facenet-pytorch, Ultralytics or PIL.
-
-The model-backed names (the detectors, the embedders, the pipelines, the loader) are imported
-lazily, on first use, so `import mrsad_ml` stays cheap and never pulls in torch: the API process
-imports this module at startup, but only the inference workers ever build a model.
-"""
-
 from __future__ import annotations
 
 import importlib
@@ -125,7 +101,6 @@ if TYPE_CHECKING:
     from mrsad_ml.recognition.pipelines.recognition_pipeline import RecognitionPipeline
     from mrsad_ml.runtime.model_loader import ModelLoader
 
-#: Public name -> (module, attribute) for everything that needs torch, PIL, numpy or Ultralytics.
 _LAZY: dict[str, tuple[str, str]] = {
     "ALIGNMENT_TEMPLATES": ("mrsad_ml.recognition.config.alignment_templates", "TEMPLATES"),
     "align_face": ("mrsad_ml.recognition.infrastructure.imaging.five_point_warp", "align"),
@@ -178,7 +153,6 @@ _LAZY: dict[str, tuple[str, str]] = {
 
 
 def __getattr__(name: str) -> object:
-    """Resolve a model-backed public name on first use (PEP 562)."""
     try:
         module, attribute = _LAZY[name]
     except KeyError:

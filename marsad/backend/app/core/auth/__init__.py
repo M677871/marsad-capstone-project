@@ -1,5 +1,3 @@
-"""Authentication: SIS and Platform Admin token verification, passwords, the failure limiter."""
-
 from app.core.auth.passwords import (
     MAX_PASSWORD_BYTES,
     hash_password,

@@ -1,5 +1,3 @@
-"""Settings group: the database."""
-
 from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
@@ -7,7 +5,6 @@ from pydantic_settings import BaseSettings
 class DatabaseSettings(BaseSettings):
     """PostgreSQL + pgvector, async driver."""
 
-    # Database (PostgreSQL + pgvector, async driver)
     database_url: str
     database_echo: bool = False
 

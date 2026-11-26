@@ -1,34 +1,3 @@
-"""Recognition evaluation with a held-out TEST set and confidence intervals (docs/ML_PIPELINE.md,
-Part 2). Every recognition change is tuned on DEV and judged on TEST with this script.
-
-    cd marsad/ML
-    python evaluation/recognition_eval.py --out <file.json>                       # baseline, both splits
-    python evaluation/recognition_eval.py --policies baseline,<name> --splits dev --out <file.json>
-    python evaluation/recognition_eval.py --cost --out <file.json>          # + per-frame cost and memory
-
-The data is the recognition benchmark's fixed LFW set (4,989 images: 610 people with at least four
-photos, capped at ten, and 1,000 one-photo strangers), split by person into DEV and TEST
-(`harness/splits.py`): tune on DEV, report on TEST, never the other way round.
-
-Per split and policy:
-
-* **verification**, all pairs inside the split: TAR at FAR 0.1% and 1%, the EER;
-* **identification** on simulated rosters (30 students, and a large class of 120), enrolled by the
-  platform's rule and decided by `mrsad_ml.decide`: genuine faces accepted as the right student,
-  as the wrong one, sent to review, rejected; rank-1; unknown faces accepted or sent to review;
-* **K-of-T sessions** with the platform's `AttendanceTracker` (3 in 10 s), at the legacy 5 fps
-  and at the live page's real rate (`--live-fps`): students marked, time to mark, wrong marks,
-  outsiders who got somebody marked;
-* **conditions**: the same rosters with each query photo transformed (`harness/conditions.py`:
-  dim, dark, blur, motion, small, masked; synthetic) and by natural pose;
-* every rate with a 95% identity-cluster bootstrap interval, and every policy against `baseline`
-  as a paired difference on the same queries.
-
-Detection and vectors are cached outside the repository (`--cache-dir`). Nothing is trained and
-no image is written anywhere. Two runs with the same arguments give the same file, apart from
-`generated_at`, `seconds` and the cost block (timings).
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -62,10 +31,8 @@ from mrsad_ml import FaceEmbedder, MtcnnFaceDetector  # noqa: E402
 from mrsad_ml import stack_faces as stack  # noqa: E402
 from mrsad_ml.evaluation import metrics  # noqa: E402
 
-#: The platform's settings (backend/app/core/config defaults; backend/.env sets no ML variable).
 CONFIRM_K, CONFIRM_WINDOW = 3, 10.0
 ENROLL_PHOTOS, ENROLL_CONSISTENCY = 3, 0.60
-#: How many of each enrolled person's query photos the condition runs transform.
 CONDITION_QUERIES = 3
 
 
@@ -283,14 +250,10 @@ def main() -> int:
         else args.conditions.split(",")
     )
 
-    # The condition query set: each enrolled person's first CONDITION_QUERIES query photos, and
-    # every stranger with a face, on both splits (so DEV and TEST share one cache).
     strangers_all = [i for i, person in enumerate(evalset.enrollable) if not person and mask[i]]
     condition_indices = sorted(
         {int(q) for s in gallery.enrolled for q in s.queries[:CONDITION_QUERIES]} | set(strangers_all)
     )
-    # One set per live query pipeline the policies use: (frame preparation, live minimum face box);
-    # (None, None) is the frame as it came through the platform's detector.
     if args.condition_split:
         only = set(splits.members(evalset.identities, args.condition_split))
         condition_indices = [i for i in condition_indices if i in only]
@@ -301,7 +264,6 @@ def main() -> int:
             prepare = preps.get(prep_name) if prep_name else None
             live_detector = detector
             if live_min_face is not None:
-                # The same network and image pyramid; only the box filter keeps smaller faces.
                 live_detector = MtcnnFaceDetector()
                 live_detector.min_face_size = live_min_face  # type: ignore[assignment]
             tag = "+".join(t for t in (prep_name, f"keep{live_min_face:g}" if live_min_face else None) if t)
@@ -393,7 +355,6 @@ def main() -> int:
             "images": len(members),
             "reference_check": check_against_reference(small, vectors, combine="max"),
         }
-        # Verification: every pair of this split's images with a face.
         rows = np.asarray(sorted(i for i in members if mask[i]))
         names = [evalset.identities[i] for i in rows]
         person_ids = {name: k for k, name in enumerate(dict.fromkeys(names))}

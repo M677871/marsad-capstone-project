@@ -1,25 +1,3 @@
-"""Frames to an H.264 MP4 that plays in any browser, through ffmpeg.
-
-**Which ffmpeg.** The pinned `imageio-ffmpeg` package ships a static ffmpeg binary in every
-platform wheel; on this project's Windows machine that is ffmpeg 7.1 (gyan.dev, GPL build)
-with libx264, checked by running it. `CLIP_FFMPEG_PATH` points at another binary instead. If
-neither is usable, `find_ffmpeg` raises `EncoderUnavailableError` naming the fix, the API logs
-it loudly at startup, and every clip fails with that reason — nothing pretends to have
-recorded.
-
-**What it writes.** H.264 (libx264), yuv420p, `+faststart` (the index first, so a browser can
-start playing and seek before the whole file has arrived), no audio, at a constant frame rate.
-
-**Constant frame rate from real timestamps.** Frames arrive whenever the camera page sends
-them — every 0.2 to 1 s depending on the room. `window.plan_frames` decides which received frame
-each output frame shows (sample and hold), and those JPEGs are piped to ffmpeg in that order at
-the target rate. Nothing is ever written to disk except the finished clip.
-
-**Off the frame path, and gentle with the CPU.** `encode` blocks, so the worker runs it in a
-thread; ffmpeg itself is a separate process with one decoding and one encoding thread, at
-below-normal priority, so the inference pool keeps the processor when both want it.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -42,7 +20,6 @@ from app.features.proctoring.clips.services.ports import (
 
 logger = logging.getLogger("app.proctoring.clips")
 
-#: ffmpeg's own error text is kept on the clip row, trimmed to what fits.
 MAX_REASON = 300
 
 
@@ -55,7 +32,7 @@ def find_ffmpeg(configured: Path | None = None) -> Path:
             )
         return configured
     try:
-        import imageio_ffmpeg  # pinned in requirements.txt; ships the binary in its wheel
+        import imageio_ffmpeg
 
         path = Path(imageio_ffmpeg.get_ffmpeg_exe())
     except (ImportError, RuntimeError, OSError) as exc:
@@ -91,7 +68,6 @@ def check_ffmpeg(binary: Path) -> str:
 
 
 def _low_priority() -> dict[str, object]:
-    """Let the inference pool win when both want the processor."""
     if sys.platform == "win32":
         flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW
         return {"creationflags": flags}
@@ -105,7 +81,7 @@ def _nice_prefix() -> list[str]:
 
 
 class FfmpegClipEncoder:
-    """`ClipEncoder` backed by the ffmpeg binary. Stateless; safe to share between threads."""
+    """`ClipEncoder` backed by the ffmpeg binary."""
 
     def __init__(
         self,
@@ -125,13 +101,9 @@ class FfmpegClipEncoder:
     ) -> list[str]:
         filters: list[str] = []
         if size is not None:
-            # Every frame to the first frame's size, so one odd frame cannot break the encode.
             filters.append(f"scale={size[0]}:{size[1]}")
         if crop is not None:
             filters.append(f"crop={crop.width}:{crop.height}:{crop.x}:{crop.y}")
-        # yuv420p needs even dimensions (a camera may send an odd width), and JPEG frames are
-        # full-range colour: convert to the limited range every browser and player expects, or
-        # the file comes out as yuvj420p.
         filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2:out_range=tv")
         filters.append("format=yuv420p")
         return [
@@ -189,8 +161,6 @@ class FfmpegClipEncoder:
         except OSError as exc:
             raise EncoderUnavailableError(f"ffmpeg could not be started: {exc}") from exc
 
-        # Drain stderr on its own thread: a full pipe would otherwise stall ffmpeg mid-encode
-        # while this thread is still writing frames into it.
         errors: list[bytes] = []
         reader = threading.Thread(
             target=lambda: errors.append(process.stderr.read() if process.stderr else b""),
@@ -203,7 +173,7 @@ class FfmpegClipEncoder:
             for index in plan.indices:
                 process.stdin.write(frames[index].jpeg)
         except (BrokenPipeError, OSError):
-            broken = True  # ffmpeg stopped reading: its stderr says why
+            broken = True
         finally:
             if process.stdin is not None:
                 try:

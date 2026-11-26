@@ -1,0 +1,46 @@
+flowchart TB
+    REQ["HTTP and WebSocket requests"] --> MAIN
+
+    subgraph APP["marsad/backend/app"]
+        MAIN["main.py create_app<br/>lifespan: migrations check, model warm-up, ticker, clip worker"]
+        MW["core/middleware<br/>CORS, security headers, error handlers"]
+        ROUTER["router.py<br/>mounts every feature under /api"]
+        WSR["features/realtime<br/>/ws/camera, /ws/events"]
+        MAIN --> MW --> ROUTER
+        MAIN --> WSR
+
+        subgraph FEATURES["features/&lt;name&gt;: routes, controllers, services, repositories, models, dto"]
+            IDN["identity<br/>login, me, branding, sections"]
+            ADMF["admin<br/>tenant onboarding"]
+            SCH["scheduling<br/>current session, extra sessions"]
+            ATT["attendance<br/>sessions, marks, Finalize"]
+            ENR["enrollment<br/>face enrollment, duplicates, search"]
+            PRO["proctoring<br/>exams, cameras, events, clips"]
+            AUTO["absence_automation<br/>state machine, drop prompts"]
+            NOT["notifications<br/>log, channel status"]
+            REP["reporting<br/>reports, workspace, exports"]
+            SYN["sync, health"]
+        end
+        ROUTER --> FEATURES
+
+        subgraph CORE["core: shared, imports no feature"]
+            CFG["config<br/>pydantic-settings from .env"]
+            AUTH["auth<br/>RS256 SIS tokens, HS256 admin tokens"]
+            DBM["database<br/>async SQLAlchemy, migrations check"]
+            SISC["sis_client<br/>the only code that calls the SIS"]
+            INF["inference<br/>spawn process pool"]
+            HUB["realtime hub<br/>in-process pub/sub"]
+            NOTC["notifications<br/>outbox, SMTP and Twilio channels"]
+            REF["reference<br/>mirrored SIS tables, sync"]
+        end
+        FEATURES --> CORE
+        WSR --> ATT & PRO
+        TICKER["ticker.py<br/>end overdue sessions, close grace windows, end exams"]
+        MAIN --> TICKER
+    end
+
+    DBM --> PG[("PostgreSQL + pgvector")]
+    SISC --> SISAPI["Mock SIS API"]
+    INF --> MODELS["mrsad_ml package<br/>MTCNN, InceptionResnetV1, YOLO11n"]
+    NOTC --> SMTP["SMTP"]
+    NOTC --> TWILIO["Twilio WhatsApp"]

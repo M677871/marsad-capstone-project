@@ -1,5 +1,3 @@
-"""Attendance records, the roster, and an instructor's override (spec §4.4)."""
-
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -22,7 +20,6 @@ class AttendanceRecordResponse(APIModel):
     student_number: str
     section_id: uuid.UUID
     status: AttendanceStatus
-    #: Only ever set for `marked_by="ai"`; a human's mark carries no model confidence.
     confidence: float | None
     marked_by: str
     review_status: AttendanceReviewStatus

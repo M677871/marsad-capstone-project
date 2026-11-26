@@ -1,18 +1,3 @@
-"""Live attendance: starting a session, recording marks, review, and Finalize (plan §9.2, D3).
-
-The rule this whole module exists to enforce (root CLAUDE.md, decision D3):
-
-    **AI results are a draft until the instructor clicks Finalize.**
-
-So a session moves `active -> ended -> finalized`, and *no absence exists* until that last step.
-Anything the model decided carries `marked_by="ai"`, a confidence and `review_status`; anything
-a human decided carries `marked_by="instructor:<sis_user_id>"` and is written to
-`manual_override_log`. The two are never merged into one undifferentiated "attendance" number.
-
-Every function takes `now` explicitly, the same as `scheduling_service`, so the ticker and the
-tests can drive time.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -68,20 +53,10 @@ class AttendanceRecord:
     timestamp: datetime
 
 
-# -- roster -----------------------------------------------------------------------------------
-
-
 async def session_roster(session: AsyncSession, attendance: AttendanceSession) -> list[RosterEntry]:
-    """Everyone currently enrolled in any section this session covers.
-
-    Read live rather than frozen at session start: a student who drops mid-semester should stop
-    appearing, and one enrolled this morning should appear this afternoon.
-    """
+    """Everyone currently enrolled in any section this session covers."""
     rows = await roster_repository.enrolled(session, attendance)
     return [RosterEntry(row[0], row[1], row[2], row[3]) for row in rows]
-
-
-# -- lifecycle --------------------------------------------------------------------------------
 
 
 async def start_session(
@@ -91,7 +66,7 @@ async def start_session(
     scheduled: ScheduledSession,
     now: datetime,
 ) -> tuple[AttendanceSession, bool]:
-    """Begin taking attendance for the session happening now. Returns (session, created)."""
+    """Begin taking attendance for the session happening now."""
     existing = await session_repository.active_session_for(
         session, scheduled=scheduled, university_id=principal.university.id
     )
@@ -124,7 +99,7 @@ async def start_session(
 async def end_session(
     session: AsyncSession, attendance: AttendanceSession, *, now: datetime
 ) -> AttendanceSession:
-    """Stop the cameras. Nothing is decided here — absences appear only at Finalize."""
+    """Stop the cameras."""
     if attendance.status is AttendanceSessionStatus.FINALIZED:
         raise APIError(409, "already_finalized", "This session has already been finalized")
     if attendance.status is AttendanceSessionStatus.ACTIVE:
@@ -141,12 +116,7 @@ async def finalize_session(
     *,
     now: datetime,
 ) -> list[Attendance]:
-    """Write the absences and close the session (D3).
-
-    This is the moment an absence starts to exist. Everyone on the roster without a present mark
-    becomes `absent`, attributed to the instructor who finalized — not to the AI, which only
-    ever observed who it *did* see.
-    """
+    """Write the absences and close the session (D3)."""
     if attendance.status is AttendanceSessionStatus.FINALIZED:
         raise APIError(409, "already_finalized", "This session has already been finalized")
     if attendance.status is AttendanceSessionStatus.ACTIVE:
@@ -178,9 +148,6 @@ async def finalize_session(
     return absences
 
 
-# -- marks ------------------------------------------------------------------------------------
-
-
 async def mark_present_by_ai(
     session: AsyncSession,
     attendance: AttendanceSession,
@@ -190,11 +157,7 @@ async def mark_present_by_ai(
     confidence: float,
     now: datetime,
 ) -> Attendance | None:
-    """Record what the model saw. Returns None if the student already has a record.
-
-    `review_status` stays `unreviewed`: the instructor has not looked at it yet, and the
-    database enforces that an AI mark carries a confidence.
-    """
+    """Record what the model saw."""
     existing = await attendance_repository.record_for(session, attendance, student_id)
     if existing is not None:
         return None
@@ -224,7 +187,7 @@ async def set_record(
     reason: str | None,
     now: datetime,
 ) -> Attendance:
-    """An instructor sets a student's attendance by hand. Always logged (spec §4.7)."""
+    """An instructor sets a student's attendance by hand."""
     section_id = await roster_repository.roster_section_for(session, attendance, student_id)
     if section_id is None:
         raise APIError(404, "not_on_roster", "That student is not enrolled in this session")
@@ -257,8 +220,6 @@ async def set_record(
         record.status = status
         record.marked_by = instructor_actor(principal)
         record.review_status = AttendanceReviewStatus.OVERRIDDEN
-        # The model's confidence described a mark the instructor has now replaced, so keeping it
-        # would attach the AI's certainty to a human's decision.
         record.confidence = None
         record.timestamp = now
 
@@ -290,20 +251,13 @@ async def confirm_ai_mark(
     student_id: uuid.UUID,
     now: datetime,
 ) -> Attendance:
-    """The instructor agrees with what the model saw.
-
-    The mark stays `marked_by="ai"` — a human agreeing does not make it a human observation —
-    but `review_status` becomes `confirmed`, which is what separates "looked at" from "not yet".
-    """
+    """The instructor agrees with what the model saw."""
     record = await attendance_repository.record_for(session, attendance, student_id)
     if record is None:
         raise APIError(404, "no_such_record", "That student has no attendance record here")
     record.review_status = AttendanceReviewStatus.CONFIRMED
     await session_repository.flush(session)
     return record
-
-
-# -- reading ----------------------------------------------------------------------------------
 
 
 async def records_for(
@@ -329,11 +283,7 @@ async def records_for(
 async def sessions_awaiting_finalization(
     session: AsyncSession, principal: Principal
 ) -> Sequence[AttendanceSession]:
-    """Ended sessions the caller still has to finalize.
-
-    Spec §4.11 D keeps these off the dashboard: they are over, so they are listed on the
-    Attendance page instead, where the instructor can review and finalize them.
-    """
+    """Ended sessions the caller still has to finalize."""
     return await session_repository.awaiting_finalization(session, principal)
 
 

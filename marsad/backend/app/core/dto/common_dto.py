@@ -1,5 +1,3 @@
-"""The API base model and the summaries of reference data that several features' responses embed."""
-
 import uuid
 from datetime import date
 
@@ -15,9 +13,6 @@ class UniversitySummary(APIModel):
     sis_university_id: str
     name: str | None
     timezone: str
-
-
-# -- Reference-data summaries embedded by several features' responses -------------------------
 
 
 class CourseSummary(APIModel):

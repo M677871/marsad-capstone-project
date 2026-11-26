@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in sync_controller."""
-
 from fastapi import APIRouter
 
 from app.core.dto import SyncResultResponse

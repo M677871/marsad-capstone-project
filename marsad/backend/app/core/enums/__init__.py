@@ -1,5 +1,3 @@
-"""Enumerations shared by models, services, and API schemas, one module per area."""
-
 from app.core.enums.academic import DayOfWeek, EnrollmentStatus, SessionSource
 from app.core.enums.attendance import (
     AttendanceReviewStatus,

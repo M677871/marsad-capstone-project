@@ -1,5 +1,3 @@
-"""Depends() providers of the one-page login."""
-
 from fastapi import Request
 
 from app.core.sis_client import SISLoginClient

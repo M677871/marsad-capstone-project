@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in absence_automation_controller."""
-
 from fastapi import APIRouter
 
 from app.features.absence_automation.controllers import absence_automation_controller

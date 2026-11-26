@@ -1,5 +1,3 @@
-"""A student's stored embeddings and photo fingerprints: replaced together, removed together."""
-
 from __future__ import annotations
 
 import uuid
@@ -27,8 +25,7 @@ async def enrollment_status(session: AsyncSession, student_id: uuid.UUID) -> tup
 
 
 async def delete_for_student(session: AsyncSession, student_id: uuid.UUID) -> int:
-    """Remove a student's embeddings, then their photos' fingerprints. Returns the embeddings
-    removed."""
+    """Remove a student's embeddings, then their photos' fingerprints."""
     result = cast(
         "CursorResult[Any]",
         await session.execute(delete(FaceEmbedding).where(FaceEmbedding.student_id == student_id)),
@@ -54,7 +51,7 @@ def add_enrollment(
     )
     session.add_all(
         FacePhotoHash(university_id=student.university_id, student_id=student.id, sha256=sha256)
-        for sha256 in dict.fromkeys(hashes)  # the same file twice in one batch is one row
+        for sha256 in dict.fromkeys(hashes)
     )
     session.add_all(pairs)
     session.add_all(audit)

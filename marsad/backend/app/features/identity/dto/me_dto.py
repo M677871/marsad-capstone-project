@@ -1,5 +1,3 @@
-"""Who the caller is: GET /api/me."""
-
 import uuid
 from datetime import datetime
 from typing import Annotated, Literal

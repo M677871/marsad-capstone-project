@@ -1,7 +1,3 @@
-"""Spec §4.7 D: the historical dashboard. What it reads is in
-`repositories/history_repository.py`; the rules every report follows are in
-`report_service.py`."""
-
 from __future__ import annotations
 
 import uuid
@@ -16,8 +12,6 @@ from app.core.reference.models.academic import Course, Semester
 from app.features.proctoring import exam_service
 from app.features.reporting.repositories import history_repository
 from app.features.reporting.services.scope_service import course_in_scope, semester_in_scope
-
-# -- D. the historical dashboard (spec §4.7 D) ----------------------------------------------------
 
 
 @dataclass
@@ -88,9 +82,6 @@ async def course_history(
     if not section_ids:
         return history
 
-    # `course_section_ids` and `section_ids` are array columns, so the overlap is decided in
-    # Python — the same way `exam_service.list_active` scopes exams to what a caller can see.
-    # An exam hall holds a handful of sections, so there is nothing here worth a GIN index.
     exams = [
         exam
         for exam in await history_repository.exams_in_university(session, principal)

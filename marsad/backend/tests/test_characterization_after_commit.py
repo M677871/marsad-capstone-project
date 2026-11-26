@@ -1,23 +1,3 @@
-"""Characterization tests for the after-commit delivery step (refactor Step 4c, R1).
-
-Written against the code as it stood before Step 4c, where five places each wrote out "commit,
-then deliver what was queued" by hand, and run unmodified against the code after it. At each of
-the five places they pin:
-
-* delivery starts only after the commit: when it starts, the notices' own `pending` rows, written
-  in the same transaction as the decision, are already visible to another session;
-* nothing is delivered and nothing is published when that commit fails;
-* a delivery step that crashes does not undo the commit;
-* channel errors are logged and swallowed as they are today: each row ends `failed` with its
-  reason, the log line names only the kind of failure, and nothing reaches the caller;
-* the notices go out in the same order, and in the same order relative to the live events: a
-  request publishes first and delivers after its response, the ticker delivers first.
-
-The five places: Finalize, a drop decision, "Settle the register now", "End exam", and the ticker
-settling an exam whose grace window has run out. A Yes the SIS refuses is pinned as well: it
-commits the refusal itself, and must deliver and publish nothing.
-"""
-
 import logging
 import re
 import uuid
@@ -58,7 +38,6 @@ def expect(key: str, value: object) -> None:
     assert value == PINNED[key], key
 
 
-# The fake SIS timetable has CSIS222 A and B together on Monday 08:00-09:30, Beirut.
 DURING_CLASS = datetime(2026, 9, 21, 5, 30, tzinfo=UTC)
 EXAM_TIME = datetime(2026, 9, 21, 9, 0, tzinfo=UTC)
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -66,8 +45,6 @@ UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 @asynccontextmanager
 async def running(now: datetime, fake_sis: FakeSIS) -> AsyncIterator[Api]:
-    """The application with a frozen clock and an onboarded university, torn down as the
-    `api` fixtures tear it down."""
     contexts = build_api(make_settings(), fake_sis, now=now)
     api = await anext(contexts)
     try:
@@ -81,9 +58,6 @@ def instructor(api: Api) -> dict[str, str]:
     return bearer(api.sis.instructor_token("I1"))
 
 
-# -- what is observed -----------------------------------------------------------------------------
-
-
 @dataclass
 class Observed:
     timeline: list[str] = field(default_factory=list)
@@ -91,8 +65,6 @@ class Observed:
     delivered: list[uuid.UUID] = field(default_factory=list)
 
 
-# Which absent student comes first depends on the order the database returns them in, the same
-# before and after Step 4c; what is pinned is that delivery follows the queue, whatever it holds.
 STUDENT = re.compile(r"\bst\d+@|\bStudent \d+")
 
 
@@ -103,7 +75,6 @@ def any_student(lines: list[str]) -> list[str]:
     ]
 
 
-# Each send has the next outcome in this cycle, so every branch of the delivery step is taken.
 OUTCOMES: list[Callable[[], Exception] | None] = [
     None,
     lambda: NotConfiguredError("not set up: a required setting is missing"),
@@ -141,9 +112,6 @@ class FakeChannel:
 
 
 def observe(api: Api, monkeypatch: pytest.MonkeyPatch) -> Observed:
-    """Records, in order, every live event published, the start of each delivery step (with
-    whether its rows were already committed), and every send; and the order notices were queued
-    in and handed to delivery in."""
     observed = Observed()
     queue = outbox.queue
 
@@ -186,11 +154,7 @@ def observe(api: Api, monkeypatch: pytest.MonkeyPatch) -> Observed:
 
 
 def refuse_the_commit(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The commit that carries queued notices fails, as a lost connection would make it fail.
-
-    A session that queued notices is marked as it queues them (its flushed rows cannot be
-    found again: the identity map holds them only weakly). Any other commit goes through.
-    """
+    """The commit that carries queued notices fails, as a lost connection would make it fail."""
     queue = outbox.queue
     commit = AsyncSession.commit
 
@@ -237,12 +201,7 @@ def delivery_log(caplog: pytest.LogCaptureFixture) -> list[str]:
     ]
 
 
-# -- the five places, each prepared to queue notices and raise drop prompts -----------------------
-
-
 async def low_thresholds(api: Api) -> None:
-    """A warning and a drop prompt at the first absence, so an absence also queues a warning
-    letter and raises a prompt."""
     async with api.app.state.db.sessionmaker() as session:
         course = await session.scalar(select(Course).where(Course.course_code == "CSIS222"))
         assert course is not None
@@ -416,9 +375,6 @@ SITES = [
 ]
 
 
-# -- the pinned behaviour -------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize("site", SITES, ids=lambda site: site.name)
 async def test_delivery_follows_the_commit_in_order_and_swallows_channel_errors(
     site: Site,
@@ -434,8 +390,6 @@ async def test_delivery_follows_the_commit_in_order_and_swallows_channel_errors(
 
         await site.act(api, target)
 
-        # Every notice queued is handed to delivery once, in the order it was queued; the rows
-        # below follow that order, one send each.
         assert observed.queued
         assert observed.delivered == observed.queued
         expect(f"{site.name}: timeline", any_student(observed.timeline))
@@ -483,7 +437,6 @@ async def test_a_delivery_step_that_crashes_does_not_undo_the_commit(
             await site.act(api, target)
         monkeypatch.undo()
 
-        # The decision stands, and so do its notices: still `pending`, never claimed as sent.
         expect(f"{site.name}: state after a crashed delivery", await site.state(api, target))
         assert handed_over
         assert all(row.endswith(": pending") for row in await rows_of(api, handed_over))
@@ -494,7 +447,6 @@ async def test_a_yes_the_sis_refuses_delivers_and_publishes_nothing(
 ) -> None:
     async with running(EXAM_TIME, fake_sis) as api:
         prompt_id = await pending_prompt(api)
-        # Verify a token once first, so the SIS public key is cached: this is about the drop.
         await api.client.get("/api/me", headers=instructor(api))
         observed = observe(api, monkeypatch)
         api.sis.down = True
@@ -528,7 +480,6 @@ async def test_a_yes_the_sis_accepts_publishes_after_the_commit(
         expect("drop-decision-yes: state", await prompt_state(api, prompt_id))
 
 
-# What the code before Step 4c did, recorded by running these same tests against it.
 PINNED: dict[str, Any] = {
     "finalize: timeline": [
         "publish drop_prompt.created",

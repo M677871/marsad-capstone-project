@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in record_controller."""
-
 from fastapi import APIRouter
 
 from app.features.attendance.controllers import record_controller

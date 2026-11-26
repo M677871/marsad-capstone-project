@@ -1,5 +1,3 @@
-"""Every database access of exam proctoring (clips has its own)."""
-
 from app.features.proctoring.repositories import (
     camera_token_repository,
     event_repository,

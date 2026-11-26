@@ -1,5 +1,3 @@
-"""Roster identification: random rosters, every query decided as the platform decides, tallied."""
-
 from __future__ import annotations
 
 import uuid
@@ -33,7 +31,6 @@ class Tally:
             "rank1_accuracy": self.rank1_correct / max(1, self.genuine_queries),
             "genuine": dict(sorted(g.items())),
             "unknown": dict(sorted(u.items())),
-            # The rates that matter, spelled out.
             "true_accept_rate": g["accept_correct"] / max(1, g_total),
             "wrong_person_accept_rate": g["accept_wrong"] / max(1, g_total),
             "genuine_to_review_rate": (g["review_correct"] + g["review_wrong"]) / max(1, g_total),
@@ -72,7 +69,6 @@ def identification(
         picks = rng.choice(len(everyone), size=min(roster_size, len(everyone)), replace=False)
         roster = [everyone[i] for i in picks]
         on_roster = {student.name for student in roster}
-        # Unknown faces: strangers, and query photos of enrolled people who are not on this roster.
         outsiders = [i for i in unknown_pool] + [
             q for student in everyone if student.name not in on_roster for q in student.queries[:1]
         ]

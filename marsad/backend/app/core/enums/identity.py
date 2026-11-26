@@ -1,5 +1,3 @@
-"""Who a user is."""
-
 from enum import StrEnum
 
 

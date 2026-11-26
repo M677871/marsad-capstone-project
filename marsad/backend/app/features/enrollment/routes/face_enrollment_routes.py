@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in face_enrollment_controller."""
-
 from fastapi import APIRouter
 
 from app.features.enrollment.controllers import face_enrollment_controller

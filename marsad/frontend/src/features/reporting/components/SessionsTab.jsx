@@ -11,7 +11,6 @@ import { exportQuery, initialTable } from '../utils/table.js';
 const STATUS_TONE = { finalized: 'success', ended: 'warning', active: 'neutral' };
 const STATUS_TEXT = { finalized: 'finalized', ended: 'ended, not finalized', active: 'in progress' };
 
-/** One row per attendance session; open one for its full per-student table. */
 export default function SessionsTab({ filters, table, openSession, onOpenSession }) {
   const { token } = useAuth();
   const [state, setState] = table;
@@ -61,7 +60,6 @@ export default function SessionsTab({ filters, table, openSession, onOpenSession
       key: 'open',
       label: 'Register',
       required: true,
-      // It shows who was present and absent; it never reopens or changes the session.
       render: (row) => {
         const open = openSession === row.session.session_id;
         return (
@@ -125,8 +123,6 @@ function SessionReport({ sessionId, onClose }) {
   const header = result.data?.session;
   const panel = useRef(null);
 
-  // The register opens below the sessions table, usually off-screen: bring it into view and move
-  // keyboard focus to it, so choosing a session visibly does something.
   useEffect(() => {
     const node = panel.current;
     if (!node) return;

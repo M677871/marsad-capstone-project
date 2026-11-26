@@ -1,27 +1,3 @@
-"""Proctoring evaluation with DEV/TEST clips and confidence intervals (docs/ML_DATA_COLLECTION.md).
-
-    cd marsad/ML
-    python evaluation/proctoring_eval.py --manifest <clips.json> --out <file.json>       # labelled clips
-    python evaluation/proctoring_eval.py --scenarios <fixture frames dir> --out <file.json>  # LIMITED
-    python evaluation/proctoring_eval.py --cost --out <file.json>                         # CPU cost
-
-**No labelled proctoring footage exists yet.** With a manifest (format: harness/proctoring.py and
-docs/ML_DATA_COLLECTION.md; each clip may carry `"split": "dev" | "test"` and a `"participant"`),
-every clip runs through the platform's own seat checks and watcher (`harness/proctoring.run_clip`),
-and per split and event type the script reports precision, recall, false alerts per hour and the
-time from a labelled start to the alert, with 95% intervals that resample whole participants
-(their clips are not independent). Clips without a split count as TEST. Tune on DEV only.
-
-`--scenarios` runs the scripted fixture scenarios of harness/scenarios.py: real detectors on
-repeated fixture stills, so it checks how the platform's timing rules respond (persistence, gaps,
-cooldown, empty seats, isolated detections). It is NOT an accuracy measurement and its numbers
-are labelled limited. It copies the fixture stills into `<cache-dir>/scenarios/`.
-
-Options switch on the proctoring options in mrsad_ml (`--exclusive-seats`, `--clear-after`,
-`--min-track-hits`, `--min-person-size`, `--min-phone-size`) and the harness-only
-`--object-interval`; every default is the platform's.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -43,7 +19,6 @@ from mrsad_ml import ALL_TYPES, Durations, MtcnnFaceDetector, YoloObjectDetector
 
 
 def _counts(results: list[proctoring.ClipResult], kind: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Per clip: matched events, false alerts and missed labels of `kind` ("all": every type)."""
 
     def wanted(event_type: str) -> bool:
         return kind == "all" or event_type == kind
@@ -71,7 +46,7 @@ def split_summary(
         est = bootstrap.rate(participants, hits, totals, resamples=resamples)
         row = est.as_dict()
         if one_cluster:
-            row["ci95"] = None  # one participant: no interval
+            row["ci95"] = None
         return row
 
     for kind in (*ALL_TYPES, "all"):

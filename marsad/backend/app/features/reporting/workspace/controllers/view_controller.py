@@ -1,10 +1,3 @@
-"""The report workspace over HTTP: every route is a GET that changes nothing (spec §4.7).
-
-The guard is `TeachingUser` — instructors and directors. Students are refused outright, as with
-the other course-wide reports: these list other people. What a caller may see is decided in the
-service, on the server, for every route including the exports (see `services/workspace_service.py`).
-"""
-
 import uuid
 from typing import Annotated, Literal
 
@@ -28,8 +21,6 @@ from app.features.reporting.workspace.dto import (
 from app.features.reporting.workspace.services import workspace_service as service
 from app.features.reporting.workspace.services.report_filters import ReportFilters, resolve_scope
 
-# -- filters ------------------------------------------------------------------------------------
-
 
 async def report_sections(
     principal: TeachingUser,
@@ -44,13 +35,10 @@ async def report_sections(
     )
 
 
-# -- the tabs -----------------------------------------------------------------------------------
-
-
 async def report_overview(
     principal: TeachingUser, session: DBSession, filters: Filters
 ) -> ReportOverview:
-    """The summary tiles. Threshold counts use the official absence count."""
+    """The summary tiles."""
     return ReportOverview.model_validate(await service.overview(session, principal, filters))
 
 
@@ -62,8 +50,7 @@ async def report_matrix(
     status: Annotated[StudentStatus | None, Query()] = None,
     enrollment: Annotated[Enrollment | None, Query()] = None,
 ) -> ReportMatrix:
-    """Students down, sessions across. Draft sessions are columns too, marked, and count for
-    nothing; the trailing totals are the official semester figures."""
+    """Students down, sessions across."""
     columns, page, limits = await service.attendance_matrix(
         session, principal, filters, table, status=status, enrollment=enrollment
     )
@@ -108,8 +95,7 @@ async def report_student(
     semester_id: Annotated[uuid.UUID, Query()],
     course_id: Annotated[uuid.UUID, Query()],
 ) -> ReportStudentDetail:
-    """One student's full record in this course. 404 unless they are in a section the caller
-    can see; students cannot reach this at all (they read their own via /api/me/records)."""
+    """One student's full record in this course."""
     detail = await service.student_detail(
         session, principal, ReportFilters(semester_id, course_id), student_id
     )

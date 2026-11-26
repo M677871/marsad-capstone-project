@@ -1,5 +1,3 @@
-"""app.state lookups of exam proctoring (in-process state: a single worker, D-RT-1)."""
-
 from fastapi import Request
 
 from app.core.auth import FailureRateLimiter

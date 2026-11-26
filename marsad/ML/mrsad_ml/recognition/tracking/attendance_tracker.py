@@ -1,23 +1,3 @@
-"""Deciding when a face seen on camera becomes an attendance mark (plan §9.2, D-ML-2).
-
-Pure logic: no database, no model, no clock of its own. Every function takes the time it should
-treat as "now", so the whole thing is testable with a frozen clock and reproducible frame
-sequences.
-
-The rule, in one line: **K accepts inside a T-second window before anyone is marked present.**
-
-Why not mark on the first good frame — a single frame is one guess from a model that is right
-about 93% of the time on still photographs and will do worse on a moving classroom. Requiring
-several sightings in a short window turns "the model was confident once" into "this person was
-actually sitting there", and it costs nothing, because a student present for a lecture will be
-seen hundreds of times.
-
-Three outcomes come out of a frame, per detected face:
-  * **accept**  — good enough, and clearly ahead of the runner-up. Counts toward K.
-  * **review**  — plausible. Never marks anyone; it becomes a suggestion for the instructor.
-  * **reject**  — nothing at all.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -33,12 +13,7 @@ from mrsad_ml.recognition.tracking.confirmation_window import ConfirmationWindow
 
 
 class AttendanceTracker:
-    """Per-session state: who has been marked, and who is partway there.
-
-    Lives in the API process, one per active attendance session — the inference workers stay
-    stateless. It is not persisted: a restart loses the partial counts, which is harmless
-    because the students are still in the room and will be counted again within seconds.
-    """
+    """Per-session state: who has been marked, and who is partway there."""
 
     def __init__(
         self,
@@ -84,12 +59,9 @@ class AttendanceTracker:
             return Sighting(None, decision.similarity, "ignored")
 
         if student_id in self._marked:
-            # Already present. Seeing them again is expected and means nothing new: attendance
-            # is not a head-count, and re-marking would only churn the UI.
             return Sighting(student_id, decision.similarity, "already_present")
 
         if decision.outcome == "review":
-            # Never counts toward K — a suggestion is the instructor's to accept.
             return Sighting(student_id, decision.similarity, "suggested")
 
         window = self._windows.setdefault(student_id, ConfirmationWindow())
@@ -98,8 +70,6 @@ class AttendanceTracker:
             return Sighting(student_id, decision.similarity, "counting", confirmations)
 
         self._marked.add(student_id)
-        # The best sighting in the window, not the last: the stored confidence should describe
-        # the evidence at its clearest, and it is what an instructor reviews.
         confidence = window.best
         del self._windows[student_id]
         return Sighting(student_id, decision.similarity, "marked", confirmations, confidence)

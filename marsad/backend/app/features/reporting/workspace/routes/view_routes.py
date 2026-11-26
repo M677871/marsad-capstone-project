@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in view_controller."""
-
 from fastapi import APIRouter
 
 from app.features.reporting.workspace.controllers import view_controller

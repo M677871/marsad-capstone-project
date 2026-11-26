@@ -1,5 +1,3 @@
-"""Uniform error responses: every error body is `{"error": {"code", "message", "details"?}}`."""
-
 from typing import Any
 
 

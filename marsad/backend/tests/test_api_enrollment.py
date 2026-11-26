@@ -1,11 +1,3 @@
-"""Biometric enrollment endpoints (spec §4.3, plan §9.1).
-
-Run against the real `mrsad_test` pgvector database — the embeddings really are written, really
-are searched with cosine distance, and really are filtered by `model_version`. Only the model
-itself is a double (`fake_inference.py`), so that "two faces in one photo" and "a batch that
-mixes two people" can be produced on demand.
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 
@@ -55,9 +47,6 @@ async def stored(api: Api, student: uuid.UUID) -> list[FaceEmbedding]:
         return list(rows)
 
 
-# -- the happy path --------------------------------------------------------------------------
-
-
 async def test_three_photos_of_one_student_are_enrolled(enrolling: Api) -> None:
     student = await student_id(enrolling)
     response = await enrolling.client.post(
@@ -90,7 +79,6 @@ async def test_re_enrolling_replaces_the_previous_photos(enrolling: Api) -> None
 
     rows = await stored(enrolling, student)
     assert len(rows) == 3
-    # The stored vectors are bob's, not a mix of both.
     assert sum(a * b for a, b in zip(rows[0].embedding, vector_for("bob"), strict=True)) > 0.9
 
 
@@ -115,7 +103,7 @@ async def test_a_failed_re_enrollment_leaves_the_existing_one_intact(enrolling: 
 
 
 async def test_the_photo_bytes_are_never_persisted(enrolling: Api) -> None:
-    """Spec §4.3: the image is discarded. Nothing in the schema can hold one."""
+    """Spec §4.3: the image is discarded."""
     student = await student_id(enrolling)
     await enrolling.client.post(
         f"/api/students/{student}/face-enrollment",
@@ -127,9 +115,6 @@ async def test_the_photo_bytes_are_never_persisted(enrolling: Api) -> None:
     columns = {column.name for column in FaceEmbedding.__table__.columns}
     assert columns == {"id", "created_at", "student_id", "embedding", "model_version"}
     assert all(not isinstance(row.embedding, bytes | str) for row in rows)
-
-
-# -- refusals --------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("count", [2, 6])
@@ -176,7 +161,7 @@ async def test_a_photo_with_two_people_is_refused(enrolling: Api) -> None:
 
 
 async def test_a_batch_that_mixes_two_people_is_refused_entirely(enrolling: Api) -> None:
-    """The consistency check (plan §9.1). A partial save would attach the wrong face for good."""
+    """The consistency check (plan §9.1)."""
     student = await student_id(enrolling)
     response = await enrolling.client.post(
         f"/api/students/{student}/face-enrollment",
@@ -212,7 +197,7 @@ async def test_a_non_image_upload_is_refused_before_any_inference(enrolling: Api
     )
     assert response.status_code == 422
     assert response.json()["error"]["details"]["photos"][0]["code"] == "unsupported_type"
-    assert pool.calls == []  # never reached the model
+    assert pool.calls == []
 
 
 async def test_an_oversized_photo_is_refused(enrolling: Api) -> None:
@@ -225,9 +210,6 @@ async def test_an_oversized_photo_is_refused(enrolling: Api) -> None:
     )
     assert response.status_code == 422
     assert response.json()["error"]["details"]["photos"][0]["code"] == "photo_too_large"
-
-
-# -- who is allowed ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("token_for", ["instructor", "student"])
@@ -267,11 +249,8 @@ async def test_a_student_from_another_university_is_not_found(enrolling: Api) ->
     assert response.json()["error"]["code"] == "student_not_found"
 
 
-# -- the model being unavailable ---------------------------------------------------------------
-
-
 async def test_a_missing_checkpoint_gives_503_with_the_reason(fake_sis: FakeSIS) -> None:
-    """A fresh clone has no checkpoint. That must say so, not fail as if the photos were bad."""
+    """A fresh clone has no checkpoint."""
     async for context in build_api(make_settings(), fake_sis):
         context.app.state.inference_pool = StubInferencePool(
             unavailable="face recognition checkpoint not found at /nowhere.pth"
@@ -289,9 +268,6 @@ async def test_a_missing_checkpoint_gives_503_with_the_reason(fake_sis: FakeSIS)
 
         health = await context.client.get("/api/health")
         assert health.json()["checks"]["face_recognition"] == "unavailable"
-
-
-# -- listing and deleting ----------------------------------------------------------------------
 
 
 async def test_the_student_list_shows_who_is_enrolled(enrolling: Api) -> None:
@@ -335,15 +311,11 @@ async def test_embeddings_from_another_model_are_flagged_for_re_enrollment(
     row = next(r for r in body["students"] if r["student"]["student_number"] == "S001")
     assert row["photo_count"] == 1
     assert row["matches_current_model"] is False
-    # And the director is told at the top of the page, not left to spot it per student.
     assert body["stale_students"] == 1
 
 
 async def test_a_student_on_the_old_model_is_not_recognised_at_all(enrolling: Api) -> None:
-    """The safety property behind the re-enrollment rule: stale embeddings never match.
-
-    A checkpoint change does not produce wrong matches — it produces no matches.
-    """
+    """The safety property behind the re-enrollment rule: stale embeddings never match."""
     student = await student_id(enrolling)
     async with enrolling.app.state.db.sessionmaker() as session:
         session.add_all(
@@ -362,7 +334,6 @@ async def test_a_student_on_the_old_model_is_not_recognised_at_all(enrolling: Ap
     assert body["is_expected_student"] is False
     assert body["best"] is None
 
-    # Re-enrolling is what fixes it.
     await enroll(enrolling, student, "alice")
     listing = await enrolling.client.get(
         "/api/students", headers=bearer(enrolling.sis.director_token())
@@ -390,9 +361,6 @@ async def test_deleting_an_enrollment_removes_the_biometric_data(enrolling: Api)
         headers=bearer(enrolling.sis.director_token()),
     )
     assert again.status_code == 404
-
-
-# -- verification ------------------------------------------------------------------------------
 
 
 async def enroll(api: Api, student: uuid.UUID, identity: str) -> None:
@@ -444,7 +412,6 @@ async def test_verification_searches_every_enrolled_student_not_just_this_one(
     await enroll(enrolling, alice_row, "alice")
     await enroll(enrolling, bob_row, "bob")
 
-    # A capture of bob, checked against alice's record.
     body = (await verify(enrolling, alice_row, photo("bob", 7))).json()
     assert body["is_expected_student"] is False
     assert body["best"]["student_id"] == str(bob_row)

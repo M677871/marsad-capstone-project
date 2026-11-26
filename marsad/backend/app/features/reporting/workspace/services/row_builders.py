@@ -1,5 +1,3 @@
-"""How a record becomes a cell, a column or an event entry: the pieces several views share."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

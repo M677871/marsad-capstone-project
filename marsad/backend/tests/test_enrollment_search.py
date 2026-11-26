@@ -1,10 +1,3 @@
-"""Finding a student on the enrollment screen (`GET /students?q=...`), and who may be named.
-
-Real `mrsad_test` database. The university is the fake SIS's U1 (Student 1-4, S001-S004, in
-CSIS222 sections A and B and CS401 section A), plus a few students added here with the awkward
-names a search box meets: a first and last name, numbers sharing a prefix, a literal % and _.
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -23,7 +16,6 @@ from tests.fake_inference import OTHER_MODEL_VERSION, StubInferencePool, photo
 from tests.fake_sis import FakeSIS
 
 EXTRA = [
-    # (name, student number, SIS id, email, phone)
     ("John Doe", "2310042", "SIS-JD", "john.doe@u1.example", "+96171123456"),
     ("Joanna Smith", "2310099", "SIS-JS", "joanna@u1.example", None),
     ("Rami 100% Sure", "2410001", "SIS-RS", "rami@u1.example", None),
@@ -77,8 +69,6 @@ async def local_id(api: Api, number: str) -> uuid.UUID:
         return student.id
 
 
-# -- with no search: unchanged ------------------------------------------------------------------
-
 ALL_BY_NAME = [
     "Joanna Smith",
     "John Doe",
@@ -110,9 +100,6 @@ async def test_an_empty_search_is_no_search(searching: Api, blank: str) -> None:
     assert names(await search(searching, q=blank)) == ALL_BY_NAME
 
 
-# -- what a word matches --------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize("q", ["john", "JOHN", "Doe", "ohn D", "doe john", "john doe"])
 async def test_a_name_matches_in_part_in_any_case_and_any_order(searching: Api, q: str) -> None:
     assert names(await search(searching, q=q)) == ["John Doe"]
@@ -127,11 +114,11 @@ async def test_every_word_must_match_something(searching: Api) -> None:
 @pytest.mark.parametrize(
     ("q", "found"),
     [
-        ("S003", ["Student 3"]),  # student number
-        ("sis-js", ["Joanna Smith"]),  # SIS id
-        ("john.doe@", ["John Doe"]),  # email
-        ("71123", ["John Doe"]),  # phone
-        ("cs401", ["Student 1", "Student 3"]),  # a course they are enrolled in
+        ("S003", ["Student 3"]),
+        ("sis-js", ["Joanna Smith"]),
+        ("john.doe@", ["John Doe"]),
+        ("71123", ["John Doe"]),
+        ("cs401", ["Student 1", "Student 3"]),
     ],
 )
 async def test_other_identifying_fields_match_too(searching: Api, q: str, found: list[str]) -> None:
@@ -157,9 +144,6 @@ async def test_an_overlong_search_is_refused(searching: Api) -> None:
         "/api/students", params={"q": "x" * 101}, headers=bearer(searching.sis.director_token())
     )
     assert response.status_code == 422
-
-
-# -- pages and filters ----------------------------------------------------------------------------
 
 
 async def test_pages_are_stable_and_counted(searching: Api) -> None:
@@ -209,11 +193,7 @@ async def test_the_section_filter(searching: Api) -> None:
             select(CourseSection.id).where(CourseSection.sis_section_id == "S2")
         )
     assert names(await search(searching, section_id=section_b)) == ["Student 3", "Student 4"]
-    # ("4" alone would also find Student 3, through the course code CS401.)
     assert names(await search(searching, section_id=section_b, q="st4@")) == ["Student 4"]
-
-
-# -- who can find whom ----------------------------------------------------------------------------
 
 
 async def test_another_universitys_students_are_never_found(searching: Api) -> None:
@@ -258,9 +238,6 @@ async def test_only_a_director_can_search(searching: Api, role: str) -> None:
     assert response.status_code == 403
 
 
-# -- may this user be told about that student? ---------------------------------------------
-
-
 async def principal(api: Api, role: Role, *, who: str | None = None) -> Principal:
     async with api.app.state.db.sessionmaker() as session:
         university = await session.scalar(
@@ -286,7 +263,7 @@ async def principal(api: Api, role: Role, *, who: str | None = None) -> Principa
 async def test_visibility_follows_the_existing_rules(searching: Api) -> None:
     ids = {n: await local_id(searching, n) for n in ("S001", "S002", "S003", "S004")}
     director = await principal(searching, Role.DIRECTOR)
-    teaches_cs401 = await principal(searching, Role.INSTRUCTOR, who="I2")  # S3: ST1, ST3
+    teaches_cs401 = await principal(searching, Role.INSTRUCTOR, who="I2")
     student_two = await principal(searching, Role.STUDENT, who="ST2")
     async with searching.app.state.db.sessionmaker() as session:
         assert all([await can_view_student(session, director, i) for i in ids.values()])

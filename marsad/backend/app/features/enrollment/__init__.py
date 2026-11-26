@@ -1,10 +1,3 @@
-"""Biometric enrollment (spec §4.3): a student's face, one face one identity, verification.
-
-What other code may use: the router, the roster search live recognition runs
-(`best_per_student`), the twin rule (`guard_confirmed_twins`), the two-photo agreement rule
-(`guard_photo_agreement`) and the stale-enrollment count.
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

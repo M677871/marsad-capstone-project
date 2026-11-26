@@ -6,7 +6,7 @@ import { DIRECTOR_ME, mockApi, renderApp } from '../test/utils.jsx';
 
 const COURSE = { id: 'c-1', university_id: 'uni-1', course_code: 'CS401', course_name: 'Machine Learning' };
 const SEMESTER = { id: 'sem-1', university_id: 'uni-1', name: 'Fall 2026', start_date: '2026-09-14', end_date: '2026-12-31' };
-const INSTRUCTOR = { id: 'i-1', user_id: 'u-i', university_id: 'uni-1', name: 'Dr. Ahmad Khalil', email: 'a@u.example', phone: null };
+const INSTRUCTOR = { id: 'i-1', user_id: 'u-i', university_id: 'uni-1', name: 'Dr. Charbel Fakhri', email: 'a@u.example', phone: null };
 const students = [
   { id: 'st-1', name: 'Sara Nassar', student_number: 'S1', status: 'active' },
   { id: 'st-2', name: 'Karim Aoun', student_number: 'S2', status: 'active' },
@@ -78,7 +78,7 @@ describe('Sections page', () => {
     renderApp('/sections?course=c-1', { session: { token: 'dir' } });
     const row = (await screen.findByText('C105')).closest('tr');
     expect(row).toHaveTextContent('Fall 2026');
-    expect(row).toHaveTextContent('Dr. Ahmad Khalil');
+    expect(row).toHaveTextContent('Dr. Charbel Fakhri');
   });
 
   it('creates a section with an unassigned instructor and no room sent as null', async () => {

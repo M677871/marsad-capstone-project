@@ -1,10 +1,3 @@
-"""The evidence-clip encoder against the real ffmpeg binary, probed independently of the encoder.
-
-What a browser needs is checked from the outside: the file's own stream description (codec,
-pixel format, size, frame rate), a decode of every single frame, and the MP4 box order that
-lets playback start before the whole file has arrived (faststart).
-"""
-
 from __future__ import annotations
 
 import sys
@@ -61,7 +54,6 @@ def test_the_bundled_ffmpeg_can_write_h264() -> None:
 def test_a_clip_is_browser_playable_h264_of_the_planned_length(
     encoder: FfmpegClipEncoder, tmp_path: Path
 ) -> None:
-    # A camera at an irregular ~2 fps, as the camera page really delivers.
     seconds = [0.0, 0.4, 1.1, 1.5, 2.2, 2.6, 3.4, 3.9, 4.5, 5.2, 5.6, 6.3, 7.0, 7.4, 8.1, 8.6, 9.3]
     frames = frames_at(seconds, phone_from=5.0)
     out = tmp_path / "clip.mp4"
@@ -133,7 +125,7 @@ def test_no_frames_is_a_failure_not_an_empty_video(
 
 
 def test_a_missing_ffmpeg_fails_loudly_and_names_the_fix(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(sys.modules, "imageio_ffmpeg", None)  # as if it were not installed
+    monkeypatch.setitem(sys.modules, "imageio_ffmpeg", None)
     with pytest.raises(EncoderUnavailableError, match=r"imageio-ffmpeg.*CLIP_FFMPEG_PATH"):
         find_ffmpeg()
 
@@ -144,19 +136,14 @@ def test_a_configured_ffmpeg_path_that_does_not_exist_is_refused(tmp_path: Path)
 
 
 def test_a_binary_without_libx264_is_refused(tmp_path: Path) -> None:
-    # The Python interpreter runs, but is not an H.264 encoder.
     with pytest.raises(EncoderUnavailableError, match="libx264"):
         check_ffmpeg(Path(sys.executable))
-
-
-# -- the clip settings ---------------------------------------------------------------------------
 
 
 def test_blank_clip_paths_mean_the_defaults_not_the_current_directory() -> None:
     from app.core.config import BACKEND_DIR
     from tests.conftest import make_settings
 
-    # As copied from .env.example: an empty value must not become Path(".").
     settings = make_settings(clip_ffmpeg_path="", clip_storage_dir="")
     assert settings.clip_ffmpeg_path is None
     assert settings.clip_storage_dir == BACKEND_DIR / "var" / "clips"

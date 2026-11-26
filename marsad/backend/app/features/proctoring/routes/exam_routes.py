@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in exam_controller."""
-
 from fastapi import APIRouter, status
 
 from app.features.proctoring.controllers import exam_controller

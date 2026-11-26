@@ -1,13 +1,3 @@
-"""The proctoring feature's scheduled transitions (spec §4.5, D-JOB-1).
-
-* An exam whose grace window has run out settles its register: the absences, their notices
-  (sent after the commit) and the §4.6 automation, through the same services as the button.
-* An exam past its scheduled end stops monitoring, settling the register first if it never was.
-
-`app/ticker.py` runs both on every tick. Moved here from `workers/ticker.py` in refactor
-Step 4b, unchanged.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -39,11 +29,7 @@ async def close_due_grace_windows(
     sessionmaker: async_sessionmaker[AsyncSession],
     now: datetime,
 ) -> list[ExamSession]:
-    """Settle pre-attendance for every exam whose grace window has run out (spec 4.5 step 4).
-
-    This is where an exam absence is created, so it is also where the 4.5 notice and the 4.6
-    automation start - both through the services Phase 7 already built.
-    """
+    """Settle pre-attendance for every exam whose grace window has run out (spec 4.5 step 4)."""
     due = await exam_repository.grace_open_for_update(session)
     closed: list[ExamSession] = []
     queued: list[notifications.Queued] = []
@@ -67,9 +53,6 @@ async def close_due_grace_windows(
             len(result.absent),
             len(fallout.queued),
         )
-    # Delivered after the commit, exactly as everywhere else: a mail server being down must not
-    # undo an absence that has already been decided. The ticker has no response to send first,
-    # so it waits for delivery before publishing. Nothing is queued unless an exam closed.
     if closed:
         await notifications.commit_and_deliver(
             session, queued, sessionmaker=sessionmaker, channels=channels
@@ -95,8 +78,6 @@ async def end_overdue_exams(
     due = await exam_repository.overdue_for_update(session, now=now)
     ended: list[ExamSession] = []
     for exam in due:
-        # An exam that runs out before its grace window closes still has to settle the register,
-        # or students who never arrived would sit in pending for ever and never be told.
         await exam_service.end_exam(session, exam, now=now)
         ended.append(exam)
     if ended:

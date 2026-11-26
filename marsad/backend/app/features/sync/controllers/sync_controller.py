@@ -1,5 +1,3 @@
-"""Director-triggered "Sync now" for their own university."""
-
 from app.core.dependencies import DirectorUser, Sync
 from app.core.dto import SyncResultResponse, raise_for_failed_sync
 

@@ -9,7 +9,7 @@ export const SESSION_KEY = 'mock-sis.console-session';
 
 export const DIRECTOR_ME = {
   user: { id: 'u-dir', email: 'director@uni.example', role: 'director', university_id: 'uni-1', phone: null },
-  profile: { id: 'd-1', name: 'Dana Haddad', department: 'CS' },
+  profile: { id: 'd-1', name: 'Amine Bitar', department: 'CS' },
   university: { id: 'uni-1', name: 'Demo University', logo_url: null, created_at: '2026-09-17T00:00:00.000Z' },
 };
 

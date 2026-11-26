@@ -1,5 +1,3 @@
-"""What a report may cover, and the settled-record counts two reports share (spec §4.7)."""
-
 from __future__ import annotations
 
 import uuid
@@ -20,12 +18,7 @@ from app.features.proctoring import ExamPreAttendance
 
 
 def visible_section_ids(principal: Principal) -> Select[tuple[uuid.UUID]]:
-    """The sections this caller may see, as a subquery for the reports to filter on.
-
-    A director's is their whole university; an instructor's is what they teach. Reports reuse
-    exactly this, so "what shows up in a report" can never drift from what the same person can
-    already see on the attendance and exam pages.
-    """
+    """The sections this caller may see, as a subquery for the reports to filter on."""
     return select(visible_sections(principal).subquery().c.id)
 
 
@@ -61,16 +54,7 @@ async def settled_occasions_by_student(
     course_id: uuid.UUID,
     semester_id: uuid.UUID,
 ) -> dict[uuid.UUID, int]:
-    """How many times each student's attendance was actually decided, in this course.
-
-    The denominator for the percentage, and deliberately the student's **own** settled records
-    rather than the number of sessions the course held (D-REP-3). A student who enrolled in
-    week five has no record for weeks one to four, and should not be shown as having missed
-    them. It counts exactly the rows `final_absence_counts` filters for absences, so the
-    numerator and the denominator can never come from different universes.
-
-    One grouped query per source for the whole set of students.
-    """
+    """How many times each student's attendance was actually decided, in this course."""
     wanted = list(dict.fromkeys(student_ids))
     counts = dict.fromkeys(wanted, 0)
     if not wanted:
@@ -93,7 +77,6 @@ async def settled_occasions_by_student(
         .where(
             ExamPreAttendance.student_id.in_(wanted),
             ExamPreAttendance.course_id == course_id,
-            # `pending` means the grace window never closed: that exam decided nothing.
             ExamPreAttendance.status.in_([PreAttendanceStatus.PRESENT, PreAttendanceStatus.ABSENT]),
             CourseSection.semester_id == semester_id,
         )

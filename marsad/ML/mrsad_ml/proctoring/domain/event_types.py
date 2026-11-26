@@ -1,5 +1,3 @@
-"""The three kinds of proctoring event (spec §4.5), as one closed set of names."""
-
 from __future__ import annotations
 
 from typing import Literal

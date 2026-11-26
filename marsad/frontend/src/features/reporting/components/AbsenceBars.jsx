@@ -5,9 +5,6 @@ import { useChartWidth } from '../hooks/useChartWidth.js';
 import { barPath } from '../utils/chart-paths.js';
 import { percent } from '../utils/present.js';
 
-// Hand-rolled SVG chart: no chart library, colours from reports.css tokens, every value also
-// reachable without hovering (direct labels, the legend, or a table view).
-
 const ROW = 30;
 const NAME_W = 170;
 

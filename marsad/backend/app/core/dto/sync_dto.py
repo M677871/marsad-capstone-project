@@ -1,5 +1,3 @@
-"""The result of a sync with the SIS, as several features return it."""
-
 from datetime import datetime
 from typing import Literal
 

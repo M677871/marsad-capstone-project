@@ -1,31 +1,3 @@
-"""Check that mrsad_ml still follows docs/ML_ARCHITECTURE.md (features with a layer per concern).
-
-    python ML/scripts/check_structure.py        (from marsad/, with the backend's venv)
-
-It reads the source only: nothing is imported or run. Every breach is printed, and the exit code
-is 1 if there is any.
-
-1. `mrsad_ml/` holds the public surface (`__init__.py`, `py.typed`), its README and packages only:
-   the features (`recognition/`, `proctoring/`, `evaluation/`), `core/` and the composition root
-   `runtime/`.
-2. A feature (and `core/`) holds `__init__.py` and layer folders only; every layer is a package that
-   holds at least one module (no empty placeholder); `infrastructure/` holds layer folders too.
-3. No module imports the backend, FastAPI, Starlette, Pydantic or SQLAlchemy.
-4. torch, torchvision, facenet-pytorch, Ultralytics, PIL and OpenCV are imported at run time only
-   under a feature's `infrastructure/` (an `if TYPE_CHECKING:` import, for annotations, is allowed
-   anywhere: it never runs).
-5. Dependency direction: `core/` imports no feature; recognition imports no other feature; no
-   feature imports `runtime/`; no module imports the root surface; and at run time `config/`,
-   `domain/`, `contracts/`, `preprocessing/`, `rules/` and `versioning/` never import
-   `infrastructure/`, `pipelines/` or `tracking/`.
-6. One responsibility per file: a module defines at most one public class, unless every public
-   class in it is a value type (dataclass, `Protocol`, exception) of one result; and
-   `preprocessing/` holds functions only. `--inventory` lists what every module holds.
-7. Outside the package, the backend's app and scripts import only `from mrsad_ml import ...`; the
-   evaluation harness and the backend's tests also `mrsad_ml.evaluation` (the harness's door).
-8. Every lazy public name (`_LAZY` in the surface) points at a module that defines it.
-"""
-
 from __future__ import annotations
 
 import ast
@@ -49,8 +21,8 @@ LAYERS = {
     "versioning",
     "pipelines",
     "infrastructure",
-    "metrics",  # evaluation's one layer
-    "errors",  # core's one layer
+    "metrics",
+    "errors",
 }
 INFRASTRUCTURE_LAYERS = {"loading", "inference", "imaging"}
 FORBIDDEN = (
@@ -132,7 +104,7 @@ def check_layout(problems: list[str]) -> None:
             problems.append(f"{rel(folder)}/: a package needs an __init__.py")
             continue
         if name == "runtime":
-            continue  # the composition root: one module, like the backend's main.py
+            continue
         for entry in folder.iterdir():
             if entry.name in {"__init__.py", "__pycache__"}:
                 continue
@@ -166,7 +138,7 @@ def check_modules(problems: list[str], inventory: list[str]) -> None:
     for path in sorted(PACKAGE.rglob("*.py")):
         if "__pycache__" in path.parts:
             continue
-        parts = module_of(path)  # ["mrsad_ml", feature, layer, ...]
+        parts = module_of(path)
         where = rel(path)
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         feature = parts[1] if len(parts) > 1 else ""
@@ -253,7 +225,6 @@ def check_callers(problems: list[str]) -> None:
     for path in sources:
         if "__pycache__" in path.parts:
             continue
-        # The package's tests live in the backend suite; they may use the harness's door too.
         allowed = {"mrsad_ml.evaluation"} if "tests" in path.relative_to(BACKEND).parts else set()
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for module, line in all_imports(tree):

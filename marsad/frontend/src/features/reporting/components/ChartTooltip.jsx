@@ -1,4 +1,3 @@
-/** One tooltip, positioned over the chart in percent of its width so it follows any size. */
 export function ChartTooltip({ tip }) {
   if (!tip) return null;
   return (

@@ -1,26 +1,4 @@
-"""Aligned LFW evaluation of the fine-tuned checkpoint against stock VGGFace2 (plan §10).
-
-Why this exists: the notebook's recorded numbers (87.90% accuracy, EER 12.32% at cosine 0.218)
-were measured with **no face detection and no alignment** — 250x250 images were resized straight
-to 160x160. Every threshold in the platform depends on what a similarity score means, so those
-numbers are not a valid basis for calibration. This script runs the standard LFW 10-fold
-protocol with real MTCNN alignment, the same preprocessing the platform uses at run time, and
-the same code path (`mrsad_ml`) rather than a re-implementation.
-
-It never trains anything and never writes an image anywhere.
-
-    python evaluation/evaluate_lfw_aligned.py --out ../docs/ml_evaluation_results.json
-
-It writes the raw numbers as JSON; docs/ML_EVALUATION.md is the human-readable write-up of them.
-
-    --limit N       a representative sample of N pairs, strided across the folds (smoke run)
-    --margin-scan   also scan MTCNN margins on fold 1 to pick the crop margin
-    --models        finetuned,vggface2 (default: both)
-
-LFW is downloaded through scikit-learn's fetcher, which needs no credentials. The images are
-then streamed from the downloaded `lfw_funneled/` tree one at a time: loading all 12 000 at full
-resolution as arrays would need ~9 GB of RAM.
-"""
+"""Aligned LFW evaluation of the fine-tuned checkpoint against stock VGGFace2 (plan §10)."""
 
 from __future__ import annotations
 
@@ -46,9 +24,6 @@ DEFAULT_CHECKPOINT = Path(__file__).resolve().parents[1] / "finetuned_facenet_ar
 CHUNK = 64
 
 
-# --------------------------------------------------------------------------------------------
-# The LFW pair protocol
-# --------------------------------------------------------------------------------------------
 @dataclass(frozen=True)
 class Pair:
     left: Path
@@ -61,14 +36,12 @@ def lfw_home() -> Path:
     """Download LFW if needed (no credentials) and return the directory holding it."""
     from sklearn.datasets import fetch_lfw_pairs
 
-    try:  # the fetcher's own download step, without materialising any image arrays
+    try:
         from sklearn.datasets._lfw import _check_fetch_lfw
 
         home, _ = _check_fetch_lfw(funneled=True, download_if_missing=True)[:2]
         return Path(home)
     except (ImportError, TypeError, ValueError):
-        # Private helper moved or changed shape: fall back to the public API at the smallest
-        # size that still triggers the download, and discard what it returns.
         fetch_lfw_pairs(subset="train", funneled=True, color=False, resize=0.25)
         for candidate in (
             Path.home() / "scikit_learn_data" / "lfw_home",
@@ -94,20 +67,17 @@ def read_pairs(home: Path) -> list[Pair]:
     pairs: list[Pair] = []
     cursor = 1
     for fold in range(folds):
-        for _ in range(per_fold):  # matched
+        for _ in range(per_fold):
             name, left, right = lines[cursor].split("\t")
             pairs.append(Pair(path_for(name, left), path_for(name, right), True, fold))
             cursor += 1
-        for _ in range(per_fold):  # mismatched
+        for _ in range(per_fold):
             left_name, left, right_name, right = lines[cursor].split("\t")
             pairs.append(Pair(path_for(left_name, left), path_for(right_name, right), False, fold))
             cursor += 1
     return pairs
 
 
-# --------------------------------------------------------------------------------------------
-# Alignment + embedding
-# --------------------------------------------------------------------------------------------
 @dataclass
 class DetectionStats:
     total: int = 0
@@ -119,12 +89,6 @@ class DetectionStats:
 
 
 def _fallback_crop(image: Image.Image) -> torch.Tensor:
-    """When MTCNN finds nothing, use the funneled image's centre.
-
-    LFW's deep-funneled images are already globally aligned with the face near the middle, so a
-    centre crop is a reasonable stand-in. Dropping the pair instead would quietly change the
-    protocol and make the accuracy incomparable, so every fallback is counted and reported.
-    """
     width, height = image.size
     side = min(width, height) * 0.7
     left, top = (width - side) / 2, (height - side) / 2
@@ -142,7 +106,7 @@ def align(paths: Sequence[Path], detector: FaceDetector, stats: DetectionStats) 
         stats.total += 1
         if faces:
             stats.detected += 1
-            crops.append(faces[0].crop)  # most confident detection
+            crops.append(faces[0].crop)
         else:
             crops.append(_fallback_crop(image))
     return torch.stack(crops)
@@ -160,11 +124,7 @@ def similarities(
     *,
     progress: str = "",
 ) -> tuple[dict[str, np.ndarray], DetectionStats]:
-    """Cosine similarity for every pair, under each model.
-
-    Detection runs **once** and its crops are embedded by every model, so the comparison is
-    strictly like-for-like and the expensive half is not repeated.
-    """
+    """Cosine similarity for every pair, under each model."""
     flat = [path for pair in pairs for path in (pair.left, pair.right)]
     stats = DetectionStats()
     scores: dict[str, list[float]] = {name: [] for name in embedders}
@@ -188,9 +148,6 @@ def similarities(
     return {name: np.asarray(values, dtype=np.float64) for name, values in scores.items()}, stats
 
 
-# --------------------------------------------------------------------------------------------
-# Metrics
-# --------------------------------------------------------------------------------------------
 @dataclass
 class Metrics:
     model: str
@@ -211,9 +168,8 @@ class Metrics:
 
 
 def _best_threshold(scores: np.ndarray, labels: np.ndarray) -> tuple[float, float]:
-    """The threshold maximising accuracy, searched over the observed score values."""
     candidates = np.unique(scores)
-    if candidates.size > 2000:  # a finer grid buys nothing and costs time
+    if candidates.size > 2000:
         candidates = np.quantile(candidates, np.linspace(0, 1, 2000))
     predictions = scores[None, :] >= candidates[:, None]
     accuracies = (predictions == labels[None, :]).mean(axis=1)
@@ -228,9 +184,6 @@ def ten_fold(scores: np.ndarray, labels: np.ndarray, folds: np.ndarray) -> tuple
     for fold in unique:
         train, test = folds != fold, folds == fold
         if not train.any():
-            # Only reachable with --limit, which cuts the run down to a single fold. The
-            # threshold then comes from the same data it is scored on, so the number is
-            # optimistic and is only ever used to check that the script runs.
             train = test
         threshold, _ = _best_threshold(scores[train], labels[train])
         accuracies.append(float(((scores[test] >= threshold) == labels[test]).mean()))
@@ -239,7 +192,7 @@ def ten_fold(scores: np.ndarray, labels: np.ndarray, folds: np.ndarray) -> tuple
 
 
 def equal_error_rate(scores: np.ndarray, labels: np.ndarray) -> tuple[float, float]:
-    if not labels.any() or labels.all():  # only reachable from a degenerate --limit run
+    if not labels.any() or labels.all():
         return float("nan"), float("nan")
     candidates = np.unique(scores)
     far = np.array([float((scores[~labels] >= t).mean()) for t in candidates])
@@ -251,7 +204,7 @@ def equal_error_rate(scores: np.ndarray, labels: np.ndarray) -> tuple[float, flo
 def tar_at_far(scores: np.ndarray, labels: np.ndarray, target_far: float) -> tuple[float, float]:
     """True-accept rate at a fixed false-accept rate — the number that matters for enrolment."""
     impostors = np.sort(scores[~labels])
-    if impostors.size == 0 or not labels.any():  # only reachable from a degenerate --limit run
+    if impostors.size == 0 or not labels.any():
         return float("nan"), float("nan")
     index = min(int(np.ceil((1 - target_far) * impostors.size)), impostors.size - 1)
     threshold = float(impostors[index])
@@ -263,7 +216,6 @@ def evaluate(
 ) -> Metrics:
     accuracy, std, threshold = ten_fold(scores, labels, folds)
     eer, eer_threshold = equal_error_rate(scores, labels)
-    # The threshold matters as much as the rate: MATCH_ACCEPT is set from it.
     tar_one_pct, threshold_one_pct = tar_at_far(scores, labels, 0.01)
     tar_tenth_pct, threshold_tenth_pct = tar_at_far(scores, labels, 0.001)
     return Metrics(
@@ -285,7 +237,6 @@ def evaluate(
     )
 
 
-# --------------------------------------------------------------------------------------------
 def build_embedders(which: Sequence[str], checkpoint: Path, threads: int) -> dict[str, FaceEmbedder]:
     built: dict[str, FaceEmbedder] = {}
     for name in which:
@@ -343,8 +294,6 @@ def main() -> int:
     print("locating LFW (downloading on first run)…", file=sys.stderr)
     pairs = read_pairs(lfw_home())
     if args.limit:
-        # Stride rather than truncate: LFW lists 300 matched pairs then 300 mismatched, per
-        # fold, so a prefix would be all-matched and every rate would be undefined.
         pairs = pairs[:: max(1, len(pairs) // args.limit)][: args.limit]
     print(f"{len(pairs)} pairs across {len({p.fold for p in pairs})} folds", file=sys.stderr)
 
@@ -382,8 +331,6 @@ def main() -> int:
         "torch_threads": torch.get_num_threads(),
         "margin_scan": scan_rows,
         "results": [asdict(metrics) for metrics in results],
-        # The raw similarities, so any other operating point can be recalculated later without
-        # spending another half hour of CPU on detection.
         "scores": {
             "labels": [int(pair.same) for pair in pairs],
             "folds": [pair.fold for pair in pairs],

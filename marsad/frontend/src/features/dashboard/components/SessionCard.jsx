@@ -9,7 +9,6 @@ function duration(minutes) {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-/** "starts in 2 h 5 min" / "ends in 25 min", measured from the server's clock, not the browser's. */
 function relativeTime(session, now) {
   if (!now) return null;
   const inProgress = session.state === 'in_progress';

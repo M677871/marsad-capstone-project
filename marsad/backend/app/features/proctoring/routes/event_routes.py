@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in event_controller."""
-
 from fastapi import APIRouter
 
 from app.features.proctoring.controllers import event_controller

@@ -1,5 +1,3 @@
-"""Proctoring events: listing an exam's, finding one, finding the open one to close, saving."""
-
 from __future__ import annotations
 
 import uuid

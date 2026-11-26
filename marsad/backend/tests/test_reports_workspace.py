@@ -1,19 +1,3 @@
-"""The report workspace — Overview, Attendance Matrix, Students, Exams, Sessions and exports.
-
-Like `test_api_reports.py`, the records these read are produced by the platform itself: a class
-is run and finalized through the real endpoints, an exam is run and its grace window closed by
-the real ticker. The one exception is the cross-university test, which needs a second university
-the fake SIS does not have.
-
-What these defend:
-
-* every official number is the one §4.6 acted on (`final_absence_counts`);
-* a draft session is shown, marked, and counts for nothing;
-* scope is enforced on the server for every endpoint, exports included;
-* reading anything sends nothing, and a flag is never presented as a verdict;
-* the number of queries a request makes does not grow with the roster.
-"""
-
 import io
 import uuid
 import zipfile
@@ -94,9 +78,7 @@ async def set_thresholds(api: Api, *, warning: int, drop: int, re_ask: int = 1) 
 
 @pytest.fixture
 async def ran(api: Api) -> dict[str, str]:
-    """Warning at 1, drop at 2. One class with S001 present, then one exam with S001 present and
-    flagged. S002 to S004 miss both: two official absences each, so a warning letter and then a
-    drop prompt."""
+    """Warning at 1, drop at 2."""
     await set_thresholds(api, warning=1, drop=2)
     session_id = await run_a_class(api, present=["S001"])
     exam_id = await run_an_exam(api, present=["S001"], flag="S001")
@@ -113,15 +95,9 @@ async def get(api: Api, path: str, headers: dict[str, str], **params: Any) -> An
     return response.json()
 
 
-# -- the filter -----------------------------------------------------------------------------------
-
-
 async def test_the_section_filter_offers_only_the_callers_sections(api: Api, ran: Any) -> None:
     body = await get(api, "/api/reports/sections", instructor(api), **await scope(api))
     assert [s["section_name"] for s in body["sections"]] == ["A", "B"]
-
-
-# -- overview -------------------------------------------------------------------------------------
 
 
 async def test_the_overview_counts_what_happened(api: Api, ran: Any) -> None:
@@ -131,7 +107,6 @@ async def test_the_overview_counts_what_happened(api: Api, ran: Any) -> None:
     assert body["sessions_finalized"] == 1
     assert body["sessions_unfinalized"] == 0
     assert body["exams"] == 1
-    # One present out of four settled records in the one finalized session.
     assert body["records_settled"] == 4
     assert body["attendance_rate"] == 0.25
     assert body["at_or_above_warning"] == 3
@@ -150,19 +125,14 @@ async def test_a_section_filter_narrows_the_overview(api: Api, ran: Any) -> None
         instructor(api),
         **await scope(api, section_id=str(sections["S1"])),
     )
-    assert body["students"] == 2  # ST1 and ST2
+    assert body["students"] == 2
     assert body["records_settled"] == 2
     assert body["attendance_rate"] == 0.5
-    assert body["at_or_above_drop"] == 1  # ST2 only
+    assert body["at_or_above_drop"] == 1
     assert body["pending_drop_decisions"] == 1
 
 
-# -- students -------------------------------------------------------------------------------------
-
-
 async def test_every_students_count_is_the_automations_own(api: Api, ran: Any) -> None:
-    """The table's absences are `final_absence_counts`, and it agrees with the single-student
-    form §4.6 calls — one definition, read two ways (D-REP-2)."""
     body = await get(api, "/api/reports/students", director(api), **await scope(api))
     known = await ids(api)
     async with api.app.state.db.sessionmaker() as session:
@@ -208,7 +178,7 @@ async def test_the_students_table_carries_each_students_record(api: Api, ran: An
 
     assert seen["sessions_attended"] == 1
     assert seen["absences"] == 0
-    assert seen["occasions"] == 2  # the class and the exam
+    assert seen["occasions"] == 2
     assert seen["attendance_rate"] == 1.0
     assert seen["threshold_status"] == "ok"
     assert seen["flags"] == 1
@@ -268,9 +238,6 @@ async def test_the_students_table_sorts_searches_filters_and_pages_on_the_server
     assert too_big.status_code == 422
 
 
-# -- the matrix -----------------------------------------------------------------------------------
-
-
 async def test_the_matrix_is_students_by_sessions(api: Api, ran: Any) -> None:
     body = await get(api, "/api/reports/matrix", instructor(api), **await scope(api))
     [column] = body["sessions"]
@@ -282,19 +249,17 @@ async def test_the_matrix_is_students_by_sessions(api: Api, ran: Any) -> None:
     [seen] = rows["S001"]["cells"]
     [missed] = rows["S002"]["cells"]
 
-    # S001 was marked present by hand: an override, with who did it.
     assert seen["status"] == "present"
     assert seen["overridden"] is True
     assert seen["review_status"] == "overridden"
     assert seen["marked_by"] == "instructor"
     assert seen["marked_by_name"] == "Ian One"
-    # S002 was recorded absent by Finalize: the instructor's act, but not an override.
     assert missed["status"] == "absent"
     assert missed["overridden"] is False
     assert missed["review_status"] == "confirmed"
     assert missed["timestamp"] is not None
 
-    assert rows["S002"]["student"]["absences"] == 2  # the session and the exam
+    assert rows["S002"]["student"]["absences"] == 2
     assert rows["S002"]["student"]["threshold_status"] == "drop"
     assert all(row["in_session"] == [True] for row in body["rows"])
 
@@ -331,9 +296,6 @@ async def test_a_draft_session_is_shown_but_counts_for_nothing(api: Api) -> None
     assert overview["at_or_above_warning"] == 0
 
 
-# -- one student ----------------------------------------------------------------------------------
-
-
 async def test_a_students_detail_is_their_whole_record(api: Api, ran: Any) -> None:
     known = await ids(api)
     body = await get(
@@ -353,7 +315,6 @@ async def test_a_students_detail_is_their_whole_record(api: Api, ran: Any) -> No
     assert {n["type"] for n in notices} == {"absence_warning", "exam_absence"}
     assert {n["channel"] for n in notices} == {"email", "whatsapp"}
     assert {n["recipient_type"] for n in notices} == {"student", "instructor"}
-    # No channel is configured in tests: nothing may claim to have been sent.
     assert all(n["status"] != "sent" for n in notices)
 
     [exam] = body["exams"]
@@ -382,9 +343,6 @@ async def test_an_override_appears_in_the_students_history(api: Api, ran: Any) -
     assert flag["review_status"] == "unreviewed"
 
 
-# -- exams ----------------------------------------------------------------------------------------
-
-
 async def test_the_exam_list_counts_each_exam(api: Api, ran: Any) -> None:
     body = await get(api, "/api/reports/exams", instructor(api), **await scope(api))
     [exam] = body["rows"]
@@ -406,7 +364,7 @@ async def test_the_post_exam_table_groups_present_absent_and_flagged(api: Api, r
     assert row["student_number"] == "S001"
     assert row["result"] == "present"
     assert row["arrival"] is not None
-    assert row["seat_zone"] is None  # never stored, so never invented
+    assert row["seat_zone"] is None
     assert row["flag_types"] == ["phone_detected"]
     assert (row["unreviewed"], row["confirmed"], row["dismissed"]) == (1, 0, 0)
     [flag] = row["events"]
@@ -418,9 +376,6 @@ async def test_the_post_exam_table_groups_present_absent_and_flagged(api: Api, r
 
     text = (await api.client.get(path, headers=instructor(api))).text.casefold()
     assert not any(word in text for word in ("cheat", "violation", "caught", "guilty"))
-
-
-# -- sessions -------------------------------------------------------------------------------------
 
 
 async def test_the_sessions_table_and_one_session_in_full(api: Api, ran: Any) -> None:
@@ -439,9 +394,6 @@ async def test_the_sessions_table_and_one_session_in_full(api: Api, ran: Any) ->
     assert rows["S004"]["cell"]["status"] == "absent"
 
 
-# -- exports --------------------------------------------------------------------------------------
-
-
 async def test_an_export_is_the_view_as_a_file(api: Api, ran: Any) -> None:
     base = await scope(api)
     response = await api.client.get(
@@ -455,7 +407,7 @@ async def test_an_export_is_the_view_as_a_file(api: Api, ran: Any) -> None:
     assert response.headers["cache-control"] == "no-store"
     lines = response.content.decode("utf-8-sig").splitlines()
     assert lines[0].startswith("Student number,Name,Section")
-    assert len(lines) == 2  # the search applied
+    assert len(lines) == 2
     assert "S002" in lines[1]
 
     narrow = await api.client.get(
@@ -476,8 +428,6 @@ async def test_an_export_is_the_view_as_a_file(api: Api, ran: Any) -> None:
 
 
 async def test_the_ui_can_read_the_exports_file_name(api: Api, ran: Any) -> None:
-    """The UI fetches an export cross-origin; a browser shows it Content-Disposition — the file
-    name — only if CORS exposes it."""
     response = await api.client.get(
         "/api/reports/export/students",
         params=await scope(api),
@@ -505,7 +455,7 @@ async def test_every_view_exports(api: Api, ran: Any) -> None:
         params={"group": "flagged"},
         headers=instructor(api),
     )
-    assert flagged.content.decode("utf-8-sig").count("\n") == 2  # header + S001
+    assert flagged.content.decode("utf-8-sig").count("\n") == 2
 
 
 def test_a_value_that_looks_like_a_formula_stays_text() -> None:
@@ -519,9 +469,6 @@ def test_a_value_that_looks_like_a_formula_stays_text() -> None:
         strings = archive.read("xl/sharedStrings.xml").decode()
     assert "<f>" not in sheet
     assert "'=1+1" in strings
-
-
-# -- access, on the server, for every endpoint ----------------------------------------------------
 
 
 def workspace_paths(
@@ -559,7 +506,6 @@ async def test_a_student_cannot_read_another_students_record(api: Api, ran: Any)
         f"/api/reports/students/{known['S002']}", params=await scope(api), headers=a_student(api)
     )
     assert response.status_code == 403
-    # Their own record is /api/me/records, which names nobody else.
     mine = await api.client.get("/api/me/records", headers=a_student(api))
     assert "S002" not in mine.text
 
@@ -583,7 +529,7 @@ async def test_an_instructor_cannot_filter_to_another_instructors_section(
 
 
 async def test_a_student_outside_the_course_is_not_found(api: Api, ran: Any) -> None:
-    """I2 teaches CS401 (ST1 and ST3). ST2 is not on it, so I2 cannot open ST2 there."""
+    """I2 teaches CS401 (ST1 and ST3)."""
     known = await ids(api)
     async with api.app.state.db.sessionmaker() as session:
         cs401 = await session.scalar(select(Course.id).where(Course.course_code == "CS401"))
@@ -694,15 +640,11 @@ async def test_another_universitys_records_are_not_found(api: Api, ran: Any) -> 
             (f"/api/reports/sessions/{foreign['session']}/students", {}),
             (f"/api/reports/exams/{foreign['exam']}/students", {}),
             (f"/api/reports/students/{foreign['student']}", await scope(api)),
-            # Their course in our semester, and our course in their semester.
             ("/api/reports/overview", {**ours, "course_id": foreign["course_id"]}),
             ("/api/reports/overview", {**ours, "semester_id": foreign["semester_id"]}),
         ]:
             response = await api.client.get(path, params=params, headers=headers)
             assert response.status_code == 404, (path, response.text)
-
-
-# -- dates: the university's calendar, on a frozen clock -------------------------------------------
 
 
 async def test_a_date_range_narrows_sessions_and_exams_but_not_the_official_count(
@@ -719,7 +661,6 @@ async def test_a_date_range_narrows_sessions_and_exams_but_not_the_official_coun
         matrix = await get(api, "/api/reports/matrix", instructor(api), **outside)
         assert matrix["sessions"] == []
         assert (await get(api, "/api/reports/exams", instructor(api), **outside))["total"] == 0
-        # The official figure is the semester's, whatever the range.
         row = next(r for r in matrix["rows"] if r["student"]["student_number"] == "S002")
         assert row["student"]["absences"] == 2
 
@@ -759,9 +700,6 @@ async def test_an_exams_date_is_the_universitys_local_day(fake_sis: FakeSIS) -> 
         assert on_21["total"] == 0
 
 
-# -- reading is only reading -----------------------------------------------------------------------
-
-
 async def test_reading_the_whole_workspace_sends_nothing(api: Api, ran: Any) -> None:
     async def notices() -> int:
         async with api.app.state.db.sessionmaker() as session:
@@ -791,8 +729,6 @@ def counting_queries(api: Api) -> Iterator[list[str]]:
 
 
 async def test_the_queries_a_page_makes_do_not_grow_with_the_roster(api: Api, ran: Any) -> None:
-    """Two students (one section) and four (the course) cost the same number of queries: every
-    per-student figure is read for the whole set at once."""
     sections = await section_ids(api)
     one_section = await scope(api, section_id=str(sections["S1"]))
     whole_course = await scope(api)

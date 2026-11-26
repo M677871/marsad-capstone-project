@@ -16,7 +16,6 @@ import {
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
-// Suggestions only: any IANA name is accepted, and the API is the one that validates it.
 const COMMON_TIMEZONES = [
   'Asia/Beirut',
   'Asia/Dubai',
@@ -28,15 +27,10 @@ const COMMON_TIMEZONES = [
   'UTC',
 ];
 
-/**
- * Onboarding a university (spec §4.1): the admin registers a university that exists in the SIS
- * and sets the timezone its schedules are read in. Branding stays in the SIS.
- */
 export default function AdminConsole() {
   const { status, request, signOut } = useAuth();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ sis_university_id: '', timezone: 'Asia/Beirut' });
-  // A row action's error shows above the table, the form's own error beside the form.
   const [rowError, setRowError] = useState(null);
   const [formError, setFormError] = useState(null);
   const [onboarded, setOnboarded] = useState(null);
@@ -74,7 +68,6 @@ export default function AdminConsole() {
     onError: setRowError,
   });
 
-  // Signing out (or arriving without a session) lands on the home page, which offers both logins.
   if (status !== 'admin') return <Navigate to="/" replace />;
 
   const rows = universities.data ?? [];

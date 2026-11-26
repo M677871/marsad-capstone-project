@@ -14,12 +14,6 @@ import {
   withSearch,
 } from '../utils/table.js';
 
-/**
- * A server-side table: the server sorts, filters, searches and pages; this only shows one page
- * and says what to ask for next. Every table in the report workspace is one of these, so they
- * all behave the same: sortable headers, a search box, a column menu, export, paging, and clear
- * loading, empty and error states.
- */
 export default function DataTable({
   label,
   columns,
@@ -145,7 +139,6 @@ export default function DataTable({
 
 function SearchBox({ label, value, onSearch }) {
   const [text, setText] = useState(value);
-  // Ask the server once typing pauses, not on every keystroke.
   useEffect(() => {
     if (text === value) return undefined;
     const timer = setTimeout(() => onSearch(text), 300);

@@ -1,5 +1,3 @@
-"""The query parameters the workspace routes share: the filters, the table, two choices."""
-
 import uuid
 from datetime import date
 from typing import Annotated, Literal

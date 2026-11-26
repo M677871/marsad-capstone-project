@@ -1,24 +1,3 @@
-"""Simulated class rosters, every face decided with the platform's own rule.
-
-For one split: the people the platform would enroll (three single-face photos whose every pair
-agrees at >= ENROLL_CONSISTENCY: `mrsad_ml.evaluation.metrics.build_gallery`), random rosters of
-them, and for each roster its **genuine** queries (each roster student's other photos) and its
-**unknown** queries (strangers, and one photo of enrolled people who are not on this roster).
-
-Scoring is vectorised: one face against every roster student's enrollment photos at once
-(float64), combined per student the way `MATCH_COMBINE` says. Then the face's best
-`DECISION_CANDIDATES` students go through `mrsad_ml.decide`, exactly as the backend passes the
-top of its pgvector search, and through any extra rule the policy names (the same functions the
-backend calls). `check_against_reference` pins the vectorised scores to `mrsad_ml.student_score`.
-
-Outcome codes:
-
-* genuine: reject, review_correct, review_wrong, accept_correct, accept_wrong, no_face
-* unknown: reject, review, accept, no_face
-
-`no_face` only occurs under a query condition (the transformed photo lost its face).
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -42,8 +21,6 @@ UNKNOWN = ("reject", "review", "accept", "no_face")
 G = {name: code for code, name in enumerate(GENUINE)}
 U = {name: code for code, name in enumerate(UNKNOWN)}
 
-#: A rule applied after `decide`: (decision, every roster student's score for this face, the
-#: students' ids in score order, the per-photo scores (students x photos)) -> decision.
 Gate = Callable[[MatchDecision, np.ndarray, Sequence[uuid.UUID], np.ndarray], MatchDecision]
 
 
@@ -57,16 +34,9 @@ class Policy:
     review: float = 0.39
     margin: float = 0.05
     gates: tuple[Gate, ...] = ()
-    #: Free text for the results file: what this policy is.
     note: str = ""
-    #: A query-side step on the live frame before detection (harness/preps.py), or None. Measured
-    #: on the condition sets, where "clean" is the reference; enrollment is never prepared.
     prep: str | None = None
-    #: A live-face filter on the quality measurements (conditions.QUALITY_FIELDS order): a face it
-    #: refuses is not matched at all, as if it had not been seen. Condition sets only.
     keep_face: Callable[[np.ndarray], bool] | None = None
-    #: The live detector keeps faces down to this box side (pixels) instead of the detector's own
-    #: minimum (40); the network and its image pyramid are unchanged. Condition sets only.
     live_min_face: float | None = None
 
     @property
@@ -79,9 +49,7 @@ class RosterSet:
     split: str
     size: int
     students: list[metrics.Enrolled]
-    #: Per roster: positions into `students`.
     rosters: list[np.ndarray]
-    #: Per roster: image indices of the unknown faces shown to it.
     unknown: list[np.ndarray]
     identities: Sequence[str] = field(repr=False, default=())
 
@@ -129,7 +97,6 @@ def scores_for(combine: str, enrollment: np.ndarray, faces: np.ndarray) -> tuple
         centroid = enrollment.mean(axis=1)
         centroid /= np.linalg.norm(centroid, axis=1, keepdims=True)
         return faces.astype(np.float64) @ centroid.T, photo
-    # Exploration only (not platform rules): the median photo, and the mean of the best two.
     if combine == "median":
         return np.median(photo, axis=2), photo
     if combine == "top2mean":
@@ -162,14 +129,13 @@ def decide_faces(
 class Decided:
     """Every query of a roster set under one policy, one row per (roster, query)."""
 
-    kind: np.ndarray  # 0 genuine, 1 unknown
-    cluster: list[str]  # whose face the query is
+    kind: np.ndarray
+    cluster: list[str]
     outcome: np.ndarray
     similarity: np.ndarray
-    rank1: np.ndarray  # genuine: the best-scoring student is the right one
+    rank1: np.ndarray
     roster: np.ndarray
     image: np.ndarray
-    #: (roster, image) -> the decision, for the K-of-T sessions.
     decisions: dict[tuple[int, int], MatchDecision] = field(repr=False, default_factory=dict)
 
     def mask(self, kind: str) -> np.ndarray:
@@ -186,9 +152,7 @@ def decide_rosters(
     genuine_filter: Callable[[metrics.Enrolled], Sequence[int]] | None = None,
     keep_decisions: bool = False,
 ) -> Decided:
-    """Decide every query of every roster. `query_vectors`/`query_found` are indexed by image
-    (the clean cache, or a condition's vectors placed at their images); `genuine_filter` picks
-    which of a student's query photos are asked (default: all of them)."""
+    """Decide every query of every roster."""
     kinds: list[int] = []
     clusters: list[str] = []
     outcomes: list[int] = []
@@ -202,7 +166,7 @@ def decide_rosters(
         students = [rosters.students[p] for p in picks]
         ids = [student.student_id for student in students]
         block = enrollment_block(enrollment_vectors, students)
-        genuine: list[tuple[int, int]] = []  # (image, roster position)
+        genuine: list[tuple[int, int]] = []
         for position, student in enumerate(students):
             for image in genuine_filter(student) if genuine_filter else student.queries:
                 genuine.append((int(image), position))
@@ -264,8 +228,6 @@ def decide_rosters(
 def check_against_reference(
     rosters: RosterSet, vectors: np.ndarray, *, combine: str, sample: int = 20
 ) -> dict[str, float | int]:
-    """The vectorised scores against `mrsad_ml.student_score` (the numpy twin of the pgvector
-    query) on the first `sample` rosters' first query per student."""
     worst = 0.0
     checked = 0
     for picks in rosters.rosters[:sample]:

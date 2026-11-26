@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in camera_code_controller."""
-
 from fastapi import APIRouter
 
 from app.features.proctoring.controllers import camera_code_controller

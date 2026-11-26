@@ -1,5 +1,3 @@
-"""DTOs shared by several features: the API base model, reference summaries, sync results."""
-
 from app.core.dto.common_dto import (
     APIModel,
     CourseSummary,

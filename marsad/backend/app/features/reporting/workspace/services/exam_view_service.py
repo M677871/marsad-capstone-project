@@ -1,5 +1,3 @@
-"""The Exams tab, and one exam as a table (the post-exam report, spec §4.7 A)."""
-
 from __future__ import annotations
 
 import uuid
@@ -118,9 +116,6 @@ async def exam_students(
     group: str = "all",
     section_id: uuid.UUID | None = None,
 ) -> tuple[ExamStudents, TablePage[ExamStudentRow]]:
-    """The post-exam report as one table, a row per student (spec §4.7 A's three lists are its
-    three groups). Phase 8's own access check decides who may open it, and rows are limited to
-    the caller's visible sections."""
     exam = await exam_service.load_for(session, principal, exam_id)
     visible = (await section_repository.visible_section_id_set(session, principal)).intersection(
         exam.course_section_ids

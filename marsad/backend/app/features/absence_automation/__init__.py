@@ -1,10 +1,3 @@
-"""Absence automation (spec §4.6): thresholds, the state machine, drop decisions.
-
-What other code may use: the router, the three tables, the state machine (the one absence count
-and run_for_absence) and the decision module (publish_prompt). Loaded on first use, because
-attendance and proctoring use this feature while its state machine reads their tables.
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

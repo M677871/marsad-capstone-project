@@ -1,5 +1,3 @@
-"""The reference rows (course, student, section) absence automation shows beside a prompt."""
-
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession

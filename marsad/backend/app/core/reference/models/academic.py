@@ -1,5 +1,3 @@
-"""Academic structure synced from the SIS: semesters, courses, sections, schedules, rosters."""
-
 import uuid
 from datetime import date, datetime, time
 
@@ -45,14 +43,12 @@ class CourseSection(UUIDPrimaryKeyMixin, Base):
         Index("ix_course_sections_course_semester", "course_id", "semester_id"),
     )
 
-    # Denormalized from the course so tenant scoping never needs a join.
     university_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("universities.id", ondelete="RESTRICT")
     )
     sis_section_id: Mapped[str] = mapped_column(String(SIS_ID_LENGTH))
     course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="RESTRICT"))
     semester_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("semesters.id", ondelete="RESTRICT"))
-    # The SIS's primary instructor for the section; RBAC uses instructor_assignments.
     instructor_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("instructors.id", ondelete="SET NULL"), index=True
     )
@@ -99,7 +95,7 @@ class InstructorAssignment(Base):
 
 
 class SectionEnrollment(UUIDPrimaryKeyMixin, Base):
-    """Local roster reference data. A drop updates this only after the SIS confirms (spec §4.6)."""
+    """Local roster reference data."""
 
     __tablename__ = "section_enrollments"
     __table_args__ = (

@@ -1,5 +1,3 @@
-"""Platform Admin: local login and university (tenant) onboarding. Never exposes university data."""
-
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
@@ -40,9 +38,6 @@ async def admin_login(
     email = body.email.strip().lower()
     client = request.client.host if request.client else "unknown"
     limiter_key = f"{client}|{email}"
-    # Counted as it arrives, not once bcrypt has answered: otherwise a burst sent all at once
-    # passes the check before any of it is counted (measured in Phase 10: 20 guesses through a
-    # limit of 5). A correct password clears the count below.
     if not limiter.admit(limiter_key):
         raise APIError(
             429,
@@ -52,7 +47,6 @@ async def admin_login(
         )
 
     admin = await platform_admin_repository.by_email(session, email)
-    # Always run bcrypt (against a dummy hash for unknown emails) so timing reveals nothing.
     password_hash = admin.password_hash if admin else get_dummy_password_hash(request)
     valid = await run_in_threadpool(verify_password, body.password, password_hash)
     if admin is None or not valid:

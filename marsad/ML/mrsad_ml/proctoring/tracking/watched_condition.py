@@ -1,5 +1,3 @@
-"""One (seat, condition) pair the watcher is following: when it started, when it was last seen."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

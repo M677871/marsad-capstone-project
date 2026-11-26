@@ -5,9 +5,6 @@ import { useChartWidth } from '../hooks/useChartWidth.js';
 import { columnPath } from '../utils/chart-paths.js';
 import { onlyTime, percent, shortDate } from '../utils/present.js';
 
-// Hand-rolled SVG chart: no chart library, colours from reports.css tokens, every value also
-// reachable without hovering (direct labels, the legend, or a table view).
-
 const TREND = { height: 240, left: 40, right: 16, top: 22, bottom: 36 };
 
 export function SessionTrend({ sessions, average }) {
@@ -22,7 +19,6 @@ export function SessionTrend({ sessions, average }) {
   const band = plotW / sessions.length;
   const barW = Math.min(24, band * 0.6);
   const y = (rate) => top + plotH * (1 - rate);
-  // One date label per ~70px, so they never collide however many sessions there are.
   const every = Math.max(1, Math.ceil(sessions.length / Math.max(1, Math.floor(plotW / 70))));
   const lowest = sessions.reduce((min, s) => (s.rate < min.rate ? s : min), sessions[0]);
 
@@ -64,7 +60,6 @@ export function SessionTrend({ sessions, average }) {
                 className={`chart-col${tip && tip.index === index ? ' active' : ''}`}
                 d={columnPath(cx - barW / 2, y(session.rate), barW, plotH * session.rate)}
               />
-              {/* The hit area is the whole column slot, so a low or empty session is still easy to point at. */}
               <rect
                 className="chart-hit"
                 x={left + band * index}

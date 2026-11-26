@@ -1,5 +1,3 @@
-"""Box geometry for seat zones and the person tracker: pure arithmetic on (x1, y1, x2, y2)."""
-
 from __future__ import annotations
 
 Box = tuple[float, float, float, float]
@@ -21,11 +19,7 @@ def iou(a: Box, b: Box) -> float:
 
 
 def containment(inner: Box, outer: Box) -> float:
-    """How much of `inner` lies inside `outer`, 0..1.
-
-    Used rather than IoU when the two boxes are different kinds of thing: a face inside a person,
-    or a phone overlapping a seat. IoU would punish the size difference and hide a real overlap.
-    """
+    """How much of `inner` lies inside `outer`, 0..1."""
     small = area(inner)
     return intersection(inner, outer) / small if small > 0 else 0.0
 

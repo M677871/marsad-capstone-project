@@ -1,5 +1,3 @@
-"""The sections a caller can see, with what GET /api/sections shows of each."""
-
 import uuid
 from collections.abc import Sequence
 
@@ -14,8 +12,6 @@ from app.core.reference.models.academic import CourseSection
 async def visible_with_details(
     session: AsyncSession, principal: Principal, *, semester_id: uuid.UUID | None
 ) -> Sequence[CourseSection]:
-    """All (director), assigned (instructor) or enrolled (student), with course, semester and
-    instructor loaded."""
     statement = visible_sections(principal).options(
         selectinload(CourseSection.course),
         selectinload(CourseSection.semester),

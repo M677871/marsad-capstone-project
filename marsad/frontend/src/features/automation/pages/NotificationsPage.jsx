@@ -10,14 +10,6 @@ const LABEL = {
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
-/**
- * Every notification attempt, including the ones that failed (plan §9.5).
- *
- * The failures are the reason this page exists. A warning letter that was never delivered looks
- * exactly like one that was, unless somewhere says so plainly — so an unconfigured channel and a
- * refused message both appear here with the reason, and nothing is ever shown as sent when it
- * was not.
- */
 export default function Notifications() {
   const { me } = useAuth();
   const isTeaching = me?.role === 'instructor' || me?.role === 'director';

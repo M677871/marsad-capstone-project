@@ -15,14 +15,8 @@ import { StandingBar } from './StandingBar.jsx';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-// Every session of the scope in one request (the API's largest page), oldest first.
 const ALL_SESSIONS = initialTable({ sort: 'start_time', dir: 'asc', pageSize: 200 });
 
-/**
- * The overview reads top-down: the headline numbers, then who stands where against the absence
- * thresholds, then how attendance moved session by session, then who is absent most, and finally
- * a single day. Each chart has its numbers in words beside it or a table view (spec §4.7 B, C).
- */
 export default function OverviewTab({ filters }) {
   const overview = useOverview(filters);
   return (
@@ -117,7 +111,6 @@ function Standing({ overview }) {
 function AttendanceTrend({ filters, average }) {
   const sessions = useSessions(filters, ALL_SESSIONS);
   const rows = sessions.data?.rows ?? [];
-  // Drafts count for nothing until they are finalized, so the chart leaves them out.
   const finalized = rows
     .filter((row) => row.session.finalized && row.present + row.absent > 0)
     .map((row) => ({

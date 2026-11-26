@@ -1,12 +1,3 @@
-"""Automation config, drop prompts, and the notifications log, over HTTP (spec §4.6).
-
-The drop tests are the important ones. They check the property the spec calls out by name:
-
-> a student "dropped in Mrsad but still enrolled in the SIS" is a data-integrity problem
-
-so **the SIS is written first**, and if it refuses, nothing local changes at all.
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -85,9 +76,6 @@ async def make_prompt(api: Api, *, count: int = 6) -> DropDecisionPrompt:
         return prompt
 
 
-# -- configuration --------------------------------------------------------------------------------
-
-
 async def test_a_course_with_no_config_reports_the_specs_defaults(api: Api) -> None:
     response = await api.client.get(
         f"/api/courses/{await course_id(api)}/automation-config",
@@ -142,9 +130,6 @@ async def test_another_universitys_course_is_not_found(api: Api) -> None:
     assert response.status_code == 404
 
 
-# -- prompts --------------------------------------------------------------------------------------
-
-
 async def test_a_prompt_carries_the_specs_question(api: Api) -> None:
     await make_prompt(api, count=6)
     response = await api.client.get(
@@ -174,9 +159,6 @@ async def test_a_student_cannot_see_drop_prompts(api: Api) -> None:
     assert response.status_code == 403
 
 
-# -- Yes: the SIS write path ----------------------------------------------------------------------
-
-
 async def test_yes_drops_in_the_sis_first_and_then_in_mrsad(api: Api) -> None:
     prompt = await make_prompt(api)
     response = await api.client.post(
@@ -187,7 +169,6 @@ async def test_yes_drops_in_the_sis_first_and_then_in_mrsad(api: Api) -> None:
     assert response.status_code == 200, response.text
     assert response.json()["dropped"] is True
 
-    # The SIS was actually called, and it is the system of record.
     assert api.sis.dropped == [("S1", "ST1")]
     assert "ST1" not in api.sis.data["rosters"]["S1"]
 
@@ -215,8 +196,6 @@ async def test_yes_drops_in_the_sis_first_and_then_in_mrsad(api: Api) -> None:
 async def test_when_the_sis_refuses_nothing_changes_in_mrsad(api: Api) -> None:
     """The failure mode the spec names: never dropped locally while still enrolled in the SIS."""
     prompt = await make_prompt(api)
-    # Authenticate once first, so the SIS public key is cached: this test is about the DROP
-    # failing, not about token verification failing, and those are different code paths.
     await api.client.get("/api/me", headers=bearer(api.sis.instructor_token("I1")))
     api.sis.down = True
 
@@ -241,11 +220,9 @@ async def test_when_the_sis_refuses_nothing_changes_in_mrsad(api: Api) -> None:
         log = await session.scalar(
             select(ManualOverrideLog).where(ManualOverrideLog.action_type == "drop_enrollment")
         )
-    # The local state is untouched — the student is still enrolled, exactly as in the SIS.
     assert enrollment.status is EnrollmentStatus.ENROLLED
     assert state.dropped_at is None
     assert log is None, "nothing was done, so nothing is logged as done"
-    # But the failure is recorded on the prompt, so the instructor can see and retry it.
     assert stored.status is DropPromptStatus.SIS_FAILED
     assert stored.last_error
 
@@ -301,9 +278,6 @@ async def test_an_instructor_cannot_answer_another_instructors_prompt(api: Api) 
     assert api.sis.dropped == []
 
 
-# -- No: the reminder path ------------------------------------------------------------------------
-
-
 async def test_no_keeps_the_student_and_queues_a_reminder(api: Api) -> None:
     prompt = await make_prompt(api, count=6)
     response = await api.client.post(
@@ -313,7 +287,7 @@ async def test_no_keeps_the_student_and_queues_a_reminder(api: Api) -> None:
     )
     assert response.status_code == 200, response.text
     assert response.json()["dropped"] is False
-    assert response.json()["notifications_queued"] == 2  # email and WhatsApp
+    assert response.json()["notifications_queued"] == 2
     assert api.sis.dropped == [], "No must never reach the SIS"
 
     async with api.app.state.db.sessionmaker() as session:
@@ -337,14 +311,10 @@ async def test_no_keeps_the_student_and_queues_a_reminder(api: Api) -> None:
         )
     assert stored.status is DropPromptStatus.NO
     assert enrollment.status is EnrollmentStatus.ENROLLED
-    # count_at_last_no is what schedules the next prompt.
     assert state.count_at_last_no == 6
     assert len(notices) == 2
     assert log is not None
     assert log.reason == "spoke to them"
-
-
-# -- the notifications log ------------------------------------------------------------------------
 
 
 async def test_the_log_shows_failures(api: Api) -> None:
@@ -360,7 +330,6 @@ async def test_the_log_shows_failures(api: Api) -> None:
     assert response.status_code == 200
     rows = response.json()
     assert len(rows) == 2
-    # No credentials are configured in tests, so both attempts failed and say why.
     assert {row["status"] for row in rows} == {"failed"}
     assert all(row["error"] for row in rows)
 
@@ -374,9 +343,6 @@ async def test_channel_status_names_what_is_missing(api: Api) -> None:
     assert channels["email"]["configured"] is False
     assert "SMTP_HOST" in channels["email"]["missing"]
     assert "TWILIO_ACCOUNT_SID" in channels["whatsapp"]["missing"]
-
-
-# -- the whole chain, from Finalize ---------------------------------------------------------------
 
 
 async def test_finalizing_a_session_runs_the_automation(api: Api) -> None:
@@ -437,7 +403,5 @@ async def test_finalizing_a_session_runs_the_automation(api: Api) -> None:
         )
         prompts = list(await session.scalars(select(DropDecisionPrompt)))
     assert len(absences) >= 1
-    # Every absent student got a warning (2 recipients x 2 channels each, where an instructor
-    # is assigned) and a drop prompt, because both thresholds are 1.
     assert warnings, "finalizing should have queued the warning letters"
     assert len(prompts) == len(absences)

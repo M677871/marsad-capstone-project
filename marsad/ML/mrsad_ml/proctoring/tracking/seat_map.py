@@ -1,24 +1,3 @@
-"""Seat zones: tying a person in the room to the student sitting there (decision D1).
-
-A shared room camera sees a row of people, not one face at a time. Recognition tells us *who*
-is in a box; this module remembers *where* they were sitting, so a phone appearing a moment
-later can be attributed to a person rather than to a rectangle.
-
-How a zone comes to exist:
-
-1. during pre-attendance, a face is recognised inside a person box;
-2. that box becomes the student's **seat zone**;
-3. later person boxes that overlap the zone update it, smoothed so a small movement nudges the
-   zone instead of teleporting it;
-4. a later recognition of the same student re-confirms and re-anchors it.
-
-Zones are per camera. Two cameras looking at the same room produce two zones for one student,
-which is correct: each is a position in that camera's frame. Merging their *events* is the
-caller's job, not this module's.
-
-Pure geometry and bookkeeping — no model, no clock of its own, no database.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -35,7 +14,6 @@ class SeatMap:
     """Every seat zone this camera knows about."""
 
     camera_id: str
-    # The defaults live in config, with the reasons for them.
     overlap_threshold: float = SeatConfig.overlap
     smoothing: float = SeatConfig.smoothing
     zones: dict[uuid.UUID, SeatZone] = field(default_factory=dict)
@@ -53,8 +31,6 @@ class SeatMap:
             )
             self.zones[student_id] = zone
             return zone
-        # A student who got up and sat somewhere else should follow, not be averaged with where
-        # they used to be.
         if containment(box, existing.box) < self.overlap_threshold:
             existing.box = box
         else:
@@ -64,7 +40,7 @@ class SeatMap:
         return existing
 
     def zone_for(self, box: Box) -> SeatZone | None:
-        """Which seat this box belongs to, if any. The best overlap wins."""
+        """Which seat this box belongs to, if any."""
         best: SeatZone | None = None
         best_overlap = self.overlap_threshold
         for zone in self.zones.values():
@@ -74,8 +50,6 @@ class SeatMap:
         return best
 
     def zones_touching(self, box: Box) -> list[SeatZone]:
-        """Every seat this box overlaps — a phone between two people belongs to both until a
-        human decides otherwise."""
         return [
             zone
             for zone in self.zones.values()
@@ -86,6 +60,5 @@ class SeatMap:
         return [box for box in person_boxes if containment(box, zone.box) >= self.overlap_threshold]
 
     def stale(self, *, now: datetime, after: timedelta) -> list[SeatZone]:
-        """Zones nobody has re-confirmed for a while. Kept, not deleted: a student who is
-        briefly out of frame has not left the exam."""
+        """Zones nobody has re-confirmed for a while."""
         return [zone for zone in self.zones.values() if now - zone.last_confirmed > after]

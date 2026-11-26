@@ -1,24 +1,3 @@
-"""Classroom-camera scenes with no enrolled person in them, composed in memory.
-
-The failure being diagnosed (2026-11-05): a live attendance camera pointed at a wall with a painting
-marked a student present. No recorded classroom footage exists (docs/ML_DATA_COLLECTION.md), so
-these fixtures rebuild that class of scene from what is on this machine: LFW one-photo strangers
-(public, never enrolled anywhere) placed into a 1280x720 frame, the size the live page captures.
-
-* ``wall``: an empty painted wall (no face at all);
-* ``painting``: a stranger's photo turned painting-like (smoothed, colour-quantised, warm, framed);
-* ``poster``: a stranger's photo printed and pinned up (washed out, white border);
-* ``screen``: a stranger on a monitor (blue cast, scanlines, glare, a dark bezel);
-* ``partial``: a stranger cut by the edge of the frame;
-* ``small``: a stranger far from the camera (face about 45 px);
-* ``blurry``: a stranger out of focus.
-
-These say whether, and how often, such a scene can get a student marked; they are synthetic and
-do not say how often a real room looks like that. Each scene is seen in several jittered frames
-(`harness/jitter.py`), detected with every face kept (`keep_all`, as the platform does), and every
-kept face embedded. Vectors, boxes and probabilities are cached; no image is written anywhere.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -35,7 +14,6 @@ from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 from harness.jitter import jitter_frame
 from harness.lfw import EvalSet
 
-#: Bumped whenever a scene or the cached fields change.
 SCENE_FORMAT = 1
 WIDTH, HEIGHT = 1280, 720
 
@@ -93,7 +71,6 @@ def _place(scene: Image.Image, item: Image.Image, x: int, y: int) -> Image.Image
     return out
 
 
-#: name -> (what it is, builder(stranger photo or None, rng) -> 1280x720 frame)
 SCENES: dict[str, tuple[str, Callable[[Image.Image | None, np.random.Generator], Image.Image]]] = {
     "wall": ("an empty painted wall", lambda _f, rng: wall(rng)),
     "painting": (
@@ -130,12 +107,11 @@ class SceneFaces:
     """Every face the platform kept in every frame of every scene of one kind."""
 
     name: str
-    #: per scene (stranger), per frame: rows into the face arrays
     frames: list[list[list[int]]]
-    vectors: np.ndarray  # (faces, 512)
-    probability: np.ndarray  # (faces,)
-    boxes: np.ndarray  # (faces, 4)
-    sources: np.ndarray  # the stranger image index of each scene
+    vectors: np.ndarray
+    probability: np.ndarray
+    boxes: np.ndarray
+    sources: np.ndarray
 
     @property
     def faces_per_frame(self) -> list[int]:
@@ -152,8 +128,6 @@ def scene_faces(
     *,
     frames: int = 3,
 ) -> SceneFaces:
-    """Build each scene around each stranger (`wall` ignores the stranger), show it `frames`
-    times with webcam jitter, detect every face as the platform does and embed every one."""
     from mrsad_ml import stack_faces as stack
 
     selection = hashlib.sha256(",".join(map(str, strangers)).encode()).hexdigest()[:10]

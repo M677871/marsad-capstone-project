@@ -1,5 +1,3 @@
-"""Database access: the engine and per-request session, the declarative base, the schema check."""
-
 from app.core.database.base import (
     ACTOR_ID_LENGTH,
     NAMING_CONVENTION,

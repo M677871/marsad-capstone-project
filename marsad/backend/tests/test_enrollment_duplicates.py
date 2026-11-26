@@ -1,12 +1,3 @@
-"""One face, one identity: the same person must not be enrolled under two student records.
-
-Run against the real `mrsad_test` pgvector database. Photos are synthetic: a `VectorPool` maps
-each photo's bytes to a vector built with a chosen cosine similarity to another, so every tier
-boundary can be placed exactly (same photo, same person, twins, siblings, strangers). The
-thresholds are the settings' own: MATCH_ACCEPT 0.47, MATCH_REVIEW 0.39,
-DUPLICATE_SAME_IMAGE_SIMILARITY 0.97.
-"""
-
 import asyncio
 import math
 import uuid
@@ -42,9 +33,6 @@ JPEG = "image/jpeg"
 DIMENSIONS = 512
 
 
-# -- synthetic faces --------------------------------------------------------------------------
-
-
 def axis(n: int) -> list[float]:
     vector = [0.0] * DIMENSIONS
     vector[n] = 1.0
@@ -58,11 +46,7 @@ def blend(base: Sequence[float], other_axis: int, cosine: float) -> list[float]:
 
 
 class Face:
-    """One person's three enrollment photos: a base vector and two captures at 0.95 to it.
-
-    Each person owns six axes of the 512, so different people's photos only meet where a test
-    puts them on purpose.
-    """
+    """One person's three enrollment photos: a base vector and two captures at 0.95 to it."""
 
     def __init__(
         self, name: str, slot: int, *, like: "Face | None" = None, similarity: float = 0.0
@@ -81,8 +65,6 @@ class VectorPool(StubInferencePool):
     def __init__(self) -> None:
         super().__init__()
         self.vectors: dict[bytes, list[float]] = {}
-        #: When set, every enrollment waits here after embedding — so two can be made to reach
-        #: the duplicate check at the same moment.
         self.barrier: asyncio.Barrier | None = None
 
     def add(self, *faces: Face) -> None:
@@ -180,9 +162,6 @@ async def enrolled(api: Api, number: str, face: Face) -> uuid.UUID:
     return student
 
 
-# -- the bug ------------------------------------------------------------------------------------
-
-
 async def test_the_same_photos_cannot_enroll_a_second_student(enrolling: Api) -> None:
     """The bug: student B could be enrolled with the very photos already enrolled for A."""
     alice = await student_id(enrolling, "S001")
@@ -198,21 +177,18 @@ async def test_the_same_photos_cannot_enroll_a_second_student(enrolling: Api) ->
     assert await stored(enrolling, bob) == []
 
 
-# -- tiers ----------------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     ("similarity", "status", "code", "tier"),
     [
         (0.99, 409, "duplicate_face", "same_photo"),
         (0.971, 409, "duplicate_face", "same_photo"),
         (0.969, 409, "duplicate_face", "likely_same_person"),
-        (0.80, 409, "duplicate_face", "likely_same_person"),  # twins look like this
+        (0.80, 409, "duplicate_face", "likely_same_person"),
         (0.471, 409, "duplicate_face", "likely_same_person"),
-        (0.469, 409, "possible_duplicate_face", "possible_match"),  # a sibling, say
+        (0.469, 409, "possible_duplicate_face", "possible_match"),
         (0.391, 409, "possible_duplicate_face", "possible_match"),
         (0.389, 201, None, None),
-        (0.10, 201, None, None),  # a stranger
+        (0.10, 201, None, None),
     ],
 )
 async def test_each_tier_starts_exactly_at_its_threshold(
@@ -255,7 +231,6 @@ async def test_a_refusal_names_who_matched_and_what_to_do(enrolling: Api) -> Non
             "photos": [0, 1, 2],
         }
     ]
-    # Nothing of the other student but who they are: no vector, no image.
     assert set(details["matches"][0]) == {
         "student_id",
         "name",
@@ -271,7 +246,6 @@ async def test_the_identical_file_is_refused_with_no_way_round_it(enrolling: Api
     alice = Face("alice", 1)
     await enrolled(enrolling, "S001", alice)
     bob = await student_id(enrolling, "S002")
-    # Bob's own photos, plus one of Alice's files.
     bobs = Face("bob", 2)
     pool(enrolling).add(bobs)
 
@@ -283,11 +257,10 @@ async def test_the_identical_file_is_refused_with_no_way_round_it(enrolling: Api
         confirm_distinct_from=[await student_id(enrolling, "S001")],
         distinct_reason="twins",
     )
-    # Bob's batch is inconsistent once Alice's photo is in it, which the batch check says first.
     assert response.json()["error"]["code"] == "inconsistent_photos"
 
     same_file = Face("alice-again", 3)
-    same_file.photos = list(alice.photos)  # the same three files
+    same_file.photos = list(alice.photos)
     same_file.vectors = list(alice.vectors)
     pool(enrolling).add(same_file)
     response = await enroll(
@@ -324,9 +297,6 @@ async def test_a_blocked_attempt_is_audited_without_any_vector(enrolling: Api) -
         {"student_id": str(alice_id), "similarity": 0.99, "tier": "same_photo", "same_file": False}
     ]
     assert "embedding" not in str(row.details)
-
-
-# -- the human decides: twins and possible matches ------------------------------------------
 
 
 async def test_twins_can_be_enrolled_once_a_director_confirms_with_a_reason(enrolling: Api) -> None:
@@ -376,7 +346,6 @@ async def test_a_confirmed_pair_is_not_asked_about_again(enrolling: Api) -> None
     )
     assert first.status_code == 201
 
-    # Re-enrolling either twin with new photos goes straight through...
     again = Face("twin-again", 3, like=alice, similarity=0.82)
     pool(enrolling).add(again)
     assert (await enroll(enrolling, twin_id, again.photos)).status_code == 201
@@ -384,7 +353,6 @@ async def test_a_confirmed_pair_is_not_asked_about_again(enrolling: Api) -> None
     pool(enrolling).add(alice_again)
     assert (await enroll(enrolling, alice_id, alice_again.photos)).status_code == 201
 
-    # ...but the very same photograph is still refused.
     shared = await enroll(enrolling, twin_id, alice_again.photos)
     assert shared.status_code == 409
     assert shared.json()["error"]["details"]["tier"] == "same_photo"
@@ -432,7 +400,7 @@ async def test_a_possible_match_goes_through_once_confirmed(enrolling: Api) -> N
     asked = await enroll(enrolling, sibling_id, sibling.photos)
     assert asked.status_code == 409
     assert asked.json()["error"]["details"]["can_confirm_possible_match"] is True
-    assert await audit_rows(enrolling, BLOCKED) == []  # a question, not a refusal
+    assert await audit_rows(enrolling, BLOCKED) == []
 
     confirmed = await enroll(enrolling, sibling_id, sibling.photos, confirm_possible_match=True)
     assert confirmed.status_code == 201, confirmed.text
@@ -452,13 +420,9 @@ async def test_confirming_a_possible_match_does_not_unlock_a_likely_one(enrollin
     assert response.json()["error"]["details"]["tier"] == "likely_same_person"
 
 
-# -- never flagged ----------------------------------------------------------------------------
-
-
 async def test_re_enrolling_yourself_is_never_a_duplicate(enrolling: Api) -> None:
     alice = Face("alice", 1)
     alice_id = await enrolled(enrolling, "S001", alice)
-    # The very same files again, then new photos of the same person: both replace the set.
     assert (await enroll(enrolling, alice_id, alice.photos)).status_code == 201
     newer = Face("alice-newer", 2, like=alice, similarity=0.85)
     pool(enrolling).add(newer)
@@ -477,7 +441,6 @@ async def test_deleting_an_enrollment_frees_its_photos(enrolling: Api) -> None:
         f"/api/students/{alice_id}/face-enrollment", headers=bearer(enrolling.sis.director_token())
     )
     assert deleted.status_code == 204
-    # With Alice's face gone, the same photos may now stand for the right student.
     assert (
         await enroll(enrolling, await student_id(enrolling, "S002"), alice.photos)
     ).status_code == 201
@@ -535,7 +498,7 @@ async def test_vectors_of_another_model_are_not_compared(enrolling: Api) -> None
             for v in alice.vectors
         )
         await session.commit()
-    retaken = Face("alice-retaken", 2, like=alice, similarity=0.99)  # other files, same face
+    retaken = Face("alice-retaken", 2, like=alice, similarity=0.99)
     pool(enrolling).add(retaken)
     response = await enroll(enrolling, await student_id(enrolling, "S002"), retaken.photos)
     assert response.status_code == 201, response.text
@@ -554,9 +517,6 @@ async def test_an_inactive_student_still_counts(enrolling: Api) -> None:
     pool(enrolling).add(copy)
     response = await enroll(enrolling, await student_id(enrolling, "S002"), copy.photos)
     assert response.status_code == 409
-
-
-# -- one batch --------------------------------------------------------------------------------
 
 
 async def test_a_batch_showing_two_people_is_refused_before_any_comparison(enrolling: Api) -> None:
@@ -578,12 +538,7 @@ def test_the_quality_gate_still_speaks_first() -> None:
     assert [p.code for p in problems] == ["poor_quality"]
 
 
-# -- two directors at once ----------------------------------------------------------------------
-
-
 async def test_two_enrollments_of_one_face_at_once_cannot_both_pass(enrolling: Api) -> None:
-    """Different files of the same face, so only the lock — not the file fingerprint — can stop
-    the second: both requests reach the check at the same moment."""
     alice = Face("alice", 1)
     copy = Face("copy", 2, like=alice, similarity=0.99)
     stub = pool(enrolling)
@@ -625,22 +580,17 @@ async def test_a_pair_is_stored_once_in_canonical_order(enrolling: Api) -> None:
             )
 
         session.add(pair(high, low))
-        with pytest.raises(IntegrityError):  # the reverse order breaks the CHECK
+        with pytest.raises(IntegrityError):
             await session.flush()
         await session.rollback()
         session.add(pair(low, high))
         await session.flush()
         session.add(pair(low, high))
-        with pytest.raises(IntegrityError):  # and a pair is stored once
+        with pytest.raises(IntegrityError):
             await session.flush()
 
 
-# -- the only write path --------------------------------------------------------------------------
-
-
 async def test_the_sis_sync_never_writes_faces(enrolling: Api) -> None:
-    """The SIS has no photos and the sync writes no embedding or fingerprint (Step 0: the
-    enrollment endpoint is the only path that writes either)."""
     response = await enrolling.client.post(
         "/api/sync", headers=bearer(enrolling.sis.director_token())
     )

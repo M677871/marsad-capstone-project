@@ -2,16 +2,6 @@ import { useAuth } from '../../../shared/auth/context.js';
 import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { Topic } from '../components/Topic.jsx';
 
-/**
- * Spec §4.12: the in-platform help.
- *
- * Written for the three people who use Mrsad, and shown to each only the parts that are theirs
- * — a student has no use for the drop-decision walkthrough, and an instructor should not have
- * to scroll past the enrollment steps only a director can take. Every statement here describes
- * what the platform actually does; when behaviour changes, this page changes with it (the tests
- * pin the parts that matter most).
- */
-
 const SIGNING_IN = {
   id: 'help-signing-in',
   title: 'Signing in',
@@ -491,7 +481,7 @@ function topicsFor(role) {
     return [...TEACHING_TOPICS, DIRECTOR_TOOLS, PRIVACY, TROUBLESHOOTING_TEACHING];
   }
   if (role === 'instructor') return [...TEACHING_TOPICS, PRIVACY, TROUBLESHOOTING_TEACHING];
-  return [SIGNING_IN, PRIVACY]; // until we know who is asking
+  return [SIGNING_IN, PRIVACY];
 }
 
 const ROLE_NAME = { student: 'students', instructor: 'instructors', director: 'directors' };

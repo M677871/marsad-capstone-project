@@ -2,12 +2,9 @@ import { useState } from 'react';
 
 import { SectionOptions } from './SectionOptions.jsx';
 
-/** The API's limit on search text (enrollment/search.py, MAX_QUERY_LENGTH). */
 const MAX_SEARCH_LENGTH = 100;
 
-/** The search box and the two filters. Nothing here fetches until it is used. */
 export function StudentSearch({ text, onText, enrollment, onEnrollment, sectionId, onSection }) {
-  // The section list is only asked for once somebody opens the filter.
   const [wantSections, setWantSections] = useState(Boolean(sectionId));
   return (
     <div className="row student-search" role="search">

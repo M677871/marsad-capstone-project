@@ -1,22 +1,3 @@
-"""What one frame costs on this CPU, stage by stage.
-
-Frames are built from real LFW photographs, like `measure_proctoring_throughput.py` builds them:
-
-* **lecture**: one face centred on 640x480, the way the end-to-end fake camera shows a student;
-* **hall-N**: N faces in rows on 1280x720, the way a room camera sees an exam hall.
-
-Each stage is timed on its own (MTCNN detection, embedding every detected face, YOLO), then the
-three request paths are reported as sums of their stages:
-
-* attendance frame        = detect + embed
-* exam, pre-attendance    = detect + embed + YOLO
-* exam, monitoring        = detect + YOLO (the checks need to know a face is there, not whose)
-
-Timings are the median and 95th percentile of `runs` calls after `warmup` calls, with torch
-limited to the platform's default thread count (`INFERENCE_TORCH_THREADS`, 2), because that is
-what the API runs with.
-"""
-
 from __future__ import annotations
 
 import statistics
@@ -82,8 +63,6 @@ def measure(
     runs: int = 15,
     seats: tuple[int, ...] = (4, 9, 16),
 ) -> dict[str, object]:
-    """`embed_faces` takes the frame and the detector's faces in it, and embeds them (the pipeline
-    under test; an aligning pipeline needs the frame)."""
     torch.set_num_threads(threads)
     root = lfw_dir()
     photos = sorted(

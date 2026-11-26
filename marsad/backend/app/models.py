@@ -1,5 +1,3 @@
-"""SQLAlchemy ORM models. Importing this package registers every table on `Base.metadata`."""
-
 from app.core.audit.models import ManualOverrideLog, NotificationLog
 from app.core.database import Base
 from app.core.identity.models.platform_admin import PlatformAdmin

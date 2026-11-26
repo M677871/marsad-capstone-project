@@ -1,16 +1,3 @@
-"""What business logic needs from the SIS, as small interfaces (docs/ARCHITECTURE_REFACTOR.md
-D1, I1).
-
-`app.core.sis_client.SISClient` remains the only code that talks to the SIS (root CLAUDE.md,
-invariant 1). It satisfies each Protocol here structurally: nothing subclasses or registers
-anything. Code that needs one capability depends on that capability rather than on the whole
-HTTP client, and can therefore be exercised without HTTP.
-
-The third interface the plan named, the identity reads (`get_public_key`, `get_userinfo`), is
-deliberately absent: its only consumer is `core/auth.py`, which is not edited during the refactor
-(Amendment 1). An interface with no consumer would be a manufactured abstraction.
-"""
-
 from typing import Protocol
 
 from app.core.sis_client.client import (
@@ -48,11 +35,7 @@ class SISDirectory(Protocol):
 
 
 class SISRosterWriter(Protocol):
-    """The ONLY write Mrsad makes to the SIS: dropping a student after an instructor's Yes.
-
-    An implementation raises `SISError` when the SIS does not accept the drop. The caller
-    (`drop_decisions.decide_yes`) relies on exactly that to change nothing locally.
-    """
+    """The ONLY write Mrsad makes to the SIS: dropping a student after an instructor's Yes."""
 
     async def drop_enrollment(
         self, section_id: str, student_id: str, *, acting_user_token: str

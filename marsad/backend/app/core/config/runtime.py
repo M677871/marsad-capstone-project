@@ -1,5 +1,3 @@
-"""Settings groups: where and how the API runs."""
-
 from typing import Literal
 
 from pydantic import Field
@@ -15,6 +13,4 @@ class RuntimeSettings(BaseSettings):
 class TickerSettings(BaseSettings):
     """The background ticker."""
 
-    # Background ticker: closes exam grace windows, and ends attendance sessions and exams whose
-    # scheduled end has passed. 0 disables it (tests drive the transitions directly).
     ticker_interval_seconds: float = Field(default=15.0, ge=0)

@@ -1,5 +1,3 @@
-"""What the post-exam report reads (spec §4.7 A)."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

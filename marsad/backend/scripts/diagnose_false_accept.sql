@@ -1,5 +1,5 @@
 -- Read-only diagnostic for one attendance session's AI marks (2026-11-05, false accepts;
--- docs/ML_PIPELINE.md Part 3). The same facts as scripts/diagnose_false_accept.py, as plain
+-- docs/ml.md). The same facts as scripts/diagnose_false_accept.py, as plain
 -- SELECTs for psql or pgAdmin. Run it against a copy of the data where you can:
 --
 --   psql "<your DATABASE_URL in libpq form>" -v session_id=<attendance session uuid> \

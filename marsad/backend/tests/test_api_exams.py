@@ -1,12 +1,3 @@
-"""Exam proctoring over HTTP (spec §4.5).
-
-Real `mrsad_test` database. The two properties that matter most:
-
-* **the grace window is what decides** who was absent — not an instructor, not a model;
-* an exam absence reaches **Phase 7's** notification service and **Phase 7's** §4.6 state
-  machine, rather than a second implementation of either.
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -98,14 +89,10 @@ async def close_grace(api: Api, exam_id: uuid.UUID, *, at: datetime | None = Non
         )
 
 
-# -- starting ---------------------------------------------------------------------------------
-
-
 async def test_starting_an_exam_opens_pre_attendance_for_the_whole_roster(api: Api) -> None:
     body = await start_exam(api)
     assert body["exam"]["status"] == "pre_attendance"
     assert body["exam"]["roster_count"] > 0
-    # Everyone starts pending: nobody is present or absent until the window closes.
     assert body["exam"]["pending_count"] == body["exam"]["roster_count"]
     assert body["exam"]["present_count"] == 0
     assert body["exam"]["absent_count"] == 0
@@ -120,12 +107,7 @@ async def test_an_exam_can_span_several_sections(api: Api) -> None:
 
 
 async def test_a_student_in_two_of_the_exams_sections_is_refused(api: Api) -> None:
-    """Nobody can sit two papers at once, and pretending otherwise would misattribute them.
-
-    Keeping just one section would send the absence notice to the wrong instructor and count
-    it against the wrong course, which is exactly what spec §4.5 asks to be resolved per
-    student. The seeded ST1 is in both CSIS222-A and CS401-A.
-    """
+    """Nobody can sit two papers at once, and pretending otherwise would misattribute them."""
     ids = await sections_of(api) + await sections_of(api, "CS401")
     response = await api.client.post(
         "/api/exams",
@@ -147,8 +129,6 @@ async def test_a_student_in_two_of_the_exams_sections_is_refused(api: Api) -> No
 async def test_a_combined_exam_keeps_each_students_own_course(api: Api) -> None:
     """A hall can hold two courses; each student's notice must follow their own one."""
     csis, cs401 = await sections_of(api), await sections_of(api, "CS401")
-    # The seed has every CS401 student also in CSIS222. Drop those students from CSIS222 so the
-    # two courses have disjoint rosters and can legitimately share a hall.
     async with api.app.state.db.sessionmaker() as session:
         from app.models import SectionEnrollment
 
@@ -176,13 +156,12 @@ async def test_a_combined_exam_keeps_each_students_own_course(api: Api) -> None:
     assert response.status_code == 201, response.text
     body = response.json()
     assert len(body["exam"]["courses"]) == 2
-    # Each student carries the course they are actually sitting, not the exam's first one.
     courses = {student["course"]["course_code"] for student in body["students"]}
     assert courses == {"CSIS222", "CS401"}
 
 
 async def test_a_section_the_caller_does_not_teach_is_refused(api: Api) -> None:
-    ids = await sections_of(api, "CS401")  # taught by I2
+    ids = await sections_of(api, "CS401")
     response = await api.client.post(
         "/api/exams",
         json={
@@ -207,9 +186,6 @@ async def test_a_student_cannot_start_an_exam(api: Api) -> None:
         headers=bearer(api.sis.student_token()),
     )
     assert response.status_code == 403
-
-
-# -- pre-attendance and the grace window --------------------------------------------------------
 
 
 async def test_a_recognised_student_is_an_arrival_not_yet_a_verdict(api: Api) -> None:
@@ -299,9 +275,6 @@ async def test_closing_the_window_twice_is_refused(api: Api) -> None:
     assert again.status_code == 409
 
 
-# -- the absence notice, through Phase 7 ---------------------------------------------------------
-
-
 async def test_every_absent_student_is_notified_on_both_channels(api: Api) -> None:
     """Spec §4.5: one notice, two recipients, two channels."""
     body = await start_exam(api, grace=15)
@@ -323,7 +296,6 @@ async def test_every_absent_student_is_notified_on_both_channels(api: Api) -> No
                 )
             )
         )
-    # student + instructor, email + whatsapp, per absent student
     assert len(notices) == len(absent) * 4
     assert {n.recipient_type for n in notices} == {
         RecipientType.STUDENT,
@@ -393,9 +365,6 @@ async def test_the_notice_is_never_sent_twice(api: Api) -> None:
     assert after == before
 
 
-# -- an exam absence is still an absence (D-AUTO-2) -----------------------------------------------
-
-
 async def test_an_exam_absence_counts_toward_the_course_total(api: Api) -> None:
     from app.features.absence_automation import state_machine as absence_automation
 
@@ -451,9 +420,6 @@ async def test_an_exam_absence_can_trigger_the_warning_letter(api: Api) -> None:
         prompts = list(await session.scalars(select(DropDecisionPrompt)))
     assert warnings, "an exam absence should reach the warning letter"
     assert prompts, "and the drop prompt, like any other absence"
-    # Queuing the letter is not sending it. A row still `pending` after the close means the
-    # delivery step never ran for it, and nobody would ever notice — the log would sit there
-    # claiming a letter is owed with no one left to send it.
     assert all(row.status is not NotificationStatus.PENDING for row in warnings), (
         "the warning letter was queued but never delivered"
     )
@@ -496,9 +462,6 @@ async def test_the_drop_prompt_from_an_exam_absence_reaches_the_instructor_live(
     assert "drop_prompt.created" in published, (
         "the instructor is alerted for a lecture absence; an exam absence is no different"
     )
-
-
-# -- ending -----------------------------------------------------------------------------------
 
 
 async def test_ending_during_the_grace_window_still_settles_the_register(api: Api) -> None:
@@ -562,9 +525,6 @@ async def test_ending_twice_is_refused(api: Api) -> None:
     await api.client.post(f"/api/exams/{exam_id}/end", headers=headers)
     again = await api.client.post(f"/api/exams/{exam_id}/end", headers=headers)
     assert again.status_code == 409
-
-
-# -- proctoring events and review -----------------------------------------------------------------
 
 
 async def make_event(api: Api, exam_id: uuid.UUID, *, student_number: str | None = "S001"):
@@ -686,7 +646,7 @@ async def test_an_ended_exam_stays_reachable_until_its_flags_are_reviewed(api: A
     headers = bearer(api.sis.instructor_token("I1"))
 
     running = await api.client.get("/api/exams/awaiting-review", headers=headers)
-    assert running.json() == []  # still running: it is on the running list instead
+    assert running.json() == []
 
     await api.client.post(f"/api/exams/{exam_id}/end", headers=headers)
     assert (await api.client.get("/api/exams", headers=headers)).json() == []
@@ -695,7 +655,6 @@ async def test_an_ended_exam_stays_reachable_until_its_flags_are_reviewed(api: A
     assert waiting["status"] == "ended"
     assert waiting["unreviewed_count"] == 2
 
-    # Another instructor's, or a student's, view never includes it.
     other = await api.client.get(
         "/api/exams/awaiting-review", headers=bearer(api.sis.instructor_token("I2"))
     )
@@ -721,9 +680,6 @@ async def test_another_instructors_exam_is_not_found(api: Api) -> None:
         f"/api/exams/{body['exam']['id']}", headers=bearer(api.sis.instructor_token("I2"))
     )
     assert response.status_code == 404
-
-
-# -- paired room cameras ---------------------------------------------------------------------------
 
 
 async def test_a_camera_code_is_shown_once_and_stored_hashed(api: Api) -> None:
@@ -759,12 +715,10 @@ async def test_a_camera_pairs_with_its_code(api: Api) -> None:
     )
     code = issued.json()["code"]
 
-    # No user token: a tablet on a shelf has no SIS account.
     paired = await api.client.post("/api/exams/pair", json={"code": code})
     assert paired.status_code == 200, paired.text
     assert paired.json()["exam_id"] == exam_id
     assert paired.json()["label"] == "Back of hall"
-    # It is told how to stream, and nothing about who is in the room.
     assert "students" not in paired.json()
     assert "events" not in paired.json()
 
@@ -776,11 +730,7 @@ async def test_a_wrong_code_is_refused(api: Api) -> None:
 
 
 async def test_a_code_stops_working_once_it_expires(api: Api) -> None:
-    """A pairing code is a credential handed to a device nobody is signed in on.
-
-    Its expiry is the only thing bounding how long that device can keep streaming, so a code
-    that outlived its window has to be refused even while the exam is still running.
-    """
+    """A pairing code is a credential handed to a device nobody is signed in on."""
     body = await start_exam(api, grace=15, duration=8 * 60)
     exam_id = body["exam"]["id"]
     issued = await api.client.post(

@@ -1,5 +1,3 @@
-"""Attendance sessions and their records, as the workspace reads them."""
-
 from __future__ import annotations
 
 import uuid
@@ -101,8 +99,6 @@ async def present_counts(
 async def last_seen(
     session: AsyncSession, scope: ReportScope, student_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, datetime]:
-    """The latest time each student was recorded present: finalized sessions and settled exams
-    only, because only final records are reported."""
     lectures = await session.execute(
         select(Attendance.student_id, func.max(Attendance.timestamp))
         .join(AttendanceSession, AttendanceSession.id == Attendance.session_id)

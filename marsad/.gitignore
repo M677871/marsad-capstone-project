@@ -1,16 +1,12 @@
-# Model weights are never committed. The face checkpoint is the team's own (*.pth); the YOLO
-# weights (*.pt) are stock Ultralytics files that download themselves on first use, and land
-# wherever the process happened to be started from.
 *.pth
 *.pt
 
-# Environment files hold secrets — only the examples are committed
 .env
 .env.*
 !.env.example
 !.env.test.example
+!.env.production.example
 
-# Python tooling
 .venv/
 __pycache__/
 *.py[cod]
@@ -19,24 +15,16 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 
-# Node / frontend build and test artifacts
 node_modules/
 dist/
 coverage/
 test-results/
 playwright-report/
 blob-report/
-figma-plugin/
 
-# Synthetic camera video built from LFW for the Phase 6 end-to-end test (rebuild it with
-# frontend/e2e/make_y4m.py; it is tens of MB of derived data)
 *.y4m
 
-# Proctoring evidence clips (CLIP_STORAGE_DIR, default backend/var/clips): video of real students,
-# kept only for the retention period and never committed. No video of any kind belongs in git.
 backend/var/
 *.mp4
 
-# Files removed during the 2026-10 cleanup are moved here, never deleted, until the team has
-# reviewed them (see _cleanup_trash/MANIFEST.md). Not for git.
 _cleanup_trash/

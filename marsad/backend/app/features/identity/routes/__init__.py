@@ -1,5 +1,3 @@
-"""The identity feature's routes: who the caller is, and (since 2026-11-07) the one-page login."""
-
 from fastapi import APIRouter
 
 from app.features.identity.routes.identity_routes import router as identity_router

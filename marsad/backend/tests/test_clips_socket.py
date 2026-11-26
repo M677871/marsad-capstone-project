@@ -1,11 +1,3 @@
-"""A flag's clip through the real camera socket: frames in, a cropped H.264 clip out.
-
-Real JPEG frames go into `/ws/camera`; the stub pool reads what each frame shows from a comment
-inside it (tests/fake_inference.py), so the seat is placed, the phone appears in it, and the
-event fires exactly as with the real models. Times here are the socket's own receive times, so
-the clip settings are shrunk to fractions of a second.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -110,19 +102,18 @@ def test_a_phone_in_a_seat_becomes_a_clip_of_that_seat(hall: TestClient, invigil
     original = hub.publish
     hub.publish = lambda event: (published.append(event.type), original(event))[1]  # type: ignore[method-assign]
     try:
-        with exam_camera(hall, api, exam_id) as socket:  # pre-attendance places alice's seat
+        with exam_camera(hall, api, exam_id) as socket:
             stream_for(socket, 0.2, phone=False)
         closed = loop.run_until_complete(
             api.client.post(f"/api/exams/{exam_id}/close-grace", headers=headers)
         )
         assert closed.status_code == 200, closed.text
         with exam_camera(hall, api, exam_id) as socket:
-            stream_for(socket, 0.8, phone=False)  # the buffer fills: this is the pre-roll
-            stream_for(socket, 2.2, phone=True)  # the phone stays: the 1.5 s cap ends the clip
+            stream_for(socket, 0.8, phone=False)
+            stream_for(socket, 2.2, phone=True)
     finally:
         hub.publish = original  # type: ignore[method-assign]
 
-    # The alert went out first; the clip attached after it.
     assert "proctoring.event" in published
     assert "proctoring.clip" in published
     assert published.index("proctoring.event") < published.index("proctoring.clip")
@@ -153,6 +144,5 @@ def test_a_phone_in_a_seat_becomes_a_clip_of_that_seat(hall: TestClient, invigil
     assert found.codec == "h264"
     assert found.pixel_format == "yuv420p"
     assert found.faststart
-    # SEAT_BODY (400, 200)-(560, 560) plus half its size each side, clamped to the 960 x 640 frame.
     assert (found.width, found.height) == (320, 620), "the seat, not the room"
     assert found.duration == pytest.approx(clip["duration_seconds"], abs=0.11)

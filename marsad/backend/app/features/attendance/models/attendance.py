@@ -1,5 +1,3 @@
-"""One student's attendance record in a session: what the model saw, or a human decided."""
-
 import uuid
 from datetime import datetime
 
@@ -32,7 +30,6 @@ class Attendance(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         UniqueConstraint("session_id", "student_id"),
         Index("ix_attendance_student_status", "student_id", "status"),
-        # Human-in-the-loop: anything the model marked must carry its confidence.
         CheckConstraint(
             "marked_by <> 'ai' OR confidence IS NOT NULL", name="ai_mark_has_confidence"
         ),
@@ -50,7 +47,6 @@ class Attendance(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         str_enum(AttendanceStatus, "attendance_status")
     )
     confidence: Mapped[float | None] = mapped_column(Float)
-    # "ai" for model observations, "instructor:<sis_user_id>" for human marks/overrides.
     marked_by: Mapped[str] = mapped_column(String(80))
     review_status: Mapped[AttendanceReviewStatus] = mapped_column(
         str_enum(AttendanceReviewStatus, "attendance_review_status"),

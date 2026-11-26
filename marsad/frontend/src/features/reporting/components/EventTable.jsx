@@ -4,10 +4,6 @@ import { ReportClip } from './ReportClip.jsx';
 import { useReviewFlag } from '../services/clips.service.js';
 import { REVIEW_LABEL, eventConfidence, eventLabel, when } from '../utils/present.js';
 
-/**
- * Each flag of one exam: what was seen, when, how confident the model was, its review — and its
- * evidence clip, opened on demand, with Confirm and Dismiss beside the video for those who decide.
- */
 export function EventTable({ label, events, examId }) {
   const { me } = useAuth();
   const review = useReviewFlag(examId);

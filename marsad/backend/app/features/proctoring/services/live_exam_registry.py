@@ -1,15 +1,3 @@
-"""Per-exam live state: seat zones, trackers, and what is currently being watched (D1).
-
-One entry per running exam, held in the API process. Each *camera* gets its own seat map and
-person tracker, because a seat zone is a position in one camera's frame — two cameras looking at
-the same room legitimately disagree about where a student is. The `ProctoringWatcher` is shared
-across cameras for the exam, which is what merges duplicate sightings: a phone seen by both the
-front and back camera is one condition about one student, not two.
-
-Not persisted, for the same reason as live attendance: half-observed conditions are not
-evidence. A restart loses them and re-observes within seconds.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -35,10 +23,8 @@ class LiveExam:
     university_id: uuid.UUID
     section_ids: frozenset[uuid.UUID]
     watcher: ProctoringWatcher
-    #: student_id -> their own section, so an absence notice reaches the right instructor.
     sections_by_student: dict[uuid.UUID, uuid.UUID]
     names: dict[uuid.UUID, str]
-    #: Students already recognised, so the pipeline stops searching for them during monitoring.
     recognised: set[uuid.UUID] = field(default_factory=set)
     cameras: dict[str, CameraView] = field(default_factory=dict)
     frames_processed: int = 0
@@ -61,11 +47,7 @@ class LiveExam:
         return list(self.sections_by_student)
 
     def unrecognised(self) -> list[uuid.UUID]:
-        """Who the pipeline still needs to look for.
-
-        During the grace window this shrinks as people arrive, which keeps the pgvector search
-        over a roster that only gets smaller as the room fills.
-        """
+        """Who the pipeline still needs to look for."""
         return [sid for sid in self.sections_by_student if sid not in self.recognised]
 
 

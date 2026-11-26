@@ -1,5 +1,3 @@
-"""The reports' rules. Callers reach every report through `report_service`."""
-
 from app.features.reporting.services import (
     daily_digest_service,
     exam_report_service,

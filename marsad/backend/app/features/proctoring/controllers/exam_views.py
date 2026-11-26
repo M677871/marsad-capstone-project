@@ -1,6 +1,3 @@
-"""What the exam routes share: describing an exam, its register, its events, its live view,
-and announcing drop prompts an exam absence created."""
-
 from fastapi import Request
 
 from app.core.dependencies import DBSession, get_event_hub
@@ -27,11 +24,7 @@ from app.features.proctoring.services import exam_service
 def publish_drop_prompts(
     request: Request, exam: ExamSession, fallout: exam_absences.AbsenceFallout
 ) -> None:
-    """An exam absence can be the one that reaches the drop threshold (§4.6, D-AUTO-2).
-
-    When it is, the instructor hears about it the same way as for a lecture: a live alert plus
-    the dashboard item the prompt row already is.
-    """
+    """An exam absence can be the one that reaches the drop threshold (§4.6, D-AUTO-2)."""
     for outcome in fallout.automation:
         if outcome.prompt_created is not None:
             drop_decisions.publish_prompt(

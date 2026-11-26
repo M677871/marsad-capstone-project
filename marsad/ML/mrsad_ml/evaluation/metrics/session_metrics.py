@@ -1,5 +1,3 @@
-"""K-of-T sessions: each roster student, then one outsider per roster, in front of the camera."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -31,12 +29,7 @@ def sessions(
     seed: int = 2026,
     combine: Combine = "max",
 ) -> dict[str, object]:
-    """Each roster student, then one outsider per roster, in front of the camera for `seconds`.
-
-    Every frame is one of the person's own photos, drawn at random, decided by `decide` and fed
-    to the platform's `AttendanceTracker`. Records how long marking takes, how often the wrong
-    student is marked, and how often an outsider gets marked as somebody.
-    """
+    """Each roster student, then one outsider per roster, in front of the camera for `seconds`."""
     rng = np.random.default_rng(seed)
     start = datetime(2026, 1, 5, 9, 0, tzinfo=UTC)
     frames = int(seconds * fps)
@@ -79,7 +72,6 @@ def sessions(
             else:
                 marked_times.append(outcome[0])
 
-        # One outsider per roster: a stranger (one photo), or an off-roster person (all of theirs).
         photos = photos_of[identities[unknown[0]]]
         tracker = AttendanceTracker(thresholds, confirm_k=confirm_k, window_seconds=window_seconds)
         outsider_runs += 1

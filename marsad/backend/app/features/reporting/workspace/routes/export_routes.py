@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in export_controller."""
-
 from typing import Any
 
 from fastapi import APIRouter

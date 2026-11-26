@@ -1,11 +1,3 @@
-"""HTTP byte ranges for the clip stream (RFC 9110 §14), as a pure function.
-
-A browser seeking in a video asks for `Range: bytes=start-end`. One range per request is what
-players send and all this serves: a request for several ranges, or a header this does not
-understand, is answered with the whole file (RFC 9110 lets a server ignore Range). A range that
-starts past the end of the file is the one case that is an error: 416, with the real size.
-"""
-
 from __future__ import annotations
 
 import re
@@ -17,7 +9,6 @@ _SINGLE = re.compile(r"^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*$", re.IGNORECASE)
 @dataclass(frozen=True)
 class ByteRange:
     start: int
-    #: Inclusive, as in Content-Range.
     end: int
 
     @property
@@ -38,12 +29,11 @@ def parse_range(header: str | None, size: int) -> ByteRange | None:
         return None
     match = _SINGLE.match(header)
     if match is None:
-        return None  # several ranges, another unit, or nonsense: ignore Range, send everything
+        return None
     first, last = match.group(1), match.group(2)
     if not first and not last:
         return None
     if not first:
-        # "bytes=-500": the last 500 bytes.
         suffix = int(last)
         if suffix == 0:
             raise RangeNotSatisfiableError
@@ -53,5 +43,5 @@ def parse_range(header: str | None, size: int) -> ByteRange | None:
         raise RangeNotSatisfiableError
     end = size - 1 if not last else min(int(last), size - 1)
     if end < start:
-        return None  # "bytes=500-100" is invalid: ignore it
+        return None
     return ByteRange(start=start, end=end)

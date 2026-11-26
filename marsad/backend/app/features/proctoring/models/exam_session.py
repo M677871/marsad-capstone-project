@@ -1,5 +1,3 @@
-"""One exam over one or more sections (spec §4.5)."""
-
 import uuid
 from datetime import datetime
 
@@ -32,7 +30,6 @@ class ExamSession(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     university_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("universities.id", ondelete="RESTRICT")
     )
-    # One section, all sections of a course, or several courses combined in one exam hall.
     course_section_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid(as_uuid=True)))
     created_by: Mapped[str] = mapped_column(String(ACTOR_ID_LENGTH))
     start_time: Mapped[datetime]

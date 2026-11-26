@@ -227,7 +227,6 @@ describe('the report workspace', () => {
     renderApp('/reports', { session: sisSession });
     const summary = await screen.findByRole('region', { name: 'Summary' });
     expect(within(summary).getByText(/warning at 1, drop at 2/)).toBeInTheDocument();
-    // The standing chart names each part in words and counts, never by colour alone.
     const standing = await screen.findByRole('figure', { name: 'Students by absence standing' });
     expect(within(standing).getByText('At or above drop')).toBeInTheDocument();
     expect(within(standing).getByText('Below warning')).toBeInTheDocument();
@@ -252,7 +251,6 @@ describe('the report workspace', () => {
     fireEvent.blur(present);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
-    // The official totals sit at the end of each row.
     const karim = within(matrix).getByRole('row', { name: /Karim Aoun/ });
     expect(within(karim).getByText('At drop threshold')).toBeInTheDocument();
   });
@@ -266,7 +264,6 @@ describe('the report workspace', () => {
 
     fireEvent.mouseEnter(sara);
     fireEvent.focus(karim);
-    // Focus can scroll the grid under a still mouse; the hovered cell's mouseleave comes after.
     fireEvent.mouseLeave(sara);
 
     const tip = screen.getByRole('tooltip');

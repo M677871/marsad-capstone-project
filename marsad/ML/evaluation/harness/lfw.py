@@ -1,21 +1,3 @@
-"""The fixed recognition data set: LFW identities to enroll, and strangers to stay unknown.
-
-LFW is the only labelled face data on this machine, it is public, and it is what
-ML_EVALUATION.md measured on, so the numbers here can be read next to those. It is fetched by
-`evaluate_lfw_aligned.py` (scikit-learn's fetcher, no credentials) into
-`~/scikit_learn_data/lfw_home/lfw_funneled`; `MRSAD_LFW_DIR` points elsewhere.
-
-The selection is deterministic (sorted names, sorted files, a fixed stride), so two runs on two
-machines see the same images in the same order:
-
-* **people**: every identity with at least `min_images` photographs, capped at `cap` photos each
-  (George W. Bush alone has 530, and would otherwise dominate every average);
-* **strangers**: one photograph each of `strangers` identities that have a single photograph in
-  LFW, so they can never be enrolled by accident.
-
-No image is copied or written anywhere; the harness reads them where they are.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -44,9 +26,7 @@ class EvalSet:
     """Every image the recognition benchmark uses, in a fixed order."""
 
     paths: tuple[Path, ...]
-    #: The LFW identity of each image (folder name).
     identities: tuple[str, ...]
-    #: True for the people who may be enrolled, False for the strangers.
     enrollable: tuple[bool, ...]
 
     @property

@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in scheduling_controller."""
-
 from fastapi import APIRouter, status
 
 from app.features.scheduling.controllers import scheduling_controller

@@ -1,34 +1,3 @@
-"""Read-only diagnostic: one attendance session's AI marks, and how "generic" each roster student's
-stored faces are (2026-11-05, the false-accept investigation; docs/ML_PIPELINE.md Part 3).
-
-    cd marsad/backend
-    DATABASE_URL=... .venv/Scripts/python scripts/diagnose_false_accept.py --list
-    DATABASE_URL=... .venv/Scripts/python scripts/diagnose_false_accept.py --session <uuid>
-    (add --csv out.csv to also write the roster table to a file)
-
-`--list` shows the most recent sessions that have AI marks. `--session` shows, for that session:
-
-1. the session (course, date, status, roster size);
-2. **every AI mark**: student, confidence (the best cosine similarity among the frames that
-   confirmed the mark, 0-1; not a probability), review state, when;
-3. **every roster student's stored faces** (the model version the roster mostly uses):
-   - photos: how many embeddings they have in that version (and in other versions, never compared);
-   - own agreement: the lowest similarity between two of their own photos (low = inconsistent);
-   - roster hubness: the mean similarity of their photos to every OTHER roster student's photos,
-     and its z-score within the roster. A student far above the others (z >= 2) has photos that
-     resemble many people: a likely target for false accepts;
-   - university hubness: the same against every other student of the university;
-   - near others: how many other students of the university have a photo within MATCH_REVIEW
-     (0.39) / MATCH_ACCEPT (0.47) of one of theirs;
-   - the five closest other roster students and their best photo-pair similarity.
-
-**It never writes.** The whole run is one READ ONLY transaction, rolled back at the end, so even a
-bug cannot delete or edit a row. The URL is read from the environment and never printed. The
-output names students: it is for the data's owner, not for sharing.
-
-What to look for is in docs/ML_PIPELINE.md, Part 3 ("Reading the diagnostic").
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -59,8 +28,6 @@ from app.models import (  # noqa: E402
     Student,
 )
 
-#: The platform's defaults (backend/app/core/config/recognition.py); the environment overrides
-#: them as it does for the API.
 MATCH_ACCEPT = float(os.environ.get("MATCH_ACCEPT", "0.47"))
 MATCH_REVIEW = float(os.environ.get("MATCH_REVIEW", "0.39"))
 

@@ -1,5 +1,3 @@
-"""Looking up and updating a university the Platform Admin manages."""
-
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession

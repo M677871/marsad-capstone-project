@@ -5,7 +5,6 @@ import { Footer } from './Footer.jsx';
 import { Header } from './Header.jsx';
 import { ErrorMessage } from '../ui/Pieces.jsx';
 
-/** The university-facing shell: header with the live logo and five nav items, plus the footer. */
 export function Shell() {
   const { status, loadError, signOut } = useAuth();
   const location = useLocation();

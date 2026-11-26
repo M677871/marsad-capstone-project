@@ -1,9 +1,3 @@
-"""Resolves a verified SIS token to a Mrsad principal (IMPLEMENTATION_PLAN §6.3).
-
-Role and university always come from the VERIFIED token. Local data only supplies the tenant
-record and, for students/instructors, the synced profile row used for scoping.
-"""
-
 import uuid
 from dataclasses import dataclass
 
@@ -20,7 +14,7 @@ from app.core.reference.services.sync import SyncService
 
 @dataclass(frozen=True)
 class Principal:
-    token: str  # the raw SIS token, forwarded to the SIS when a human must authorize (e.g. drop)
+    token: str
     claims: SISClaims
     university: University
     student: Student | None = None
@@ -63,14 +57,11 @@ async def resolve_principal(
     if university is None or not university.is_active:
         raise APIError(403, "university_not_onboarded", "Your university is not onboarded to Mrsad")
 
-    # Directors are authorized university-wide by their verified role; the SIS roster API does
-    # not expose directors, so there is no local profile row for them.
     if claims.role is Role.DIRECTOR:
         return Principal(token=token, claims=claims, university=university)
 
     profile = await _find_profile(session, claims, university.id)
     if profile is None:
-        # A user created in the SIS after the last sync: sync once, then look again.
         await sync_service.lazy_sync(university.id)
         profile = await _find_profile(session, claims, university.id)
     if profile is None:

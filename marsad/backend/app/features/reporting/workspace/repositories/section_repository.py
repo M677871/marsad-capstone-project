@@ -1,5 +1,3 @@
-"""The sections a workspace view covers: the course's, and the caller's visible ones."""
-
 from __future__ import annotations
 
 import uuid

@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BRANDING, INSTRUCTOR_ME, SESSION_KEY, mockApi, renderApp } from '../../test/utils.jsx';
 
-// The one sign-in page (2026-11-07). The password typed in these tests is made up per run.
 const PASSWORD = `pw-${Math.random().toString(36).slice(2)}`;
 const SIGNED_IN = {
   'GET /api/me': [200, INSTRUCTOR_ME],

@@ -1,8 +1,3 @@
-// Phase 10 security review, checked against the running services rather than inside one of them
-// (the unit-level half is marsad/backend/tests/test_security.py and the SIS's security.test.js).
-//
-// It writes nothing to either database. The one thing it changes is in memory: the admin sign-in
-// limiter's count for an email address that does not exist, which expires on its own.
 import { expect, test } from '@playwright/test';
 
 import { env } from './env.js';
@@ -46,7 +41,6 @@ test.describe('the running stack', () => {
   });
 
   test('a forged sign-in callback is refused and leaves no session behind', async ({ page }) => {
-    // Since 2026-11-07 the old callback address only leads back to the sign-in form.
     await page.goto('/auth/callback#token=forged.token.value&state=not-this-browsers');
     await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible();
     expect(page.url()).not.toContain('forged');
@@ -79,12 +73,10 @@ test.describe('the running stack', () => {
     const director = await sisLogin(request, env.directorEmail);
     const claims = JSON.parse(Buffer.from(director.token.split('.')[1], 'base64url').toString());
 
-    // The same claims, unsigned: refused.
     const unsigned = `${b64url({ alg: 'none', typ: 'JWT' })}.${b64url(claims)}.`;
     expect((await request.get(`${env.mrsadApi}/api/me`, { headers: bearer(unsigned) })).status()).toBe(
       401,
     );
-    // A real SIS token opens university data but never the admin console...
     expect(
       (await request.get(`${env.mrsadApi}/api/me`, { headers: bearer(director.token) })).status(),
     ).toBe(200);
@@ -95,7 +87,6 @@ test.describe('the running stack', () => {
         })
       ).status(),
     ).toBe(401);
-    // ...and a Platform Admin token opens the console but never university data.
     const admin = await (
       await request.post(`${env.mrsadApi}/api/admin/auth/login`, {
         data: { email: env.adminEmail, password: env.adminPassword },
@@ -124,7 +115,6 @@ test.describe('the running stack', () => {
     expect(await allowedOrigin(mrsad, sisUi)).toBeUndefined();
     expect(await allowedOrigin(mrsad, FOREIGN)).toBeUndefined();
 
-    // Mrsad's browser code never calls the SIS API (the logo is an <img>), so it is not listed.
     const sis = `${env.sisApi}/auth/me`;
     expect(await allowedOrigin(sis, sisUi)).toBe(sisUi);
     expect(await allowedOrigin(sis, mrsadUi)).toBeUndefined();
@@ -147,10 +137,10 @@ test.describe('the running stack', () => {
         socket,
       );
 
-    await page.goto(env.sisUi); // a real page, on an origin Mrsad does not serve
+    await page.goto(env.sisUi);
     expect(await tryOpen()).toMatch(/^closed/);
     await page.goto('/');
-    expect(await tryOpen()).toBe('open'); // and then must authenticate in its first message
+    expect(await tryOpen()).toBe('open');
   });
 
   test('both APIs send their security headers', async ({ request }) => {
@@ -165,7 +155,7 @@ test.describe('the running stack', () => {
   });
 
   test('admin sign-in is capped, and says so', async ({ request }) => {
-    const email = `nobody-${Date.now()}@example.org`; // its own count: the real admin is untouched
+    const email = `nobody-${Date.now()}@example.org`;
     const codes = [];
     for (let attempt = 0; attempt < 20 && !codes.includes(429); attempt += 1) {
       const response = await request.post(`${env.mrsadApi}/api/admin/auth/login`, {

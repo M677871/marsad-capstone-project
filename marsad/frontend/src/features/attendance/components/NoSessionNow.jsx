@@ -1,10 +1,6 @@
 import { useTodaySchedule } from '../services/attendance.service.js';
 import { startsIn } from '../utils/schedule-time.js';
 
-/**
- * The empty "right now": says so plainly (spec §4.11 C offers no course picker), then what comes
- * next today, and where to go when the class is outside the timetable.
- */
 export function NoSessionNow() {
   const today = useTodaySchedule();
   const upcoming = (today.data?.sessions ?? [])

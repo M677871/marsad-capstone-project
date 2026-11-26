@@ -71,16 +71,16 @@ try {
 
     await tx.user.create({
       data: user(`director@${DOMAIN}`, 'director', {
-        name: 'Dana Haddad',
+        name: 'Amine Bitar',
         department: 'Computer Science and Information Systems',
       }),
     });
-    const ahmad = await tx.user.create({
-      data: user(`ahmad.khalil@${DOMAIN}`, 'instructor', { name: 'Dr. Ahmad Khalil' }),
+    const charbel = await tx.user.create({
+      data: user(`charbel.fakhri@${DOMAIN}`, 'instructor', { name: 'Dr. Charbel Fakhri' }),
       include: { instructor: true },
     });
-    const rana = await tx.user.create({
-      data: user(`rana.saab@${DOMAIN}`, 'instructor', { name: 'Dr. Rana Saab' }),
+    const hamid = await tx.user.create({
+      data: user(`hamid.eldebs@${DOMAIN}`, 'instructor', { name: 'Dr. Hamid El Debs' }),
       include: { instructor: true },
     });
 
@@ -124,13 +124,13 @@ try {
 
     // Sections A and B of CSIS222 meet at the same time with the same instructor, which
     // exercises Mrsad's combined-session handling (spec §4.4).
-    await section(csis222.id, 'A', ahmad.instructor.id, 'B201',
+    await section(csis222.id, 'A', charbel.instructor.id, 'B201',
       [['Monday', '08:00', '09:30'], ['Friday', '08:00', '09:30']], [0, 1, 2, 3]);
-    await section(csis222.id, 'B', ahmad.instructor.id, 'B202',
+    await section(csis222.id, 'B', charbel.instructor.id, 'B202',
       [['Monday', '08:00', '09:30'], ['Friday', '08:00', '09:30']], [4, 5, 6, 7]);
-    await section(cs401.id, 'A', ahmad.instructor.id, 'C105',
+    await section(cs401.id, 'A', charbel.instructor.id, 'C105',
       [['Tuesday', '11:00', '12:30'], ['Thursday', '11:00', '12:30']], [0, 1, 4, 5]);
-    await section(csis290.id, 'A', rana.instructor.id, 'Lab 3',
+    await section(csis290.id, 'A', hamid.instructor.id, 'Lab 3',
       [['Wednesday', '14:00', '15:30']], [2, 3, 6, 7]);
 
     return university;
@@ -139,7 +139,7 @@ try {
   console.log(`Seeded "${result.name}" (${result.id}).`);
   console.log(`Accounts (password = SEED_PASSWORD from .env):`);
   console.log(`  director:    director@${DOMAIN}`);
-  console.log(`  instructors: ahmad.khalil@${DOMAIN}, rana.saab@${DOMAIN}`);
+  console.log(`  instructors: charbel.fakhri@${DOMAIN}, hamid.eldebs@${DOMAIN}`);
   console.log(`  students:    ${students.map(([name]) => emailFor(name)).join(', ')}`);
 } finally {
   await prisma.$disconnect();

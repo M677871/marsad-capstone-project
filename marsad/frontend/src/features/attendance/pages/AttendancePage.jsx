@@ -12,13 +12,8 @@ import LiveAttendance from '../components/LiveAttendance.jsx';
 import { ExtraSessions } from '../components/ExtraSessions.jsx';
 import { NoSessionNow } from '../components/NoSessionNow.jsx';
 import { PendingFinalization } from '../components/PendingFinalization.jsx';
-import '../attendance.css';
+import '../styles/attendance.css';
 
-/**
- * Spec §4.11 C: the system works out what is happening right now. There is deliberately no
- * course picker — when nothing matches, the page says so and offers nothing to take attendance
- * for.
- */
 export default function Attendance() {
   const { me, request } = useAuth();
   const queryClient = useQueryClient();

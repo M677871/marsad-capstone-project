@@ -1,13 +1,3 @@
-"""DEV and TEST: an identity-disjoint split of the benchmark set.
-
-Every experiment is tuned on DEV and reported on TEST, and TEST is never used to choose anything.
-The split is by person, never by photograph: all of a person's photos fall on one side, so a TEST
-number never benefits from a face seen while tuning. Strangers are split the same way.
-
-The side is a salted SHA-256 of the identity's name, so it is the same on every machine and does
-not depend on the order or size of the set: adding images never moves a person between sides.
-"""
-
 from __future__ import annotations
 
 import hashlib

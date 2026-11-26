@@ -1,5 +1,3 @@
-"""The report workspace's rules: the filter scope, the views, paging and export rendering."""
-
 from app.features.reporting.workspace.services import (
     exam_view_service,
     export_service,

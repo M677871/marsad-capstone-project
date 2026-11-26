@@ -38,7 +38,7 @@ test.describe('director console', () => {
     const sectionForm = page.getByRole('form', { name: 'New section' });
     await sectionForm.getByLabel('Semester').selectOption({ label: 'Fall 2026' });
     await sectionForm.getByLabel('Section name').fill('Z');
-    await sectionForm.getByLabel('Instructor').selectOption({ label: 'Dr. Rana Saab' });
+    await sectionForm.getByLabel('Instructor').selectOption({ label: 'Dr. Hamid El Debs' });
     await sectionForm.getByLabel('Room').fill('E2E Lab');
     await sectionForm.getByRole('button', { name: 'Add section' }).click();
     const detail = page.getByRole('region', { name: `Section ${code}-Z` });
@@ -82,10 +82,10 @@ test.describe('director console', () => {
     );
     expect(course).toMatchObject({ course_name: 'End-to-end Verification' });
     const [section] = await get(`/courses/${course.id}/sections`);
-    const rana = (await get(`/universities/${user.university_id}/instructors`)).find(
-      (i) => i.name === 'Dr. Rana Saab',
+    const hamid = (await get(`/universities/${user.university_id}/instructors`)).find(
+      (i) => i.name === 'Dr. Hamid El Debs',
     );
-    expect(section).toMatchObject({ section_name: 'Z', room: 'E2E Lab', instructor_id: rana.id });
+    expect(section).toMatchObject({ section_name: 'Z', room: 'E2E Lab', instructor_id: hamid.id });
     expect(await get(`/sections/${section.id}/schedule`)).toEqual([
       expect.objectContaining({ day_of_week: 'Wednesday', start_time: '10:00', end_time: '11:30' }),
     ]);

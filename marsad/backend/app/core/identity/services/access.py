@@ -1,6 +1,3 @@
-"""Role-based data scoping (spec §4.1): directors see their whole university, instructors only
-their assigned sections, students only sections they are enrolled in."""
-
 import uuid
 
 from sqlalchemy import Select, and_, select
@@ -37,7 +34,6 @@ def visible_sections(principal: Principal) -> Select[tuple[CourseSection]]:
                 SectionEnrollment.status == EnrollmentStatus.ENROLLED,
             ),
         )
-    # A principal without the profile its role requires can see nothing.
     return statement.where(CourseSection.id.is_(None))
 
 
@@ -51,10 +47,6 @@ async def can_access_section(
 async def can_view_student(
     session: AsyncSession, principal: Principal, student_id: uuid.UUID
 ) -> bool:
-    """Whether this principal may already see this student, by the same rules as the sections:
-    a director anyone in their university, an instructor anyone enrolled in one of their
-    sections, a student only themselves. Used before naming one student to a user in a message
-    about another (the enrollment duplicate check)."""
     if principal.role is Role.STUDENT:
         return principal.student is not None and principal.student.id == student_id
     statement = select(Student.id).where(

@@ -1,5 +1,3 @@
-"""Background task: re-syncs every active university from the SIS on a fixed interval."""
-
 import asyncio
 import logging
 

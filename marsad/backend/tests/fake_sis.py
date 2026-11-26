@@ -1,10 +1,3 @@
-"""A controllable HTTP double of the mock SIS contract, for unit/API tests only.
-
-It serves the documented SIS/CLAUDE.md contract through respx so tests can control keys, data,
-and failures precisely (key rotation, outages, contract violations). Real integration against
-the running mock SIS is covered separately by tests/live (marker `sis_live`).
-"""
-
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -53,7 +46,7 @@ def default_data() -> dict[str, Any]:
             }
         ],
         "users": {
-            "USR-DIR": {"role": "director", "email": "dir@u1.example", "name": "Dana Director"},
+            "USR-DIR": {"role": "director", "email": "dir@u1.example", "name": "Amine Bitar"},
         },
         "students": [
             {
@@ -144,14 +137,11 @@ class FakeSIS:
     down: bool = False
     public_key_calls: int = 0
     university_calls: int = 0
-    #: (section_id, student_id) for every drop the SIS actually accepted, in order.
     dropped: list[tuple[str, str]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.private_key, self.public_key = generate_keypair()
         self._routes()
-
-    # -- helpers ---------------------------------------------------------------------------
 
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.router.handler)
@@ -191,8 +181,6 @@ class FakeSIS:
 
     def director_token(self) -> str:
         return self.token("USR-DIR", "director")
-
-    # -- routes (the documented contract) --------------------------------------------------
 
     def _guard(self, request: httpx.Request, *, service: bool = True) -> httpx.Response | None:
         if self.down:
@@ -300,12 +288,7 @@ class FakeSIS:
         )
 
         def drop(request: httpx.Request, item: str, student: str) -> httpx.Response:
-            """The ONE write Mrsad may make (spec §3.5).
-
-            Modelled as the real SIS behaves: the service key alone is not enough — a user
-            token is required as well, and the SIS decides for itself whether that person may
-            drop this student. Idempotent, so a retry after a failure is safe.
-            """
+            """The ONE write Mrsad may make (spec §3.5)."""
             if (denied := self._guard(request)) is not None:
                 return denied
             authorization = request.headers.get("Authorization", "")

@@ -1,13 +1,3 @@
-"""The §4.6 absence automation state machine.
-
-Real `mrsad_test` database, real finalized sessions — the trigger is the same one Phase 6 built,
-not a stub. Notification *delivery* is not exercised here (that is `test_notifications.py`);
-what is checked is when a notice is queued, to whom, with what text, and exactly once.
-
-The centrepiece is `test_the_specs_worked_example`, which walks the scenario the spec spells out
-to remove ambiguity, absence by absence.
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -153,16 +143,12 @@ async def answer_no(api: Api, prompt_id: uuid.UUID, count: int) -> None:
         await session.commit()
 
 
-# -- the count ------------------------------------------------------------------------------------
-
-
 async def test_the_count_comes_from_finalized_sessions_only(api: Api) -> None:
-    """A draft is not an absence. Only Finalize creates one (D3), so only it counts."""
+    """A draft is not an absence."""
     keys = await ids(api)
     await record_absence(api, keys, day=0)
 
     async with api.app.state.db.sessionmaker() as session:
-        # A second session that has ended but NOT been finalized.
         attendance = await session.scalar(select(AttendanceSession))
         draft = AttendanceSession(
             university_id=attendance.university_id,
@@ -209,10 +195,8 @@ async def test_the_count_is_never_stored(api: Api) -> None:
 
     async with api.app.state.db.sessionmaker() as session:
         state = await session.scalar(select(AbsenceAutomationState))
-        # The state row records what has been DONE, never the tally.
         assert not hasattr(state, "absence_count")
 
-        # An instructor corrects one of them to present.
         record = await session.scalar(select(Attendance).limit(1))
         record.status = AttendanceStatus.PRESENT
         await session.commit()
@@ -223,9 +207,6 @@ async def test_the_count_is_never_stored(api: Api) -> None:
             semester_id=keys["semester"],
         )
     assert recount == 2
-
-
-# -- the warning letter ---------------------------------------------------------------------------
 
 
 async def test_the_warning_fires_at_the_threshold_and_names_both_recipients(api: Api) -> None:
@@ -243,7 +224,6 @@ async def test_the_warning_fires_at_the_threshold_and_names_both_recipients(api:
     assert outcome.count == 3
 
     logs = await notifications_of(api, NotificationType.ABSENCE_WARNING)
-    # Student and instructor, each on both channels (spec §4.6).
     assert len(logs) == 4
     assert {row.recipient_type for row in logs} == {
         RecipientType.STUDENT,
@@ -265,7 +245,7 @@ async def test_the_warning_never_fires_twice(api: Api) -> None:
         await run(api, keys)
 
     logs = await notifications_of(api, NotificationType.ABSENCE_WARNING)
-    assert len(logs) == 4  # the one occurrence, two recipients, two channels
+    assert len(logs) == 4
 
     async with api.app.state.db.sessionmaker() as session:
         state = await session.scalar(select(AbsenceAutomationState))
@@ -273,8 +253,6 @@ async def test_the_warning_never_fires_twice(api: Api) -> None:
 
 
 async def test_a_lowered_threshold_still_warns_a_student_already_past_it(api: Api) -> None:
-    """`>=` rather than `==`: a director lowering the threshold mid-semester must not create a
-    student who silently skipped their warning."""
     keys = await ids(api)
     await set_thresholds(api, keys["course"], warning=10, drop=12, re_ask=1)
     for day in range(4):
@@ -310,7 +288,6 @@ async def test_the_instructor_hears_about_every_student_not_just_the_first(api: 
 
     logs = await notifications_of(api, NotificationType.ABSENCE_WARNING)
     to_instructor = [row for row in logs if row.recipient_type is RecipientType.INSTRUCTOR]
-    # One per student, per channel — not one for the whole course.
     assert len(to_instructor) == 4
     assert len({row.related_student_id for row in to_instructor}) == 2
 
@@ -338,9 +315,6 @@ async def test_the_warning_text_is_the_specs_wording(api: Api) -> None:
     assert instructor.body == "Sara (S001) has reached 3 absences in Data Structures."
 
 
-# -- the drop prompt ------------------------------------------------------------------------------
-
-
 async def test_the_prompt_fires_at_the_drop_threshold(api: Api) -> None:
     keys = await ids(api)
     await set_thresholds(api, keys["course"], warning=3, drop=6, re_ask=1)
@@ -356,12 +330,7 @@ async def test_the_prompt_fires_at_the_drop_threshold(api: Api) -> None:
 
 
 async def test_the_prompt_is_never_emailed(api: Api) -> None:
-    """Spec §4.6: the drop decision is an in-platform prompt, not a notice to read later.
-
-    The warning letter at absence 1 *is* emailed, correctly. What must never appear is a
-    notification carrying the drop question — and structurally there is no notification type
-    that could.
-    """
+    """Spec §4.6: the drop decision is an in-platform prompt, not a notice to read later."""
     keys = await ids(api)
     await set_thresholds(api, keys["course"], warning=1, drop=2, re_ask=1)
     for day in range(2):
@@ -398,7 +367,6 @@ async def test_after_a_no_the_prompt_returns_after_the_re_ask_interval(api: Api)
     assert outcome.prompt_created is not None
     await answer_no(api, outcome.prompt_created.id, 3)
 
-    # One more absence is not enough with re_ask_interval = 2.
     await record_absence(api, keys, day=3)
     assert (await run(api, keys)).prompt_created is None
 
@@ -436,8 +404,6 @@ async def test_a_dropped_student_stops_being_tracked(api: Api) -> None:
 
 
 def test_should_prompt_refuses_a_dropped_student_on_its_own(api: Api) -> None:
-    """`run_for_absence` returns early for a dropped student, so this predicate is also checked
-    directly — otherwise the outer guard hides whether the rule itself is right."""
     state = AbsenceAutomationState(
         student_id=uuid.uuid4(),
         course_id=uuid.uuid4(),
@@ -465,16 +431,8 @@ def test_should_warn_refuses_once_the_warning_has_gone_out(api: Api) -> None:
     assert absence_automation.should_warn(99, thresholds, state) is False
 
 
-# -- the spec's worked example --------------------------------------------------------------------
-
-
 async def test_the_specs_worked_example(api: Api) -> None:
-    """Spec §4.6, verbatim: warning=3, drop=6, re_ask=1.
-
-    Absence 3 -> warning to the student and the instructor.
-    Absence 6 -> prompt.
-    "No"      -> reminder, then another prompt at absence 7.
-    """
+    """Spec §4.6, verbatim: warning=3, drop=6, re_ask=1."""
     keys = await ids(api)
     await set_thresholds(api, keys["course"], warning=3, drop=6, re_ask=1)
 
@@ -491,21 +449,16 @@ async def test_the_specs_worked_example(api: Api) -> None:
     assert warned_at == 3, "the warning fires on the third absence"
     assert prompted_at == [6], "the prompt fires on the sixth, and only then"
 
-    # Dr. Ahmad answers No on absence 6.
     async with api.app.state.db.sessionmaker() as session:
         prompt = await session.scalar(select(DropDecisionPrompt))
     await answer_no(api, prompt.id, 6)
 
-    # Sara records her 7th absence: the very next one, because re_ask_interval = 1.
     await record_absence(api, keys, day=6)
     seventh = await run(api, keys)
     assert seventh.count == 7
     assert seventh.prompt_created is not None
     assert seventh.prompt_created.absence_count == 7
     assert seventh.warning_sent is False, "the warning is once ever, not once per prompt"
-
-
-# -- running from a real finalized session --------------------------------------------------------
 
 
 async def test_run_for_session_processes_every_absence_it_created(api: Api) -> None:

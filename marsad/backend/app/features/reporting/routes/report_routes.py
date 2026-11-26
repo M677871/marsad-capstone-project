@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in report_controller."""
-
 from fastapi import APIRouter
 
 from app.features.reporting.controllers import report_controller
@@ -15,7 +13,6 @@ from app.features.reporting.workspace import router as workspace_router
 
 router = APIRouter(tags=["reports"])
 
-# The report workspace (Overview, Matrix, Students, Exams, Sessions, exports): workspace/.
 router.include_router(workspace_router)
 
 router.add_api_route(

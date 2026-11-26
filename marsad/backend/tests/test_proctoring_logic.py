@@ -1,9 +1,3 @@
-"""Seat zones and the proctoring rules. Pure logic, frozen clock, no model and no database.
-
-These tests are the statement of when Mrsad is willing to put something in front of an
-instructor — and, just as importantly, when it stays quiet.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -27,16 +21,12 @@ OMAR = uuid.uuid4()
 LEILA = uuid.uuid4()
 START = datetime(2026, 9, 21, 9, 0, tzinfo=UTC)
 
-# A seat in the middle of a 1280x720 frame, and a person sitting in it.
 SEAT = (400.0, 200.0, 560.0, 560.0)
 SITTING = (405.0, 205.0, 555.0, 555.0)
 
 
 def at(seconds: float) -> datetime:
     return START + timedelta(seconds=seconds)
-
-
-# -- geometry ---------------------------------------------------------------------------------
 
 
 def test_containment_measures_the_smaller_box_not_the_overlap_ratio() -> None:
@@ -48,9 +38,6 @@ def test_containment_measures_the_smaller_box_not_the_overlap_ratio() -> None:
 
 def test_a_box_outside_the_seat_is_not_contained() -> None:
     assert containment((900.0, 200.0, 1000.0, 560.0), SEAT) == 0.0
-
-
-# -- seat zones -------------------------------------------------------------------------------
 
 
 def test_recognising_a_student_anchors_their_seat() -> None:
@@ -98,15 +85,13 @@ def test_a_phone_between_two_seats_touches_both() -> None:
     seats = SeatMap(camera_id="front")
     seats.anchor(SARA, SITTING, now=START)
     seats.anchor(OMAR, (540.0, 200.0, 700.0, 560.0), now=START)
-    # A third student across the room, who has nothing to do with this phone. Without them the
-    # test would pass just as well if `zones_touching` returned every seat it knows about.
     seats.anchor(LEILA, (1000.0, 200.0, 1160.0, 560.0), now=START)
     phone = (545.0, 300.0, 558.0, 330.0)
     assert {zone.student_id for zone in seats.zones_touching(phone)} == {SARA, OMAR}
 
 
 def test_a_phone_on_an_empty_desk_belongs_to_nobody() -> None:
-    """Spec §4.5 ties an event to a seat. A phone nowhere near one implicates no student."""
+    """Spec §4.5 ties an event to a seat."""
     seats = SeatMap(camera_id="front")
     seats.anchor(SARA, SITTING, now=START)
     seats.anchor(OMAR, (540.0, 200.0, 700.0, 560.0), now=START)
@@ -114,14 +99,11 @@ def test_a_phone_on_an_empty_desk_belongs_to_nobody() -> None:
 
 
 def test_only_the_people_actually_in_a_seat_count_as_being_in_it() -> None:
-    """Decision D1: the checks are per seat zone, so `multiple_persons` has to mean *this* seat.
-
-    Counting everyone in the room would flag every student the moment an invigilator walked in.
-    """
+    """Decision D1: the checks are per seat zone, so `multiple_persons` has to mean *this* seat."""
     seats = SeatMap(camera_id="front")
     zone = seats.anchor(SARA, SITTING, now=START)
     in_seat = (410.0, 210.0, 550.0, 550.0)
-    leaning_in = (500.0, 220.0, 620.0, 540.0)  # overlaps Sara's seat
+    leaning_in = (500.0, 220.0, 620.0, 540.0)
     across_the_room = (1000.0, 200.0, 1160.0, 560.0)
 
     found = seats.people_in(zone, [in_seat, leaning_in, across_the_room])
@@ -144,9 +126,6 @@ def test_zones_are_per_camera() -> None:
     assert front.zones[SARA].box != back.zones[SARA].box
 
 
-# -- person tracking --------------------------------------------------------------------------
-
-
 def test_the_same_person_across_frames_keeps_one_track() -> None:
     tracker = PersonTracker()
     first = tracker.update([SITTING], now=START)
@@ -167,9 +146,6 @@ def test_a_person_who_leaves_is_forgotten_after_a_few_misses() -> None:
     for n in range(4):
         tracker.update([], now=at(n + 1))
     assert tracker.tracks == []
-
-
-# -- the three checks -------------------------------------------------------------------------
 
 
 def test_an_empty_seat_raises_nothing() -> None:
@@ -217,9 +193,6 @@ def test_conditions_are_independent() -> None:
         person_confidence=0.8,
     )
     assert {o.event_type for o in out} == {FACE_NOT_VISIBLE, MULTIPLE_PERSONS, PHONE_DETECTED}
-
-
-# -- persistence ------------------------------------------------------------------------------
 
 
 def watcher(**kwargs: float) -> ProctoringWatcher:
@@ -290,7 +263,7 @@ def test_a_dropped_frame_does_not_break_a_run() -> None:
     """At 2-7 fps an occasional gap is normal; it must not reset a real condition."""
     watch = watcher(phone_detected=4.0)
     watch.observe(phone(), now=at(0))
-    watch.observe(phone(), now=at(2))  # a 2s gap, inside the tolerance
+    watch.observe(phone(), now=at(2))
     outcome = watch.observe(phone(), now=at(4))
     assert len(outcome.opened) == 1
 
@@ -312,7 +285,7 @@ def test_a_cooldown_stops_one_student_producing_a_stream_of_events() -> None:
     watch = watcher(phone_detected=2.0, cooldown=60.0)
     for second in (0, 1, 2):
         watch.observe(phone(), now=at(second))
-    watch.observe([], now=at(20))  # closes, and starts the cooldown
+    watch.observe([], now=at(20))
 
     opened = 0
     for second in range(21, 60):
@@ -359,7 +332,7 @@ def test_the_types_have_separate_clocks() -> None:
 
 
 def test_face_not_visible_is_lenient_by_default() -> None:
-    """Students look down to write. A short threshold would flag the whole room."""
+    """Students look down to write."""
     watch = ProctoringWatcher()
     for second in range(0, 20, 2):
         outcome = watch.observe([Observation(SARA, FACE_NOT_VISIBLE, 0.9)], now=at(second))

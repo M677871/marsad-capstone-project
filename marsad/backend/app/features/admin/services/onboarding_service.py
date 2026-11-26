@@ -1,5 +1,3 @@
-"""University (tenant) onboarding by the Platform Admin (spec §4.1.2, decision D-ADMIN-1)."""
-
 import uuid
 
 from sqlalchemy.exc import IntegrityError
@@ -28,11 +26,7 @@ async def onboard_university(
     timezone: str,
     admin: PlatformAdmin,
 ) -> tuple[University, SyncResult]:
-    """Registers a university that exists in the SIS, then runs its first sync.
-
-    If the SIS is unreachable the tenant is still created (onboarding must not depend on the SIS
-    being up); the failed sync is reported and can be retried.
-    """
+    """Registers a university that exists in the SIS, then runs its first sync."""
     existing = await university_repository.by_sis_id(session, sis_university_id)
     if existing is not None:
         raise APIError(409, "already_onboarded", "This university is already onboarded")

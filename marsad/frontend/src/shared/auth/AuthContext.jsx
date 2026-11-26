@@ -4,13 +4,9 @@ import { ApiError, apiRequest } from '../api/http.js';
 import { AuthContext } from './context.js';
 import { clearSession, loadSession, saveSession } from './session.js';
 
-/**
- * Holds the session and, for SIS users, the profile from GET /api/me — role and university
- * always come from the API's verified token, never from anything the browser decides.
- */
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);
-  const [profile, setProfile] = useState(null); // { token, me } | { token, error }
+  const [profile, setProfile] = useState(null);
 
   const signOut = useCallback(() => {
     clearSession();
@@ -38,9 +34,6 @@ export function AuthProvider({ children }) {
     };
   }, [session]);
 
-  // The one-page login (2026-11-07): the backend checks a Platform Admin itself and signs anyone
-  // else in at the SIS. The session it starts is exactly the one the old SIS redirect and admin
-  // form started; the password is passed straight to the request and kept nowhere.
   const signIn = useCallback(async (identifier, password) => {
     const result = await apiRequest('/api/auth/login', {
       method: 'POST',
@@ -73,8 +66,6 @@ export function AuthProvider({ children }) {
     return {
       status,
       kind: session?.kind ?? null,
-      // WebSockets cannot set an Authorization header, so the camera and event sockets send
-      // this in their first message (never in the URL).
       token: session?.token ?? null,
       me: current?.me ?? null,
       loadError: current?.error ?? null,

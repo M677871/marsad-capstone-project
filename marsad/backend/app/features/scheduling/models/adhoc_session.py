@@ -1,5 +1,3 @@
-"""Extra sessions an instructor adds outside the regular SIS timetable (spec §4.11 B)."""
-
 import uuid
 from datetime import date, time
 

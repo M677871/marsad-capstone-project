@@ -1,20 +1,3 @@
-"""K-of-T sessions with the platform's own `AttendanceTracker`, at a chosen frame rate.
-
-Each roster student sits in front of the camera for `seconds`; every frame shows one of their
-query photos drawn at random (seeded), decided against the roster by the policy under test, and
-fed to `AttendanceTracker` with the platform's K and window. Then `outsiders` people who are not
-on the roster do the same with their own photos (a stranger has one photo, so every frame is that
-photo: the fully correlated case a real unknown face is closest to).
-
-Two frame rates matter. The legacy 5 fps of the 2026-10-14 harness, and the rate the live page
-really delivers: it sends the next frame 400 ms after each acknowledgement
-(`frontend/src/shared/api/ws.js`), so fps = 1 / (0.4 s + the cost of one frame).
-
-What LFW sessions cannot show (docs/ML_PIPELINE.md, R-TEMPORAL): consecutive video frames of one
-face are far more alike than a person's press photos, so time-to-mark here is a lower bound on
-the work K-of-T does, and an outsider's photos stand in for frames.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -33,12 +16,12 @@ START = datetime(2026, 1, 5, 9, 0, tzinfo=UTC)
 class SessionRecords:
     """One row per session."""
 
-    kind: np.ndarray  # 0 student, 1 outsider
+    kind: np.ndarray
     cluster: list[str]
-    marked: np.ndarray  # a student was marked (for an outsider: anyone was)
-    correct: np.ndarray  # students: marked as themselves
-    wrong: np.ndarray  # students: marked as somebody else
-    seconds: np.ndarray  # time to the mark (NaN if none)
+    marked: np.ndarray
+    correct: np.ndarray
+    wrong: np.ndarray
+    seconds: np.ndarray
 
 
 def _sit(
@@ -52,11 +35,10 @@ def _sit(
     confirm_k: int,
     window_seconds: float,
 ) -> tuple[float, MatchDecision | None]:
-    """One person in front of the camera: (seconds to the mark, the marking decision) or (NaN, None)."""
     tracker = AttendanceTracker(policy.thresholds, confirm_k=confirm_k, window_seconds=window_seconds)
     for frame in range(frames):
         decision = decided.get(int(photos[int(rng.integers(len(photos)))]))
-        if decision is None:  # no face in this frame
+        if decision is None:
             continue
         sighting = tracker.observe_decision(decision, now=START + timedelta(seconds=frame / fps))
         if sighting.outcome == "marked":
@@ -105,7 +87,6 @@ def run_sessions(
                 visitors.append(name)
             if len(visitors) >= outsiders:
                 break
-        # Every photo this roster's sessions can show, decided in one batch.
         wanted = sorted(
             {int(q) for s in students for q in s.queries}
             | {int(p) for name in visitors for p in photos_of[name]}
@@ -117,7 +98,6 @@ def run_sessions(
             decided = dict(zip(usable, decisions, strict=True))
 
         for position, student in enumerate(students):
-            # One generator per session, so every policy sees the same frames in the same order.
             at, decision = _sit(
                 student.queries, decided, np.random.default_rng([seed, r, position]), **sitting
             )

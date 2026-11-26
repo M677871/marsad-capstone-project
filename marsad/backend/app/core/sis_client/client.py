@@ -1,13 +1,3 @@
-"""The ONLY module in Mrsad permitted to talk to the SIS (spec §4.2).
-
-Every SIS interaction goes through `SISClient`: the public key used to verify login tokens,
-the read-only roster/data API (spec §3.5), a userinfo lookup, and the single permitted write —
-dropping a student (`DELETE /sections/:id/roster/:studentId`, spec §4.6).
-
-Responses are validated against the documented contract; any mismatch raises
-`SISContractError` rather than letting malformed data into Mrsad.
-"""
-
 import asyncio
 import time
 from collections.abc import Callable
@@ -18,10 +8,6 @@ from urllib.parse import quote
 
 import httpx
 from pydantic import BaseModel, ConfigDict, TypeAdapter, ValidationError
-
-# --------------------------------------------------------------------------------------------
-# Errors
-# --------------------------------------------------------------------------------------------
 
 
 class SISError(Exception):
@@ -44,11 +30,6 @@ class SISResponseError(SISError):
 
 class SISContractError(SISError):
     """The SIS response did not match the documented contract."""
-
-
-# --------------------------------------------------------------------------------------------
-# Contract models (spec §3.4/§3.5; exact shapes in SIS/CLAUDE.md)
-# --------------------------------------------------------------------------------------------
 
 
 class _SISModel(BaseModel):
@@ -146,11 +127,6 @@ class _DropResponse(_SISModel):
     success: Literal[True]
 
 
-# --------------------------------------------------------------------------------------------
-# Client
-# --------------------------------------------------------------------------------------------
-
-
 def _segment(value: str) -> str:
     return quote(value, safe="")
 
@@ -185,8 +161,6 @@ class SISClient:
 
     async def aclose(self) -> None:
         await self._http.aclose()
-
-    # ---- transport -------------------------------------------------------------------------
 
     async def _request(
         self, method: str, path: str, *, headers: dict[str, str] | None = None
@@ -225,15 +199,8 @@ class SISClient:
         data = await self._request("GET", path, headers=self._service_headers)
         return self._parse(adapter, data, f"GET {path}")
 
-    # ---- authentication (spec §3.4) --------------------------------------------------------
-
     async def get_public_key(self, *, force_refresh: bool = False) -> str:
-        """The SIS's RS256 public key, cached.
-
-        `force_refresh` (used after a signature failure, to pick up a rotated key) is
-        rate-limited. If the SIS is unreachable but a key was fetched before, the cached key is
-        returned so existing sessions keep working during an SIS outage.
-        """
+        """The SIS's RS256 public key, cached."""
         async with self._key_lock:
             age = self._clock() - self._public_key_fetched_at
             if self._public_key is not None:
@@ -260,8 +227,6 @@ class SISClient:
             "GET", "/auth/me", headers={"Authorization": f"Bearer {user_token}"}
         )
         return self._parse(_USERINFO_ADAPTER, data, "GET /auth/me")
-
-    # ---- read-only roster/data API (spec §3.5) ---------------------------------------------
 
     async def get_university(self, university_id: str) -> SISUniversity:
         return await self._get_service(f"/universities/{_segment(university_id)}", _UNIVERSITY)
@@ -306,17 +271,10 @@ class SISClient:
             return False
         return True
 
-    # ---- the ONE permitted write (spec §3.5 / §4.6) ----------------------------------------
-
     async def drop_enrollment(
         self, section_id: str, student_id: str, *, acting_user_token: str
     ) -> None:
-        """Marks the enrollment dropped in the SIS — the university's system of record.
-
-        Sends Mrsad's service key AND the acting instructor's/director's own SIS token so the
-        SIS independently authorizes the drop. Raises on any failure; callers must not change
-        local state unless this returns normally.
-        """
+        """Marks the enrollment dropped in the SIS — the university's system of record."""
         data = await self._request(
             "DELETE",
             f"/sections/{_segment(section_id)}/roster/{_segment(student_id)}",

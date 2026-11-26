@@ -1,5 +1,3 @@
-"""Every manual or consequential human action."""
-
 from datetime import datetime
 from typing import Any
 

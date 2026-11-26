@@ -1,5 +1,3 @@
-"""The Sessions tab, and one attendance session as a table."""
-
 from __future__ import annotations
 
 import uuid
@@ -95,8 +93,7 @@ SESSION_STUDENT_SORT_KEYS: dict[str, Any] = {
 async def session_students(
     session: AsyncSession, principal: Principal, session_id: uuid.UUID, query: TableQuery
 ) -> tuple[SessionRow, TablePage[SessionStudentRow]]:
-    """One attendance session in full, a row per student of the caller's sections in it. 404
-    for a session in another university or covering none of the caller's sections."""
+    """One attendance session in full, a row per student of the caller's sections in it."""
     attendance = await attendance_repository.attendance_session(session, session_id)
     visible = await section_repository.visible_section_id_set(session, principal)
     if (

@@ -1,6 +1,5 @@
 import { StatusPill } from './Pieces.jsx';
 
-/** The decision buttons for a flag, or its decision once made. */
 export function Decision({ event, onDecide, pending }) {
   if (event.review_status !== 'unreviewed') {
     return (

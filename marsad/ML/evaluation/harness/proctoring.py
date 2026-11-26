@@ -1,45 +1,3 @@
-"""Proctoring evaluation on labelled clips: event-level precision, recall, false alerts per hour.
-
-**There is no labelled proctoring footage in the repository.** This module is ready for it: point
-`proctoring_benchmark.py` at a manifest and it runs the platform's proctoring logic over every
-clip and scores the events it raises against the labels.
-
-The manifest (JSON; paths are relative to the manifest file):
-
-    {
-      "clips": [
-        {
-          "video": "hall_01.mp4",            # or  "frames": "hall_01/"  (JPEG/PNG files, sorted)
-          "frame_rate": 10,                  # frames folders only: seconds = index / frame_rate
-          "anchor_seconds": 10,              # seats are taken from the people seen in this opening
-          "events": [
-            {"type": "phone_detected",   "start": 12.0, "end": 20.5},
-            {"type": "multiple_persons", "start": 40.0, "end": 52.0},
-            {"type": "face_not_visible", "start": 70.0, "end": 100.0}
-          ]
-        }
-      ]
-    }
-
-**Seats.** The platform anchors a seat when it *recognises* a student during pre-attendance. A
-labelled clip has no enrolled students, so the opening `anchor_seconds` stand in for
-pre-attendance: every person box seen then becomes an anonymous seat. After that, each processed
-frame goes through the same per-seat checks the API runs (`features/proctoring/live.py`,
-`_watch_seats`) and the same `ProctoringWatcher` with the platform's durations.
-
-**Scoring.** A raised event matches a labelled event of the same type when it starts inside the
-labelled interval, widened by `tolerance` seconds on each side; each label matches at most one
-event. Unmatched raised events are false alerts; unmatched labels are misses. False alerts per
-hour divide by the monitored duration (after the anchor period).
-
-Frames are read at `process_fps` using the video's own timestamps, never the wall clock, so a run
-is reproducible.
-
-**Options.** `Options` switches on the proctoring options in `mrsad_ml` (exclusive seats, the
-watcher's `clear_after`, track confirmation) and one the platform does not have (running the
-object detector on every Nth frame only). All off is exactly the platform.
-"""
-
 from __future__ import annotations
 
 import json
@@ -68,13 +26,11 @@ from mrsad_ml import (
 
 @dataclass(frozen=True)
 class Options:
-    """The proctoring options under test. The defaults are the platform."""
+    """The proctoring options under test."""
 
     exclusive_seats: bool = SeatConfig.exclusive
     clear_after: float | None = WatcherConfig.clear_after
     min_track_hits: int = TrackerConfig.min_hits
-    #: Not a platform option: run the object detector on every Nth processed frame and reuse its
-    #: result in between (experiment P-SKIP).
     object_interval: int = 1
 
 
@@ -96,9 +52,7 @@ class Clip:
 @dataclass
 class Raised:
     type: str
-    #: When the condition began (what the platform stores as the event's timestamp).
     start: float
-    #: When the alert went out: start + how long the condition had to hold.
     alerted: float
     end: float | None = None
     confidence: float = 0.0
@@ -119,7 +73,7 @@ class ClipResult:
 
 def _video_frames(path: Path) -> Callable[[float], Iterator[tuple[float, Image.Image]]]:
     def read(process_fps: float) -> Iterator[tuple[float, Image.Image]]:
-        import cv2  # Ultralytics depends on OpenCV, so it is in the backend's venv
+        import cv2
 
         capture = cv2.VideoCapture(str(path))
         if not capture.isOpened():
@@ -210,13 +164,11 @@ def run_clip(
         people = confirmed_people(people, tracks, min_hits=options.min_track_hits)
 
         if seconds < clip.anchor_seconds:
-            # Stand-in for pre-attendance: every person seen now gets a seat of their own.
             for track in tracks:
                 student = track_ids.setdefault(track.track_id, uuid.uuid4())
                 seats.anchor(student, track.box, now=now)
             continue
 
-        # The per-seat checks: the very function the API's `_watch_seats` calls.
         observations = seat_observations(
             seats, faces=faces, people=people, phones=phones, exclusive=options.exclusive_seats
         )

@@ -1,5 +1,3 @@
-"""Exam sessions: finding, listing, locking and saving them."""
-
 from __future__ import annotations
 
 import uuid

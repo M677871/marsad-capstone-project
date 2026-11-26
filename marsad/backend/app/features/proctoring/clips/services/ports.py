@@ -1,17 +1,3 @@
-"""The three small interfaces evidence clips are built on, and the values they exchange.
-
-Everything else in this package depends on these, never on a concrete class:
-
-* `FrameBuffer` — the last few seconds of one camera's frames, in memory.
-* `ClipEncoder` — turns frames into a playable video file.
-* `ClipStorage` — keeps that file under an opaque key, and serves byte ranges of it.
-
-`runtime.py` is the one place that chooses the implementations (`RingFrameBuffer`,
-`FfmpegClipEncoder`, `LocalClipStorage`). Moving clips to S3 or MinIO means writing one more
-`ClipStorage` — `save` uploads, `size` is a HEAD, `read` is a ranged GET — and nothing in the
-recorder, the worker, the service or the routes changes.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
@@ -55,12 +41,11 @@ class EncodedClip:
 
 
 class ClipError(Exception):
-    """A clip could not be made or found. The message is shown to the instructor, so it says
-    what went wrong in words and never carries a student's data."""
+    """A clip could not be made or found."""
 
 
 class EncoderUnavailableError(ClipError):
-    """No usable ffmpeg. Every clip fails with this reason until it is installed."""
+    """No usable ffmpeg."""
 
 
 class ClipEncodingError(ClipError):
@@ -72,14 +57,11 @@ class ClipMissingError(ClipError):
 
 
 class FrameBuffer(Protocol):
-    """A rolling window of recent frames from one camera. Nothing in it is ever persisted."""
+    """A rolling window of recent frames from one camera."""
 
     def append(self, frame: Frame) -> None: ...
 
-    def covering(self, start: datetime) -> list[Frame]:
-        """What the camera showed from `start` on, oldest first: the last frame received at or
-        before `start` (the picture on screen at that instant), then every later frame."""
-        ...
+    def covering(self, start: datetime) -> list[Frame]: ...
 
     def latest(self) -> Frame | None: ...
 
@@ -97,11 +79,7 @@ class ClipEncoder(Protocol):
         crop: Crop | None,
         destination: Path,
     ) -> EncodedClip:
-        """Write an H.264 MP4 of `frames` between `start` and `end` to `destination`.
-
-        Blocking and CPU-heavy: callers run it in a worker thread, never on the event loop.
-        Raises `ClipError` (or a subclass) with a reason a person can read.
-        """
+        """Write an H.264 MP4 of `frames` between `start` and `end` to `destination`."""
         ...
 
 
@@ -115,13 +93,13 @@ class ClipStorage(Protocol):
         ...
 
     def size(self, key: str) -> int:
-        """Bytes stored under `key`. Raises `ClipMissingError`."""
+        """Bytes stored under `key`."""
         ...
 
     def read(self, key: str, start: int, end: int) -> Iterator[bytes]:
-        """Bytes `start`..`end` inclusive, in chunks. Raises `ClipMissingError`."""
+        """Bytes `start`..`end` inclusive, in chunks."""
         ...
 
     def delete(self, key: str) -> None:
-        """Remove the file. Deleting what is already gone is not an error."""
+        """Remove the file."""
         ...

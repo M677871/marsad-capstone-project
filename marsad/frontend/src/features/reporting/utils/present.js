@@ -1,6 +1,3 @@
-// How report values are shown. Every status has a text or symbol as well as a colour, so nothing
-// depends on colour alone; and a proctoring event is always "flagged for review", never a verdict.
-
 export const EVENT_LABEL = {
   face_not_visible: 'Face not visible',
   multiple_persons: 'More than one person',
@@ -30,8 +27,6 @@ export const PROMPT_LABEL = {
 export const percent = (rate) =>
   rate === null || rate === undefined ? '—' : `${Math.round(rate * 100)}%`;
 
-/** A moment, compactly: "6 Oct, 15:37" — with the year only when it is not this year, so a report
- * reopened later still says when. */
 export const when = (iso) => {
   if (!iso) return '—';
   const moment = new Date(iso);
@@ -46,11 +41,6 @@ export const shortDate = (isoDate) =>
     ? new Date(`${isoDate}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' })
     : '—';
 
-/**
- * One matrix cell. `cell` is the API's record (or null); `inSession` says whether the student's
- * section was part of that session; `finalized` whether the session is. Returns what to draw and
- * what to say for it.
- */
 export function cellView(cell, { inSession, finalized }) {
   if (!cell) {
     if (!inSession) return { kind: 'none', symbol: '', text: 'Not in this session’s sections' };
@@ -70,14 +60,12 @@ export function cellView(cell, { inSession, finalized }) {
   return { kind: base, symbol: present ? '✓' : '✗', text: present ? 'Present' : 'Absent' };
 }
 
-/** Who set a record, in words. */
 export function markedBy(cell) {
   if (!cell) return '—';
   if (cell.marked_by === 'ai') return 'AI';
   return cell.marked_by_name ? `Instructor (${cell.marked_by_name})` : 'Instructor';
 }
 
-/** The hover/focus details for one cell: time detected, confidence, who marked it. */
 export function cellDetails(cell, column) {
   const lines = [`${shortDate(column.session_date)} ${onlyTime(column.start_time)}`];
   if (!column.finalized) lines.push('Draft session — not counted until finalized');
@@ -96,7 +84,6 @@ export function eventLabel(type) {
   return EVENT_LABEL[type] ?? type;
 }
 
-/** A flag's model confidence; an instructor's own flag has none, and says so with a dash. */
 export function eventConfidence(event) {
   return event.confidence != null ? `${Math.round(event.confidence * 100)}%` : '—';
 }

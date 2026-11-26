@@ -1,5 +1,3 @@
-"""What the reports read: one module per report, and the scope every report shares."""
-
 from app.features.reporting.repositories import (
     daily_digest_repository,
     exam_report_repository,

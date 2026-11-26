@@ -1,21 +1,3 @@
-"""Answering a drop-decision prompt (spec §4.6, the Yes/No paths).
-
-This is the **only** place in Mrsad that writes to the SIS, and the order is not negotiable:
-
-    1. the SIS accepts the drop        (the university's system of record)
-    2. only then does Mrsad change anything locally
-    3. both are logged
-
-If step 1 fails, **nothing local changes**. A student "dropped in Mrsad but still enrolled in
-the SIS" is the data-integrity problem the spec calls out by name, and the instructor is shown
-the error and can retry — the SIS endpoint is idempotent, so retrying is safe.
-
-The reverse ordering would be worse in a subtle way: the local write would almost always
-succeed, so the failure would show up as a Mrsad record that quietly disagrees with the
-registrar, which nobody would notice until a student was marked absent from a course they had
-supposedly left.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -76,15 +58,12 @@ async def decide_yes(
     student, course, section = await _prompt_context(session, prompt)
 
     try:
-        # Step 1. Mrsad's own service key AND the acting instructor's SIS token, so the SIS
-        # independently authorizes the drop rather than trusting us.
         await sis_client.drop_enrollment(
             section.sis_section_id,
             student.sis_student_id,
             acting_user_token=principal.token,
         )
     except SISError as exc:
-        # Step 1 failed: change NOTHING locally. Record why, so the instructor can retry.
         prompt.status = DropPromptStatus.SIS_FAILED
         prompt.last_error = str(exc)
         await session.flush()
@@ -98,7 +77,6 @@ async def decide_yes(
             details={"prompt_id": str(prompt.id)},
         ) from exc
 
-    # Step 2. The SIS said yes, so now Mrsad may agree with it.
     await absence_automation.mark_dropped_locally(
         session,
         student_id=prompt.student_id,
@@ -113,7 +91,6 @@ async def decide_yes(
     prompt.reason = reason
     prompt.last_error = None
 
-    # Step 3.
     session.add(
         ManualOverrideLog(
             performed_by=principal.sis_user_id,
@@ -152,7 +129,6 @@ async def decide_no(
     prompt.decided_at = now
     prompt.reason = reason
 
-    # `count_at_last_no` is what makes the next prompt fire `re_ask_interval` absences later.
     state = await session.scalar(
         select(AbsenceAutomationState).where(
             AbsenceAutomationState.student_id == prompt.student_id,
@@ -178,8 +154,6 @@ async def decide_no(
             count=prompt.absence_count,
             course_name=course.course_name,
         ),
-        # Keyed to this prompt: a later "No" at a higher count is a different reminder and is
-        # sent, but answering the same prompt twice is not.
         scope=str(prompt.id),
         course_id=prompt.course_id,
         student_id=prompt.student_id,
@@ -205,12 +179,7 @@ async def decide_no(
 
 
 def publish_prompt(hub: EventHub, prompt: DropDecisionPrompt, *, university_id: uuid.UUID) -> None:
-    """Spec §4.6: a drop prompt is a live alert **plus** a dashboard item, and never an email.
-
-    Every path that can create one publishes through here — finalizing a session, and an exam
-    whose grace window closed. An absence reached the drop threshold in an exam hall exactly as
-    it could in a lecture, and the instructor should hear about it the same way.
-    """
+    """Spec §4.6: a drop prompt is a live alert **plus** a dashboard item, and never an email."""
     hub.publish(
         Event(
             type="drop_prompt.created",

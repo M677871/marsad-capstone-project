@@ -13,11 +13,6 @@ import { TABS, dateRangeProblem, hasScope, readFilters, readTab, withChanges } f
 import { initialTable } from '../utils/table.js';
 import '../styles/reports.css';
 
-/**
- * The report workspace (spec §4.7, pulled and never pushed): Semester → Course → Section, then
- * Overview, Attendance Matrix, Students, Exams and Sessions. The filters, the tab and whatever
- * is open live in the URL, so a view can be bookmarked or shared with someone who may see it.
- */
 export default function ReportsWorkspace() {
   const [params, setParams] = useSearchParams();
   const filters = readFilters(params);
@@ -29,8 +24,6 @@ export default function ReportsWorkspace() {
     [setParams],
   );
 
-  // With nothing chosen yet, open on the first semester and course, written into the URL so the
-  // view is bookmarkable from the start.
   const scoped = hasScope(filters);
   useEffect(() => {
     const semesters = index.data?.semesters ?? [];
@@ -42,7 +35,6 @@ export default function ReportsWorkspace() {
     }
   }, [scoped, filters.semester, filters.course, index.data, update]);
 
-  // Each tab keeps its own sort, page, search and column choices while you move between tabs.
   const [tables, setTables] = useState(() => ({
     matrix: initialTable(),
     students: initialTable(),

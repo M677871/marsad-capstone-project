@@ -1,14 +1,5 @@
-// WebSocket clients for live attendance (plan §7.3).
-//
-// The token goes in the FIRST MESSAGE, never the URL: a query string ends up in server logs and
-// in document.referrer, which is the same reason the SIS login uses a fragment (§6.2).
-
 import { WS_URL } from '../../config/env.js';
 
-/**
- * Live attendance events for the sections this user can see.
- * Reconnects with a backoff, because a lecture outlasts a flaky wifi connection.
- */
 export function openEventStream({ token, onEvent, onStatus }) {
   let socket = null;
   let attempt = 0;
@@ -31,7 +22,6 @@ export function openEventStream({ token, onEvent, onStatus }) {
     socket.onclose = () => {
       if (closed) return;
       onStatus?.('reconnecting');
-      // 1s, 2s, 4s… capped: a classroom should recover on its own without hammering the API.
       timer = setTimeout(connect, Math.min(1000 * 2 ** attempt++, 15000));
     };
   };
@@ -44,16 +34,8 @@ export function openEventStream({ token, onEvent, onStatus }) {
   };
 }
 
-/**
- * Streams JPEG frames for one attendance session.
- *
- * Sends the next frame only after the server acknowledges the previous one, so a slow CPU slows
- * the capture rate instead of building a queue of stale frames. Attendance gains nothing from a
- * frame that is ten seconds old.
- */
 export function openCameraStream({
   token,
-  // A paired room camera has no SIS account; its exam code is the whole credential.
   cameraCode,
   sessionId,
   sessionKind = 'attendance',
@@ -72,7 +54,7 @@ export function openCameraStream({
     try {
       blob = await grabFrame();
     } catch {
-      blob = null; // a camera that stopped mid-session: skip this tick and try the next
+      blob = null;
     }
     if (stopped) return;
     if (!blob) {
@@ -84,7 +66,6 @@ export function openCameraStream({
 
   socket.onopen = () => {
     if (cameraCode) {
-      // One message, and the server already knows which exam it belongs to.
       socket.send(JSON.stringify({ type: 'camera_code', code: cameraCode }));
       return;
     }

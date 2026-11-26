@@ -1,9 +1,3 @@
-"""Checking a fresh capture against the enrolled students: the honest "did enrollment work".
-
-The capture is matched against the whole university, not just the expected student, so a capture
-that looks more like somebody else is reported as such instead of being quietly confirmed.
-"""
-
 import uuid
 from dataclasses import dataclass
 
@@ -20,7 +14,6 @@ from app.features.enrollment.services import agreement_service, recognition_serv
 @dataclass(frozen=True)
 class Verification:
     decision: MatchDecision
-    #: The two nearest students, nearest first.
     candidates: list[Candidate]
     faces_detected: int
     model_version: str

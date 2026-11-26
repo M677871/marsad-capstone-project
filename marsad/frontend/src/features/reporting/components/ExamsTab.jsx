@@ -7,7 +7,6 @@ import { apiFilters } from '../utils/filters.js';
 import { when } from '../utils/present.js';
 import { exportQuery } from '../utils/table.js';
 
-/** The exams in scope; open one for its post-exam report. */
 export default function ExamsTab({ filters, table, openExam, onOpenExam }) {
   const { token } = useAuth();
   const [state, setState] = table;

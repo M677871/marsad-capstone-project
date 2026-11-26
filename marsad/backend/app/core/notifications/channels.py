@@ -1,18 +1,3 @@
-"""Email (SMTP) and WhatsApp (Twilio) delivery (plan §9.5).
-
-Both are the real integrations — `aiosmtplib` and the Twilio REST SDK. Neither is mocked or
-simulated anywhere in the application: if a channel cannot send, it says so and the attempt is
-recorded as **failed**.
-
-The rule these classes exist to enforce (root CLAUDE.md, "External services fail loudly"):
-
-> **Nothing is ever reported as sent when it was not.**
-
-So there are exactly two outcomes from `send()`: it returns (the provider accepted the message)
-or it raises `DeliveryError` with a reason a human can act on. There is no third "well, we tried"
-state, and a missing credential is a `DeliveryError` like any other failure — not a silent skip.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -30,12 +15,11 @@ E164 = re.compile(r"^\+[1-9]\d{6,14}$")
 
 
 class DeliveryError(Exception):
-    """A notification could not be delivered. The message is written for the log and the UI."""
+    """A notification could not be delivered."""
 
 
 class NotConfiguredError(DeliveryError):
-    """The channel has no credentials. A distinct type so the UI can say "not set up" rather
-    than "failed", while the log still records a failure either way."""
+    """The channel has no credentials."""
 
 
 class Channel(ABC):
@@ -106,8 +90,6 @@ class EmailChannel(Channel):
                 timeout=self._settings.smtp_timeout_seconds,
             )
         except Exception as exc:
-            # Includes an unreachable host, a refused login and a rejected recipient. The
-            # provider's own words are more useful than anything we could paraphrase.
             raise DeliveryError(f"SMTP refused the message: {type(exc).__name__}: {exc}") from exc
 
 
@@ -142,8 +124,6 @@ class WhatsAppChannel(Channel):
 
         number = self.require_ready(to)
         if not E164.match(number):
-            # The number itself is already on the log row (recipient_address); it is not repeated
-            # into an error string that could be copied or logged elsewhere.
             raise DeliveryError(
                 "the phone number on file is not in E.164 format (expected +<country><number>); "
                 "correct it in the SIS"
@@ -162,8 +142,6 @@ class WhatsAppChannel(Channel):
             return str(sent.sid)
 
         try:
-            # The Twilio SDK is synchronous, so it goes to a thread rather than blocking the
-            # event loop for the length of an HTTP round trip.
             sid = await asyncio.wait_for(
                 asyncio.to_thread(deliver), timeout=self._settings.twilio_timeout_seconds
             )

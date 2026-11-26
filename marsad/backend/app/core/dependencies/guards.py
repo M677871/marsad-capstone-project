@@ -1,5 +1,3 @@
-"""The two separate authentication guards: SIS users (by role) and the Platform Admin."""
-
 from collections.abc import Awaitable, Callable
 from typing import Annotated
 

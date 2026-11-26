@@ -1,5 +1,3 @@
-"""Finding the drop prompt an instructor answers (spec §4.6)."""
-
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession

@@ -1,11 +1,3 @@
-"""Live attendance (spec §4.4, D3): start, watch, end, review, finalize.
-
-What other code may use: the router, the two tables, the attendance service (rosters, counts,
-visible sections), the live registry, the ticker's job, and the camera stream the WebSocket
-endpoint runs. Loaded on first use (core/surface.py): attendance and absence automation use each
-other.
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

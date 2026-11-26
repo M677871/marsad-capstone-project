@@ -1,14 +1,3 @@
-"""The one-page login, POST /api/auth/login (added 2026-11-07).
-
-A Platform Admin is verified locally and never reaches the SIS; anyone else is signed in at the
-SIS server to server, and the SIS's token comes back unchanged and passes the unchanged
-`verify_sis_token`. Every refusal is one generic 401; both limiters answer 429; the password
-never appears in a response, an error body, a log line or an exception.
-
-The SIS is the respx contract double (tests/fake_sis.py) with a `POST /auth/login` added here.
-Every password is generated when this module loads: none is written down anywhere.
-"""
-
 import json
 import logging
 import secrets
@@ -34,7 +23,6 @@ from tests.fake_sis import FAKE_SIS_URL, FakeSIS
 SIS_PASSWORD = secrets.token_urlsafe(18)
 ADMIN_PASSWORD = secrets.token_urlsafe(18)
 ADMIN = "platform.admin@mrsad.example"
-#: email -> (SIS user id, role, active)
 SIS_USERS = {
     "dir@u1.example": ("USR-DIR", "director", True),
     "i1@u1.example": ("USR-I1", "instructor", True),
@@ -114,9 +102,6 @@ async def log_in(api: Api, identifier: str, password: str) -> httpx.Response:
     return await api.client.post(LOGIN, json={"identifier": identifier, "password": password})
 
 
-# -- university users, signed in at the SIS -----------------------------------------------------
-
-
 @pytest.mark.parametrize(
     ("email", "role"),
     [
@@ -135,7 +120,6 @@ async def test_a_university_user_gets_the_sis_token_unchanged(
     assert body["token_type"] == "bearer"
     assert 3500 <= body["expires_in"] <= 3600
     assert logins.calls == [email]
-    # The existing validation accepts it, with the claims the SIS put in.
     claims = await verify_sis_token(
         body["access_token"], site.app.state.sis_client, issuer="mrsad-mock-sis", audience="mrsad"
     )
@@ -152,7 +136,6 @@ async def test_after_login_the_app_behaves_as_before(site: Api, logins: SISLogin
     me = await site.client.get("/api/me", headers=bearer(token))
     assert me.status_code == 200, me.text
     assert me.json()["role"] == "instructor"
-    # A SIS token still never grants admin access.
     assert (
         await site.client.get("/api/admin/universities", headers=bearer(token))
     ).status_code == 401
@@ -164,9 +147,6 @@ async def test_the_identifier_is_trimmed_and_case_folded_like_the_sis(
     response = await log_in(site, "  DIR@U1.Example ", SIS_PASSWORD)
     assert response.status_code == 200
     assert logins.calls == ["dir@u1.example"]
-
-
-# -- the Platform Admin, verified locally ---------------------------------------------------------
 
 
 async def test_the_platform_admin_signs_in_locally_and_the_sis_is_never_called(
@@ -181,7 +161,6 @@ async def test_the_platform_admin_signs_in_locally_and_the_sis_is_never_called(
         body["access_token"], secret=site.settings.admin_jwt_secret.get_secret_value()
     )
     assert logins.calls == []
-    # An admin token still never grants university access.
     assert (
         await site.client.get("/api/me", headers=bearer(body["access_token"]))
     ).status_code == 401
@@ -196,23 +175,19 @@ async def test_a_wrong_admin_password_is_never_forwarded_to_the_sis(
     assert logins.calls == []
 
 
-# -- one generic refusal --------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     ("identifier", "password"),
     [
-        ("dir@u1.example", "wrong-" + SIS_PASSWORD),  # wrong password
-        ("nobody@u1.example", SIS_PASSWORD),  # unknown user
-        ("st4@u1.example", SIS_PASSWORD),  # inactive at the SIS (403 there)
-        ("", SIS_PASSWORD),  # empty identifier
-        ("dir@u1.example", ""),  # empty password
-        ("x" * 250 + "@u1.example", SIS_PASSWORD),  # longer than any address
-        ("dir@u1.example", "p" * 129),  # longer than the SIS allows
-        ("dana", SIS_PASSWORD),  # a "username": no account is one
-        ("dir@u1.example\x00", SIS_PASSWORD),  # odd characters
+        ("dir@u1.example", "wrong-" + SIS_PASSWORD),
+        ("nobody@u1.example", SIS_PASSWORD),
+        ("st4@u1.example", SIS_PASSWORD),
+        ("", SIS_PASSWORD),
+        ("dir@u1.example", ""),
+        ("x" * 250 + "@u1.example", SIS_PASSWORD),
+        ("dir@u1.example", "p" * 129),
+        ("amine", SIS_PASSWORD),
+        ("dir@u1.example\x00", SIS_PASSWORD),
     ],
-    # Named cases: a parameter value (a password) must never become part of a test id.
     ids=[
         "wrong-password",
         "unknown-user",
@@ -237,7 +212,7 @@ async def test_every_refusal_is_the_same_401(
 async def test_input_no_account_can_have_never_reaches_the_sis(
     site: Api, logins: SISLogins
 ) -> None:
-    for identifier, password in [("", "x"), ("dana", SIS_PASSWORD), ("dir@u1.example", "p" * 129)]:
+    for identifier, password in [("", "x"), ("amine", SIS_PASSWORD), ("dir@u1.example", "p" * 129)]:
         await log_in(site, identifier, password)
     assert logins.calls == []
 
@@ -246,14 +221,11 @@ async def test_a_failure_takes_at_least_the_minimum_time(fake_sis: FakeSIS) -> N
     settings = make_settings(login_failure_min_seconds=0.4)
     async for site in build_api(settings, fake_sis):
         SISLogins(site.sis)
-        for identifier in ("nobody@u1.example", "dana"):
+        for identifier in ("nobody@u1.example", "amine"):
             started = time.monotonic()
             response = await log_in(site, identifier, "whatever")
             assert response.status_code == 401
             assert time.monotonic() - started >= 0.4
-
-
-# -- the SIS unavailable ------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -279,19 +251,15 @@ async def test_the_sis_being_down_does_not_count_towards_the_limits(
     assert (await log_in(site, "dir@u1.example", SIS_PASSWORD)).status_code == 200
 
 
-# -- brute force ----------------------------------------------------------------------------------
-
-
 async def test_too_many_attempts_on_one_identifier_lock_it(site: Api, logins: SISLogins) -> None:
     limit = site.settings.login_max_failures_per_identifier
     for _ in range(limit):
         assert (await log_in(site, "dir@u1.example", "wrong")).status_code == 401
-    locked = await log_in(site, "dir@u1.example", SIS_PASSWORD)  # even the right password
+    locked = await log_in(site, "dir@u1.example", SIS_PASSWORD)
     assert locked.status_code == 429
     assert locked.json()["error"]["code"] == "too_many_attempts"
     assert locked.headers["retry-after"] == str(site.settings.login_window_seconds)
     assert len(logins.calls) == limit, "a locked identifier never reaches the SIS"
-    # Another account, and the other endpoints, are not affected.
     assert (await log_in(site, "i1@u1.example", SIS_PASSWORD)).status_code == 200
     admin = await site.client.post(
         "/api/admin/auth/login", json={"email": ADMIN, "password": ADMIN_PASSWORD}
@@ -325,22 +293,19 @@ async def test_a_success_clears_the_identifier_count(site: Api, logins: SISLogin
         assert (await log_in(site, "dir@u1.example", "wrong")).status_code == 401
 
 
-# -- the password never shows ------------------------------------------------------------------
-
-
 async def test_the_password_is_in_no_response_body_and_no_log(
     site: Api, logins: SISLogins, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
     bodies: list[str] = []
     cases: list[dict[str, Any]] = [
-        {"identifier": "dir@u1.example", "password": SIS_PASSWORD},  # success
-        {"identifier": "dir@u1.example", "password": SIS_PASSWORD + "x"},  # wrong
-        {"identifier": ADMIN, "password": SIS_PASSWORD},  # admin, wrong
-        {"identifier": "dir@u1.example", "password": SIS_PASSWORD * 60},  # over the field cap: 422
-        {"identifier": ["not", "a", "string"], "password": SIS_PASSWORD},  # wrong type: 422
-        {"password": SIS_PASSWORD},  # missing identifier: 422
-        {"identifier": "dir@u1.example", "password": 12345678901234567890},  # number: 422
+        {"identifier": "dir@u1.example", "password": SIS_PASSWORD},
+        {"identifier": "dir@u1.example", "password": SIS_PASSWORD + "x"},
+        {"identifier": ADMIN, "password": SIS_PASSWORD},
+        {"identifier": "dir@u1.example", "password": SIS_PASSWORD * 60},
+        {"identifier": ["not", "a", "string"], "password": SIS_PASSWORD},
+        {"password": SIS_PASSWORD},
+        {"identifier": "dir@u1.example", "password": 12345678901234567890},
     ]
     for case in cases:
         response = await site.client.post(LOGIN, json=case)

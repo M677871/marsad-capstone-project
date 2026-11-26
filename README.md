@@ -1,46 +1,107 @@
-# Mrsad + Mock SIS
+# Mrsad
 
-**Mrsad** is an AI attendance and exam-proctoring platform. A classroom camera recognises
-students and drafts the attendance register. The instructor reviews it and finalizes it, and
-repeated absences trigger warning letters and, eventually, a decision the instructor makes about
-dropping the student. In exams, room cameras take the register and flag conditions — a phone, a
-second person in a seat, a face that stays out of view — for the instructor to confirm or
-dismiss. **Nothing the model produces is final until a person says so.**
+**AI-assisted classroom attendance and exam proctoring, built as an extension to a university's
+Student Information System.**
+
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20inference-EE4C2C?logo=pytorch&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-5FA04E?logo=nodedotjs&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
+A classroom camera recognises students and **drafts** the attendance register. The instructor
+reviews it and clicks **Finalize**. Repeated absences send warning letters and eventually ask
+the instructor whether to drop the student. In exams, a room camera takes the register and
+**flags** situations for review: a phone, a second person in a seat, a face out of view for
+too long. Each flag comes with a short evidence clip. **Nothing the model produces is final
+until a person confirms it.**
 
 Mrsad plugs into a university's Student Information System (SIS). This repository includes a
-**mock SIS** to play that part. The two are completely separate systems: separate databases,
-separate code, and the only link between them is HTTP. Mrsad reads from the SIS, and writes to
-it exactly once — to drop a student, after an instructor says Yes.
+**mock SIS** that plays that part. The two are completely separate systems: separate code and
+separate databases, linked only by HTTP. Mrsad reads from the SIS and writes to it exactly
+once: dropping a student, after an instructor says Yes.
+
+## Features
+
+- **Passive attendance.** Faces are recognised from the webcam, and a student needs 3 confident
+  sightings within 10 seconds before being marked. Borderline matches become suggestions, never
+  marks.
+- **The right session, automatically.** Mrsad reads the SIS timetable in the university's
+  timezone, so instructors never pick a course. They can add extra sessions.
+- **Exam proctoring per seat.** Automatic pre-attendance with a grace window, seat zones,
+  face-not-visible / extra-person / phone checks measured in seconds, and evidence clips
+  watched only inside Mrsad.
+- **Absence automation.** A warning letter (email + WhatsApp) at a threshold, then an
+  in-platform drop decision. A Yes drops the student in the SIS first, then in Mrsad.
+- **Reports, always pulled:**
+  - the post-exam report;
+  - the daily digest;
+  - the semester summary;
+  - the course history;
+  - a student's own record.
+- **Safe enrollment.** 3–5 photos, consistency and duplicate-face checks, and twins confirmed by
+  a director. Only vectors are stored, never photos.
+- **Accounts.** One sign-in page for every role. University users sign in with their SIS
+  account (RS256 tokens), and the Platform Admin has the only local account.
+
+## Architecture
+
+![System design](marsad/docs/design/01-system-design.svg)
+
+More diagrams are in [marsad/docs/design/](marsad/docs/design/):
+- ERDs;
+- sign-in;
+- the backend;
+- the ML pipeline, including the twin rule;
+- attendance and proctoring sequences;
+- the frontend;
+- deployment.
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Sign-in](marsad/docs/screenshots/login.png) **Sign-in:** one form for every role | ![Instructor dashboard](marsad/docs/screenshots/instructor-dashboard.png) **Dashboard:** a pending drop decision and today's session |
+| ![Attendance](marsad/docs/screenshots/attendance.png) **Attendance:** the session detected for right now, and extra sessions | ![Proctoring](marsad/docs/screenshots/proctoring.png) **Proctoring:** start an exam over one or more sections |
+| ![Reports](marsad/docs/screenshots/reports.png) **Reports:** a course's semester overview against its thresholds | ![Enrollment](marsad/docs/screenshots/enrollment.png) **Enrollment:** director only; photos are discarded |
+| ![Student record](marsad/docs/screenshots/student-record.png) **Student:** only their own record | ![Platform Admin](marsad/docs/screenshots/admin-console.png) **Platform Admin:** onboarding universities |
+
+The screenshots were taken after the end-to-end run, on the demo university's seed data.
+
+## Repository layout
 
 | Path | What | Port |
 |---|---|---|
-| `SIS/backend_sis/` | Mock SIS API (Node, Express, Prisma) | 4000 |
-| `SIS/frontend_sis/` | Mock SIS director console and hosted "Login with SIS" page | 5173 |
 | `marsad/backend/` | Mrsad API (Python, FastAPI, SQLAlchemy, pgvector) | 8000 |
 | `marsad/frontend/` | Mrsad dashboard (React) | 5174 |
-| `marsad/ML/` | The inference package `mrsad_ml` and the offline training notebook | — |
-| `marsad/docs/` | What is built (`ARCHITECTURE.md`), the plan (`IMPLEMENTATION_PLAN.md`), current state and known limitations (`PROGRESS.md`) | — |
+| `marsad/ML/` | the inference package `mrsad_ml`, evaluation scripts, the Colab training notebook | — |
+| `marsad/infra/` | production Dockerfiles, `docker-compose.prod.yml`, Caddy, AWS scripts | — |
+| `marsad/docs/` | the documentation, diagrams, UI reference, screenshots, ML results | — |
+| `SIS/backend_sis/` | mock SIS API (Node, Express, Prisma) | 4000 |
+| `SIS/frontend_sis/` | mock SIS director console | 5173 |
+| `start.sh`, `stop.sh`, `scripts/` | start and stop everything locally (Windows, Git Bash) | — |
 
-Databases run in Docker: the SIS on 5433, and Mrsad (Postgres + pgvector) on 5434.
-
----
+The development databases run in Docker: the SIS on **5433**, and Mrsad (PostgreSQL + pgvector)
+on **5434**.
 
 ## What you need
-- **Docker** (Docker Desktop on Windows)
-- **Node 22** and npm
-- **Python 3.13** (on Windows the launcher is `py`)
-- **Chrome** (or Edge) for the camera pages
-- A webcam, for a live demo
-- **Internet once**, on Mrsad's first start: it downloads the stock VGGFace2 face-recognition
-  weights into torch's cache (`~/.cache/torch/checkpoints/`), and, if
-  `marsad/backend/yolo11n.pt` is missing, Ultralytics downloads YOLO's weights too. Neither is
-  in git.
+
+- **Docker** (Docker Desktop on Windows).
+- **Node 22** and npm.
+- **Python 3.13** (on Windows the launcher is `py`).
+- **Chrome** (or Edge) for the camera pages, and a webcam for a live demo.
+- **Internet on Mrsad's first start.** It downloads the stock VGGFace2 weights into torch's cache,
+  and YOLO's `yolo11n.pt` if it is missing. Neither is in git.
 
 Nothing here trains a model. Inference runs on the CPU.
 
 ## First-time setup
-Every `.env` below is created by copying the `.env.example` next to it. Each variable is
-documented in the example file itself. No `.env` is ever committed.
+
+Every `.env` below is created by copying the `.env.example` next to it, and each variable is
+documented there. No `.env` is ever committed.
 
 **1. The databases** (from the repo root):
 ```bash
@@ -54,18 +115,12 @@ docker compose -f marsad/docker-compose.yml up -d
 ```bash
 cp .env.example .env    # DATABASE_URL, a long random SERVICE_KEY, SEED_PASSWORD
 npm install
-npm run keys:generate   # the RS256 keypair the SIS signs logins with (keys/, gitignored)
+npm run keys:generate   # the RS256 key pair the SIS signs logins with (keys/, git-ignored)
 npm run db:migrate
 npm run db:seed         # "Demo University": a director, two instructors, eight students
 ```
-`db:seed` prints the university's id, which you need once, when Mrsad onboards it. If you lose
-it, run `npm run db:seed` again: on a seeded database it only prints the id. Every seeded
-account's password is your `SEED_PASSWORD`. The accounts are:
-- `director@demo-university.example`
-- `ahmad.khalil@demo-university.example` and `rana.saab@demo-university.example`
-  (instructors)
-- a student per name, such as `sara.nassar@demo-university.example` and
-  `karim.aoun@demo-university.example`
+`db:seed` prints the university's id, which you need once, when Mrsad onboards it. Running it
+again on a seeded database only prints the id.
 
 **3. The Mrsad API** (`marsad/backend`):
 ```bash
@@ -78,8 +133,8 @@ cp .env.example .env    # DATABASE_URL, SIS_SERVICE_KEY = the SIS's SERVICE_KEY,
 .venv/Scripts/python -m alembic upgrade head
 .venv/Scripts/python -m app.cli create-platform-admin --email you@example.org   # prompts for a password
 ```
-pip will warn that facenet-pytorch "requires torchvision<0.18". That is expected, so don't
-downgrade torch.
+pip warns that facenet-pytorch "requires torchvision<0.18". That is expected; don't downgrade
+torch.
 
 **4. The two UIs:**
 ```bash
@@ -87,119 +142,100 @@ cd SIS/frontend_sis && npm install
 cd marsad/frontend && npm install
 ```
 
-**5. Email, so the letters really arrive (optional).** For a demo, run Mailpit, a local mail
-catcher, and add `SMTP_HOST=localhost`, `SMTP_PORT=1025`, `SMTP_STARTTLS=false` and
-`SMTP_FROM=Mrsad <mrsad@example.org>` to `marsad/backend/.env`:
+**5. Email (optional).** For a demo, run Mailpit, a local mail catcher:
 ```bash
 docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit
 ```
-Messages then appear at <http://localhost:8025>. **WhatsApp** needs a Twilio account
-(`TWILIO_*` in the same file; the sandbox is fine). Without it, every WhatsApp attempt is
-recorded as *failed*, with the reason — on purpose, so a missing setting is never mistaken for a
-sent message.
+Then add these lines to `marsad/backend/.env`:
+```
+SMTP_HOST=localhost
+SMTP_PORT=1025
+SMTP_STARTTLS=false
+SMTP_FROM=Mrsad <mrsad@example.org>
+```
+Letters appear at <http://localhost:8025>.
+
+**WhatsApp** needs a Twilio account (`TWILIO_*`; the sandbox is fine). Without one, every
+WhatsApp attempt is recorded as *failed* with the reason. Nothing is ever reported as sent when
+it wasn't.
+
+> **Seeded the SIS before the demo names changed?** Rename the demo people in place, without
+> reseeding, from `SIS/backend_sis`:
+> ```bash
+> node scripts/rename-demo-people.js --dry-run   # shows what would change
+> node scripts/rename-demo-people.js
+> ```
 
 ## Running it
-Four processes, in this order (the databases are already up):
+
 ```bash
-cd SIS/backend_sis  && npm run dev                                          # :4000
-cd SIS/frontend_sis && npm run dev                                          # :5173
-cd marsad/backend   && .venv/Scripts/python -m uvicorn app.main:app --port 8000   # :8000, ONE worker
-cd marsad/frontend  && npm run dev                                          # :5174
+bash start.sh          # starts both databases and opens the four apps in their own windows
+bash stop.sh           # stops the four apps (add --all to stop the databases too)
 ```
-Open <http://localhost:5174>. The API's startup log says whether face recognition is ready, and
-names any notification channel that is not set up. <http://localhost:8000/api/health> reports
-the same.
 
-## A first demo, step by step
-Plan on 15–20 minutes, with the presenter's own face as the student being recognised.
+Or by hand, in four terminals (with the databases already up):
+```bash
+cd SIS/backend_sis  && npm run dev                                              # :4000
+cd SIS/frontend_sis && npm run dev                                              # :5173
+cd marsad/backend   && .venv/Scripts/python -m uvicorn app.main:app --port 8000 # :8000, ONE worker
+cd marsad/frontend  && npm run dev                                              # :5174
+```
 
-> **Since 2026-11-07** both sign-ins below use the one sign-in form: type the email and password
-> and choose **Login** (the Platform Admin and the director alike).
+Open <http://localhost:5174>. <http://localhost:8000/api/health> shows whether face recognition
+is ready and which notification channels are set up.
 
-1. **Onboard the university.** On <http://localhost:5174>, choose *Login as Admin* and sign in
-   as the Platform Admin. Onboard the university with the id `db:seed` printed and the timezone
-   `Asia/Beirut`. Mrsad syncs the students, courses and timetable from the SIS. Sign out.
-2. **Set up as the director.** Choose *Login with SIS*, which opens the SIS's own sign-in page,
-   and sign in as `director@…`. In the menu under the director's name:
-   - **Absence automation:** pick a course, for example CS401, and set warning 1, drop 2,
-     ask again 1, so the demo reaches every step quickly.
-   - **Face enrollment:** pick a student on that course, for example Sara Nassar, and enroll
-     *the presenter's* face. Start the camera and take 3–5 photos, turning slightly between
-     them. Then use **Check it works**: it should say *Recognised*.
-3. **Take attendance as the instructor** (`ahmad.khalil@…`, who teaches CS401).
-   - Mrsad detects the session happening *now* from the SIS timetable, so there is no course to
-     pick. If nothing is scheduled at this moment, add an **extra session** covering now on the
-     Attendance page.
-   - **Take attendance → Start camera.** The presenter is marked present within a few seconds,
-     as *AI · unreviewed*. Click Confirm.
-   - Everyone else is listed as *Not seen yet*, not absent. **End session**, then **Finalize
-     attendance**: only now do the absences exist. The warning letters appear in Mailpit.
-4. **Run an exam.** On **Proctoring**, tick CS401-A and **Start exam**, then **Start camera**.
-   - The presenter shows as *seen*. Click **Settle the register now**: everyone else is marked
-     absent and notified.
-   - While it runs, hold a phone up for a few seconds, or have someone lean into the seat. A flag
-     appears under *Flagged for review*: **Confirm** or **Dismiss** it. It is a flag, not a
-     verdict.
-   - To show a second camera: *Get a pairing code*, open `http://localhost:5174/camera` in
-     another tab, and enter it.
-   - **End exam.**
-5. **Decide on a drop.** The dashboard now shows *Needs your decision*, grouped by course.
-   - **No** keeps the student and sends them a reminder.
-   - **Yes** drops them **in the SIS first**, then in Mrsad. This is a real write to your SIS
-     database; re-enroll the student in the SIS console afterwards if you want them back.
-6. **Reports.** The semester summary, a single day, and the exam report. They are read when
-   opened and never emailed.
-7. **A student's view.** Sign in as one of the absent students, such as `karim.aoun@…`. They
-   see their own record and no one else's. Help is written for students too.
+## Demo accounts and what each role does
 
-### What to tell someone before they demo it
-- **Use Chrome on `localhost`.** Browsers only allow the camera on localhost or https. Allow the
-  camera when asked.
-- **Enroll and check the presenter's face beforehand**, in the demo room's light. Recognition
-  wants a clear, lit face at a sensible distance; a face far across a room is not what the
-  camera path was built for.
-- **One CPU handles one camera comfortably.** One face is recognised in a couple of seconds, but
-  a sixteen-seat frame runs at about one frame a second. Every rule is measured in seconds, so
-  it is slower, not wrong.
-- **"There is no session scheduled right now" is correct behaviour, not a bug.** The timetable
-  is read in the university's timezone. Add an extra session.
-- **Nothing is final until Finalize.** Exam absences become final when the register settles.
-- **"Face not visible" needs 25 seconds without a face**, because students look down to write.
-  Someone writing steadily for half a minute will be flagged — for review, never as a
-  conclusion.
-- **WhatsApp shows "failed" without Twilio credentials.** That is the design: nothing is
-  reported as sent unless it was.
-- **Yes really drops the student in the SIS.** The SIS console can re-enroll them.
-- **A finalized session cannot be edited**, so review the list before clicking Finalize.
-- For a clean re-run, point both APIs at fresh databases (below) rather than wiping the team's.
+Every SIS account's password is the `SEED_PASSWORD` from `SIS/backend_sis/.env`.
+
+| Role | Account | What to try |
+|---|---|---|
+| Platform Admin | the email you gave `create-platform-admin` | onboard "Demo University" (the id `db:seed` printed, timezone `Asia/Beirut`); run a sync |
+| Director: **Amine Bitar** | `director@demo-university.example` | **Face enrollment** (3–5 photos, then *Check it works*); **Absence automation** thresholds per course; every report |
+| Instructor: **Dr. Charbel Fakhri** | `charbel.fakhri@demo-university.example` | CSIS222 A/B (Mon and Fri 08:00–09:30), CS401 A (Tue and Thu 11:00–12:30): attendance, exams, drop decisions |
+| Instructor: **Dr. Hamid El Debs** | `hamid.eldebs@demo-university.example` | CSIS290 A (Wed 14:00–15:30) |
+| Student | `sara.nassar@…`, `karim.aoun@…`, `maya.fares@…`, `omar.chami@…`, `lea.mansour@…`, `jad.karam@…`, `nour.hajj@…`, `tarek.salem@…` (all `@demo-university.example`) | their own attendance and exam record, and Help |
+
+**A 15-minute demo:**
+1. **Admin.** Sign in as the Platform Admin and onboard the university. Sign out.
+2. **Director.** Set CS401's thresholds to warning 1, drop 2, re-ask 1, so the demo reaches
+   every step quickly. Enroll the presenter's face as Sara Nassar.
+3. **Instructor (Dr. Charbel Fakhri).** Open **Attendance**. If no class is on right now, add an
+   **extra session** that covers now. Then:
+   1. **Take attendance → Start camera.** The presenter is marked *AI, unreviewed*.
+   2. **End session → Finalize.** Only now do absences exist, and the warning letters go out.
+4. **Exam.** On **Proctoring**, start an exam for CS401-A and start the camera. Hold up a phone
+   for a few seconds: a flag appears with its clip. **Confirm** or **Dismiss** it.
+5. **Drop decision.** The dashboard asks. **No** sends the student a reminder. **Yes** drops them
+   in the SIS first, then in Mrsad.
+6. **Reports, then a student.** Open the reports, then sign in as an absent student: they see
+   only themselves.
+
+**Good to know:**
+- **The camera needs `localhost` or HTTPS.**
+- **"There is no session scheduled right now" is correct behaviour** outside class times.
+- **"Face not visible" needs 25 seconds without a face,** because students look down to write.
+- **A finalized session can't be edited,** so review it before clicking Finalize.
 
 ## Tests
+
 | What | Where | Command |
 |---|---|---|
-| SIS API | `SIS/backend_sis` | `npm test` (uses the `sis_test` database), `npm run lint` |
-| SIS UI | `SIS/frontend_sis` | `npm test`, `npm run lint`, `npm run build` |
-| Mrsad API | `marsad/backend` | `.venv/Scripts/python -m pytest` (uses `mrsad_test`; `tests/live` runs only if the SIS is up, and expects a freshly seeded SIS), `ruff check .`, `mypy` |
+| Mrsad API | `marsad/backend` | `.venv/Scripts/python -m pytest` (uses `mrsad_test`; `tests/live` runs only when the SIS is up and freshly seeded), `ruff check .`, `mypy` |
 | Mrsad UI | `marsad/frontend` | `npm test`, `npm run lint`, `npm run build` |
-| End to end | `marsad/frontend`, `SIS/frontend_sis` | `npm run e2e` — see below |
+| SIS API | `SIS/backend_sis` | `npm test` (uses `sis_test`), `npm run lint` |
+| SIS UI | `SIS/frontend_sis` | `npm test`, `npm run lint`, `npm run build` |
+| End to end | `marsad/frontend`, `SIS/frontend_sis` | `npm run e2e` (below) |
 
 ### The end-to-end suite
+
 `marsad/frontend/e2e/full-chain.spec.js` drives the whole platform through both UIs against
-every real service and the real face model, as the demo above does:
-- onboarding, thresholds, enrollment by camera, and live attendance with Finalize;
-- warning letters, an exam with a paired camera, and the notices;
-- a No and a Yes, the reports, and a student's view.
+every real service and the real face model. A video built from photos of one person in the
+public LFW dataset stands in for the webcam. The chain **writes to both systems**, so run it
+only against throwaway databases:
 
-Chromium's webcam is replaced by a video built from real photographs of one person in the LFW
-dataset. `make_y4m.py` reads them from `~/scikit_learn_data/lfw_home/lfw_funneled/`. To download
-them once, run
-`backend/.venv/Scripts/python -c "from sklearn.datasets import fetch_lfw_pairs; fetch_lfw_pairs(funneled=True)"`
-from `marsad/`. `security.spec.js` checks the running stack's headers,
-CORS, token handling and rate limits.
-
-The chain **writes to both systems**, so it only runs with `E2E_ALLOW_MUTATIONS=1` and
-`E2E_ALLOW_SIS_MUTATIONS=1`. Run it against throwaway databases, never the team's:
 ```bash
-# throwaway databases and mail (any free ports)
+# throwaway databases and mail
 docker run -d --name e2e-sis-db   -e POSTGRES_USER=sis   -e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=sis   -p 15433:5432 postgres:17
 docker run -d --name e2e-mrsad-db -e POSTGRES_USER=mrsad -e POSTGRES_PASSWORD=e2e -e POSTGRES_DB=mrsad -p 15434:5432 pgvector/pgvector:pg17
 docker run -d --name e2e-mail -p 1025:1025 -p 8025:8025 axllent/mailpit
@@ -217,11 +253,10 @@ export DATABASE_URL=postgresql+asyncpg://mrsad:e2e@localhost:15434/mrsad
 SMTP_HOST=localhost SMTP_PORT=1025 SMTP_STARTTLS=false SMTP_FROM="Mrsad <mrsad@e2e.example.org>" \
   .venv/Scripts/python -m uvicorn app.main:app --port 8000
 
-# both UIs: npm run dev in each, or the production builds (npm run build) behind their nginx
-# configs (marsad/frontend/nginx.conf, SIS/frontend_sis/deploy/nginx.conf)
+# both UIs: npm run dev in each
 
-# the two camera videos (from marsad/). <videos> is an absolute folder outside the repo, written
-# the way Chrome expects it on your OS (on Windows, for example C:/temp/mrsad-e2e, not /tmp/...)
+# the two camera videos (from marsad/); <videos> is an absolute folder outside the repo
+backend/.venv/Scripts/python -c "from sklearn.datasets import fetch_lfw_pairs; fetch_lfw_pairs(funneled=True)"
 backend/.venv/Scripts/python frontend/e2e/make_y4m.py Abdullah_Gul <videos>/enroll.y4m --limit 3 --seconds 6
 backend/.venv/Scripts/python frontend/e2e/make_y4m.py Abdullah_Gul <videos>/camera.y4m --skip 3 --seconds 12
 
@@ -231,23 +266,41 @@ E2E_ENROLL_Y4M=<videos>/enroll.y4m E2E_CAMERA_Y4M=<videos>/camera.y4m \
 E2E_ALLOW_MUTATIONS=1 E2E_ALLOW_SIS_MUTATIONS=1 PW_CHANNEL=chrome npm run e2e
 E2E_PASSWORD=<SEED_PASSWORD> E2E_ALLOW_MUTATIONS=1 PW_CHANNEL=chrome npm run e2e
 
-# afterwards: stop the processes, then
+# afterwards
 docker rm -f e2e-sis-db e2e-mrsad-db e2e-mail
 ```
-Run the chain on a fresh stack each time, because it onboards the university. Run the SIS's
-specs after Mrsad's: they add a course to the SIS.
 
-## Deploying
-There is no production deployment in this repository, but every requirement is written down in
-[ARCHITECTURE.md §10.7](marsad/docs/ARCHITECTURE.md): TLS, the nginx configs
-(`marsad/frontend/nginx.conf`, `SIS/frontend_sis/deploy/nginx.conf`), exact CORS origins, `ENVIRONMENT=production`, a single API worker, and secrets
-from a secret store. There is deliberately no full-stack compose file; §10.8 explains why.
+**When to run it:**
+- **Use a fresh stack each time,** because the chain onboards the university.
+- **Avoid the seeded class times:** Mon/Fri 07:00–09:35 and Tue/Thu 10:00–12:35, local time.
+  The chain's extra session would overlap them.
 
-## Where to read more
-- [marsad/docs/PROGRESS.md](marsad/docs/PROGRESS.md) — the current state, every check performed,
-  and **the known limitations with the decision behind each**
-- [marsad/docs/ARCHITECTURE.md](marsad/docs/ARCHITECTURE.md) — what is built and how it works
-- [marsad/docs/IMPLEMENTATION_PLAN.md](marsad/docs/IMPLEMENTATION_PLAN.md) — the plan and every
-  technical decision (§16)
-- [marsad/docs/ML_EVALUATION.md](marsad/docs/ML_EVALUATION.md) — how the face model was chosen
-- `marsad/project idea/MRSAD_PROJECT_DOCUMENTATION.md` — the specification (read-only)
+`security.spec.js` is read-only and checks headers, CORS, token handling and rate limits.
+
+## Deployment (optional)
+
+Production uses its own Docker Compose stack (`marsad/infra/docker-compose.prod.yml`, project
+`mrsad-prod`) behind Caddy with automatic HTTPS, on a single AWS EC2 instance. GitHub Actions
+runs CI on every push and pull request, and has a manual deploy workflow. **None of it changes
+the local setup above.**
+
+The beginner's guide, from an AWS account to HTTPS, is in
+[marsad/docs/deployment.md](marsad/docs/deployment.md).
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [project-overview.md](marsad/docs/project-overview.md) | what Mrsad does and why: roles, workflows, rules |
+| [backend.md](marsad/docs/backend.md) | the API: layout, endpoints, auth, runtime, configuration, tests |
+| [frontend.md](marsad/docs/frontend.md) | the UI: layout, routes, sign-in, cameras, tests |
+| [ml.md](marsad/docs/ml.md) | the models, thresholds, twins, proctoring checks, evaluation, limits |
+| [deployment.md](marsad/docs/deployment.md) | optional production deployment on AWS |
+| [design/](marsad/docs/design/) | numbered Mermaid diagrams with SVG exports |
+| [tutorials/](marsad/docs/tutorials/) | step-by-step walkthroughs of attendance and proctoring |
+
+## Team
+
+**Supervisor:** Dr. Charbel Fakhri
+
+**Contributors:** Miled Issa, George Frangieh, Abdallah Mawass

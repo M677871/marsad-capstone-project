@@ -88,7 +88,7 @@ export async function seedFixture(prisma) {
       include: { [role]: true },
     });
 
-  const director = await makeUser(university.id, 'director@test.example', 'director', { name: 'Dana Director' });
+  const director = await makeUser(university.id, 'director@test.example', 'director', { name: 'Amine Bitar' });
   const instructor = await makeUser(university.id, 'instructor@test.example', 'instructor', { name: 'Ian Instructor' }, { phone: '+96170000001' });
   const otherInstructor = await makeUser(university.id, 'other.instructor@test.example', 'instructor', { name: 'Olga Other' });
   const student1 = await makeUser(university.id, 'student1@test.example', 'student', { name: 'Sara One', student_number: 'S1' });

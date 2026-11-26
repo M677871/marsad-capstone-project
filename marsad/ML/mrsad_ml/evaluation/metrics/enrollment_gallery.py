@@ -1,7 +1,3 @@
-"""Who could be enrolled, the way the platform would enroll them: the first photos showing exactly
-one face, refused when any pair disagrees by more than the consistency rule allows.
-"""
-
 from __future__ import annotations
 
 import uuid

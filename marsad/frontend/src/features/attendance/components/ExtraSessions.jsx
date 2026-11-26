@@ -16,7 +16,6 @@ import { calendarDay, localToday } from '../utils/schedule-time.js';
 
 const emptyForm = () => ({ section_id: '', date: localToday(), start_time: '', end_time: '' });
 
-/** Spec §4.11 B: an extra session outside the regular SIS schedule, created here in Mrsad. */
 export function ExtraSessions() {
   const { request } = useAuth();
   const queryClient = useQueryClient();
@@ -49,7 +48,6 @@ export function ExtraSessions() {
 
   const remove = useMutation({
     mutationFn: (id) => deleteAdhocSession(request, id),
-    // "Added" describes the last thing done; once something is removed it no longer is.
     onMutate: () => setAdded(false),
     onSuccess: () => {
       setError(null);
@@ -66,7 +64,6 @@ export function ExtraSessions() {
     },
   });
 
-  // Said before sending, next to the times, rather than as an error from the server.
   const timesBackwards =
     form.start_time !== '' && form.end_time !== '' && form.end_time <= form.start_time;
 
@@ -129,7 +126,6 @@ export function ExtraSessions() {
       >
         <label className="field-grow">
           Course and section
-          {/* Only what this instructor actually teaches (spec §4.11 B). */}
           <select required {...field('section_id')}>
             <option value="">Choose a section…</option>
             {(sections.data ?? []).map((section) => (

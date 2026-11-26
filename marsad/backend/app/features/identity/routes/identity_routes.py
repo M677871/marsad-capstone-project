@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in identity_controller."""
-
 from fastapi import APIRouter
 
 from app.features.identity.controllers import identity_controller

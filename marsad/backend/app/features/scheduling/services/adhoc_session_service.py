@@ -1,8 +1,3 @@
-"""Extra attendance sessions an instructor adds outside the SIS timetable (spec §4.11 B).
-
-Operational scheduling only: an extra session stays in Mrsad and is never written back to the SIS.
-"""
-
 import uuid
 from datetime import datetime
 
@@ -71,8 +66,6 @@ async def delete_adhoc_session(
         await session.rollback()
         if not _attendance_refers_to_it(error):
             raise
-        # The attendance taken in it (and any absences it finalized) must outlive the timetable
-        # entry, so the database refuses the delete; say so instead of failing with a 500.
         raise APIError(
             409,
             "attendance_taken",
@@ -83,10 +76,8 @@ async def delete_adhoc_session(
 
 
 def _attendance_refers_to_it(error: IntegrityError) -> bool:
-    """True when the refusal is attendance_sessions' foreign key to this extra session."""
-    # Under the asyncpg dialect the driver's own error, which names the table, is the cause.
     driver = getattr(error.orig, "__cause__", None) or error.orig
     return (
-        getattr(driver, "sqlstate", None) == "23503"  # foreign_key_violation
+        getattr(driver, "sqlstate", None) == "23503"
         and getattr(driver, "table_name", None) == "attendance_sessions"
     )

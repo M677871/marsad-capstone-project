@@ -1,5 +1,3 @@
-"""Schema-level guarantees: migrations match the models, and key invariants live in the database."""
-
 import os
 import subprocess
 import sys
@@ -100,8 +98,6 @@ async def _base_rows(session: AsyncSession) -> Rows:
         status=StudentStatus.ACTIVE,
         synced_at=NOW,
     )
-    # Plain foreign keys (no relationship()) are not ordered by the unit of work: insert parents
-    # first.
     session.add(university)
     await session.flush()
     session.add_all([semester, course, student])
@@ -224,7 +220,7 @@ async def test_only_one_open_drop_prompt_per_student_course_semester(
             )
 
         session.add_all([prompt(DropPromptStatus.NO), prompt(DropPromptStatus.PENDING)])
-        await session.commit()  # one decided prompt plus one open prompt is fine
+        await session.commit()
 
         session.add(prompt(DropPromptStatus.SIS_FAILED))
         with pytest.raises(IntegrityError, match="uq_drop_decision_prompts_open"):

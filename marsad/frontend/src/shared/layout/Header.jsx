@@ -10,14 +10,11 @@ import { UserMenu } from './UserMenu.jsx';
 export function Header() {
   const { me, signOut } = useAuth();
 
-  // The university logo is never hardcoded: it is fetched live from the SIS via the Mrsad API.
   const branding = useBranding();
 
   const name = me?.profile?.name ?? me?.sis_user_id ?? '';
   const universityName = branding.data?.name ?? me?.university?.name ?? '';
 
-  // Enrollment is a director-only administrative action (spec 4.3). Like the other tools it
-  // lives in the user menu rather than in the nav, which the spec fixes at five items.
   const menuLinks = [];
   if (me?.role === 'director') {
     menuLinks.push(['/enrollment', 'Face enrollment'], ['/course-settings', 'Absence automation']);

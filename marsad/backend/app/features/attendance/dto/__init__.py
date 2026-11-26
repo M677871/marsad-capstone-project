@@ -1,5 +1,3 @@
-"""Request/response models for live attendance (spec §4.4, plan §9.2)."""
-
 from app.features.attendance.dto.live_dto import (
     LiveSessionResponse,
     SuggestionDecision,

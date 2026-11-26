@@ -1,0 +1,18 @@
+{$MRSAD_SITE_ADDRESS} {
+	@api path /api/* /ws/*
+	handle @api {
+		reverse_proxy mrsad-api:8000
+	}
+	handle {
+		reverse_proxy mrsad-web:8080
+	}
+}
+
+{$SIS_SITE_ADDRESS} {
+	handle_path /sis-api/* {
+		reverse_proxy sis-api:4000
+	}
+	handle {
+		reverse_proxy sis-web:8080
+	}
+}

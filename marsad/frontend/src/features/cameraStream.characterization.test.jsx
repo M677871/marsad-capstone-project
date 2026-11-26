@@ -1,18 +1,8 @@
-// Characterization tests for the shared camera-stream hook (refactor item: useCameraStream).
-//
-// Written before the hook existed, against the three pages that each carried their own copy of the
-// camera-stream glue: live attendance, the live exam view, and the paired room-camera station.
-// They pass against that old code and then run unmodified against the hook. They drive the real
-// pages with a fake webcam and a scripted /ws/camera socket, and pin what the glue does:
-// credentials and binding, the status shown, what each ack does, errors, the end of a session,
-// pausing, and releasing the camera and the socket when the page goes away.
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BRANDING, INSTRUCTOR_ME, SESSION, mockApi, renderApp, sisSession } from '../test/utils.jsx';
-
-// -- fakes -------------------------------------------------------------------------------------
 
 class FakeSocket {
   static CONNECTING = 0;
@@ -41,7 +31,6 @@ class FakeSocket {
   addEventListener() {}
   removeEventListener() {}
 
-  // What the server does, scripted by the test.
   open() {
     this.readyState = FakeSocket.OPEN;
     this.onopen?.();
@@ -94,8 +83,6 @@ afterEach(() => {
     else delete HTMLVideoElement.prototype[name];
   }
 });
-
-// -- the three pages ------------------------------------------------------------------------------
 
 const SESSION_ID = 'sess-1';
 const EXAM_ID = 'exam-1';

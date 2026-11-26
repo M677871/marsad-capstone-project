@@ -1,22 +1,3 @@
-"""Check that the backend still follows docs/ARCHITECTURE_STANDARD.md (the layered features).
-
-    python scripts/check_structure.py        (run from marsad/backend)
-
-It reads the source only: nothing is imported, run or connected to. Every breach is printed, and
-the exit code is 1 if there is any.
-
-1. `app/` holds the composition root only, beside `core/` and `features/`.
-2. A feature (and a sub-feature) holds `__init__.py` and layer folders only, each a package.
-3. Core never imports a feature.
-4. A feature reaches another feature only through that feature's package (`app.features.x`).
-5. Controllers run no queries. A controller may still commit or roll back: the transaction
-   boundary stayed where it was.
-6. A routes module is a route table only: imports, `APIRouter(...)` and calls on its routers.
-7. Services do not import FastAPI, validators do no I/O, and repositories never commit.
-
-The only exemptions are the frozen pieces (ARCHITECTURE_STANDARD.md §7), listed in EXEMPT.
-"""
-
 from __future__ import annotations
 
 import ast
@@ -42,11 +23,8 @@ SUB_FEATURES = {"proctoring": {"clips"}, "reporting": {"workspace"}}
 QUERY_CALLS = {"execute", "scalar", "scalars", "get", "add", "add_all", "delete", "flush", "merge"}
 NO_IO_IMPORTS = ("sqlalchemy", "httpx", "fastapi", "app.core.database")
 
-#: Frozen pieces keep what they did (ARCHITECTURE_STANDARD.md §7).
 EXEMPT = {
-    # The absence state machine imports two features' tables directly.
     ("deep import", "app.features.absence_automation.services.state_machine"),
-    # The WebSocket authentication path looks up the session or exam it binds to.
     ("query in controller", "app.features.realtime.controllers.websocket_controller"),
 }
 
@@ -89,8 +67,6 @@ def check_feature(folder: Path, sub_features: set[str], problems: list[str]) -> 
 
 
 def is_route_table_statement(node: ast.stmt) -> bool:
-    """A docstring, an import, `name = APIRouter(...)`, `__all__`, an UPPER_CASE constant of route
-    metadata (`FILE_RESPONSE`), or a call on a router."""
     if isinstance(node, ast.Import | ast.ImportFrom):
         return True
     if isinstance(node, ast.AnnAssign | ast.Assign):

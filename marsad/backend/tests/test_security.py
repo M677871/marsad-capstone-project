@@ -1,15 +1,3 @@
-"""The Phase 10 security review, as tests that keep failing if the posture ever regresses.
-
-Each section is one claim from the review (docs/ARCHITECTURE.md §10):
-
-* the admin login limiter still blocks, recovers, and cannot be used to exhaust memory;
-* only allowlisted browser origins may call the API **or open its WebSockets**;
-* camera pairing — the one unauthenticated endpoint that does expensive work — is capped per
-  client and no longer stalls the event loop;
-* tokens, passwords and personal data do not reach the application log;
-* every route requires a login except a short, explicit public list.
-"""
-
 import asyncio
 import logging
 import time
@@ -51,9 +39,6 @@ class Clock:
         return self.now
 
 
-# -- the admin login limiter ------------------------------------------------------------------
-
-
 def test_the_limiter_blocks_at_the_threshold_and_recovers_when_the_window_passes() -> None:
     clock = Clock()
     limiter = FailureRateLimiter(3, 60, clock=clock)
@@ -62,7 +47,7 @@ def test_the_limiter_blocks_at_the_threshold_and_recovers_when_the_window_passes
         limiter.record_failure("ip|admin")
     assert limiter.is_blocked("ip|admin")
 
-    clock.now += 61  # every failure is now older than the window
+    clock.now += 61
     assert not limiter.is_blocked("ip|admin")
 
 
@@ -73,7 +58,7 @@ def test_the_window_slides_rather_than_resetting_all_at_once() -> None:
     clock.now += 40
     limiter.record_failure("k")
     assert limiter.is_blocked("k")
-    clock.now += 21  # the FIRST failure has aged out, the second has not
+    clock.now += 21
     assert not limiter.is_blocked("k")
     limiter.record_failure("k")
     assert limiter.is_blocked("k")
@@ -117,14 +102,11 @@ def test_admit_counts_an_attempt_before_its_outcome_is_known() -> None:
 async def test_a_burst_of_wrong_passwords_gets_the_allowance_and_no_more(
     api: Api, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Found in Phase 10: the limiter was checked when a request arrived but only counted once
-    bcrypt had answered, so attempts sent all at once all passed the check — twenty guesses got
-    through a limit of five. An attempt now counts the moment it is admitted."""
     await api.admin_token()
     real_verify = passwords.verify_password
 
     def slow_verify(password: str, password_hash: str) -> bool:
-        time.sleep(0.2)  # keep every attempt in flight at once, as a real burst would be
+        time.sleep(0.2)
         return real_verify(password, password_hash)
 
     monkeypatch.setattr(
@@ -156,7 +138,6 @@ async def test_a_successful_admin_login_clears_earlier_failures(api: Api) -> Non
         "/api/admin/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD}
     )
     assert ok.status_code == 200
-    # The count started again: a full allowance of mistakes is available before the lock.
     for _ in range(limit):
         wrong = await api.client.post(
             "/api/admin/auth/login", json={"email": ADMIN_EMAIL, "password": "wrong"}
@@ -166,9 +147,6 @@ async def test_a_successful_admin_login_clears_earlier_failures(api: Api) -> Non
         "/api/admin/auth/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD}
     )
     assert blocked.status_code == 429
-
-
-# -- CORS: HTTP ---------------------------------------------------------------------------------
 
 
 async def test_the_ui_origin_is_allowed_to_call_the_api(api: Api) -> None:
@@ -219,7 +197,6 @@ async def test_every_kind_of_response_carries_the_security_headers(api: Api) -> 
     for kind, response in responses.items():
         for name, value in expected.items():
             assert response.headers.get(name) == value, (kind, name)
-    # Added, never duplicated or overriding what a route set itself.
     assert responses["refusal"].headers["www-authenticate"] == "Bearer"
     assert len(responses["success"].headers.get_list("cache-control")) == 1
 
@@ -237,9 +214,6 @@ def test_the_origin_list_accepts_exact_origins_only(value: str) -> None:
 def test_exact_origins_are_accepted() -> None:
     settings = make_settings(cors_origins="http://localhost:5174, https://mrsad.example.edu")
     assert settings.cors_origins == ["http://localhost:5174", "https://mrsad.example.edu"]
-
-
-# -- CORS does not cover WebSockets, so the sockets check Origin themselves ----------------------
 
 
 @pytest.fixture
@@ -279,9 +253,6 @@ def test_the_ui_or_a_non_browser_client_gets_as_far_as_authentication(
         reply = socket.receive_json()
     assert reply["type"] == "error"
     assert reply["code"] == "bad_auth"
-
-
-# -- camera pairing -----------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -338,14 +309,11 @@ async def test_a_successful_pairing_clears_earlier_mistakes(pairing: Api) -> Non
 async def test_checking_pairing_codes_does_not_stall_other_requests(
     pairing: Api, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Measured in Phase 10: done on the event loop, one wrong code at 4 live codes made an
-    unrelated 7 ms request wait 1.4 s. Here each check is slowed to 0.4 s; an unrelated request
-    sent meanwhile must still come straight back."""
     await issue_code(pairing)
     real_verify = passwords.verify_password
 
     def slow_verify(password: str, password_hash: str) -> bool:
-        time.sleep(0.4)  # a blocking call, like bcrypt itself
+        time.sleep(0.4)
         return real_verify(password, password_hash)
 
     monkeypatch.setattr(
@@ -353,9 +321,9 @@ async def test_checking_pairing_codes_does_not_stall_other_requests(
     )
 
     async def unrelated() -> float:
-        await asyncio.sleep(0.05)  # let the pairing request start first
+        await asyncio.sleep(0.05)
         started = time.perf_counter()
-        response = await pairing.client.get("/api/me")  # no token: an immediate 401
+        response = await pairing.client.get("/api/me")
         assert response.status_code == 401
         return time.perf_counter() - started
 
@@ -378,9 +346,6 @@ def test_the_camera_code_socket_message_is_capped_too(ws_api: Api, ws_client: Te
         assert socket.receive_json()["code"] == "too_many_attempts"
 
 
-# -- nothing sensitive in the application log --------------------------------------------------
-
-
 def test_http_client_request_lines_are_not_logged_at_info(api: Api) -> None:
     for name in QUIET_LOGGERS:
         assert logging.getLogger(name).getEffectiveLevel() >= logging.WARNING, name
@@ -390,15 +355,14 @@ async def test_sis_calls_leave_no_request_lines_in_the_log(
     api: Api, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
-    await api.onboard()  # a full sync: dozens of SIS requests, including every roster
+    await api.onboard()
     assert not [r for r in caplog.records if r.name.startswith(QUIET_LOGGERS)]
 
 
 async def test_a_refused_delivery_keeps_the_address_out_of_the_log(
     sessionmaker: Any, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Mail servers and Twilio quote the recipient back when they refuse. That text belongs on
-    the (access-controlled) log row, where an instructor can act on it — not in stdout."""
+    """Mail servers and Twilio quote the recipient back when they refuse."""
     address = "sara.nassar@canary.example"
 
     async def refuse(message: Any, **kwargs: Any) -> None:
@@ -451,9 +415,6 @@ async def test_the_engine_does_not_put_bound_values_into_errors(api: Api) -> Non
 async def test_an_unhandled_database_error_is_logged_without_the_row_it_failed_on(
     api: Api, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """hide_parameters is not enough on its own: Postgres itself quotes the conflicting value in
-    its DETAIL line ("Key (...)=(canary-...) already exists"), and that is part of the exception
-    text. Found by this test in Phase 10; the handler now logs the constraint, not the text."""
     canary = f"canary-{uuid.uuid4()}"
     error = await _duplicate_university(api, canary)
     assert canary in str(error), "the premise: the raw exception text does carry the value"
@@ -486,23 +447,18 @@ async def test_an_unhandled_validation_error_is_logged_without_its_inputs(
     assert "response.students.0.email" in caplog.text
 
 
-# -- every route needs a login, except a short explicit list -----------------------------------
-
-#: The ONLY routes reachable without a token. Anything new must either take a guard or be added
-#: here deliberately, with a reason.
 PUBLIC_ROUTES = {
-    ("GET", "/api/health"),  # liveness, and reports no configuration beyond yes/no flags
-    ("POST", "/api/admin/auth/login"),  # how a Platform Admin gets a token at all
-    ("POST", "/api/auth/login"),  # the one-page login (2026-11-07): how anyone gets a token
-    ("POST", "/api/exams/pair"),  # a tablet has no account; the code is the credential
+    ("GET", "/api/health"),
+    ("POST", "/api/admin/auth/login"),
+    ("POST", "/api/auth/login"),
+    ("POST", "/api/exams/pair"),
 }
 
 
 async def test_every_route_refuses_a_caller_with_no_token_except_the_public_list(
     api: Api,
 ) -> None:
-    """Behavioural on purpose: every path in the API's own schema is called with no credentials.
-    A guard that exists but is not wired in, or a new route that forgot one, fails here."""
+    """Behavioural on purpose: every path in the API's own schema is called with no credentials."""
     schema = api.app.openapi()
     called: set[tuple[str, str]] = set()
     answered_without_login: dict[tuple[str, str], int] = {}
@@ -526,9 +482,6 @@ async def test_the_api_documentation_is_not_published_in_production(fake_sis: Fa
     async for production in build_api(make_settings(environment="production"), fake_sis):
         for path in ("/docs", "/redoc", "/openapi.json"):
             assert (await production.client.get(path)).status_code == 404, path
-
-
-# -- health -------------------------------------------------------------------------------------
 
 
 async def test_health_says_whether_each_channel_can_send_and_nothing_more(api: Api) -> None:

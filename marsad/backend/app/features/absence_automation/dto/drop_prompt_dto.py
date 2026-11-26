@@ -1,5 +1,3 @@
-"""Drop decision prompts and their answers (spec §4.6)."""
-
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -11,7 +9,7 @@ from app.core.enums import DropPromptStatus
 
 
 class DropPromptResponse(APIModel):
-    """The in-platform decision an instructor has to make. Never emailed (spec §4.6)."""
+    """The in-platform decision an instructor has to make."""
 
     id: uuid.UUID
     student_id: uuid.UUID
@@ -22,7 +20,6 @@ class DropPromptResponse(APIModel):
     section_name: str
     absence_count: int
     status: DropPromptStatus
-    #: The exact question, in the spec's wording.
     message: str
     last_error: str | None
     created_at: datetime
@@ -36,5 +33,4 @@ class DropDecisionRequest(APIModel):
 class DropDecisionResponse(APIModel):
     prompt: DropPromptResponse
     dropped: bool
-    #: What was queued as a result; delivery status appears in the notifications log.
     notifications_queued: int

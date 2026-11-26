@@ -1,19 +1,3 @@
-"""Model serving: a process pool that owns the ML models (plan §10, D-ML-3).
-
-Inference is CPU-bound and holds the GIL for long stretches, so it runs in separate processes
-rather than on the event loop. The pool is created with the **spawn** start method (the only one
-Windows has, and the only safe one for torch), and its initialiser loads the detector and the
-embedder **once per worker process** — loading a 112 MB checkpoint per request would dominate
-every call.
-
-The workers are **stateless**: they take image bytes and return vectors. Every decision — who a
-face belongs to, whether a batch is consistent, what gets written — stays in the API process
-where the database and the audit trail are.
-
-Nothing here writes an image anywhere. Bytes arrive, vectors leave, and the bytes are dropped
-when the call returns (spec §4.3).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -34,17 +18,14 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("app.inference")
 
-#: What `/api/health` reports. "not_configured" means a fine-tuned checkpoint was asked for but
-#: no path was given (a fresh clone); "not_started" means the models simply are not loaded yet.
 PoolStatus = Literal["ready", "not_started", "not_configured", "unavailable"]
 
-#: Refuse absurd images before decoding them: a 100 MP "photo" is a resource attack, not a face.
 MAX_IMAGE_PIXELS = 50_000_000
 
 
 @dataclass(frozen=True)
 class WorkerConfig:
-    """Everything a worker process needs. Must be picklable — plain values only."""
+    """Everything a worker process needs."""
 
     checkpoint_path: str | None
     source: Literal["finetuned", "vggface2"]
@@ -52,15 +33,11 @@ class WorkerConfig:
     min_face_size: int
     min_probability: float
     torch_threads: int
-    # Object detection is loaded lazily: a lecture never needs YOLO, and loading it into every
-    # worker would cost memory and startup time for nothing. The defaults are the package's own.
     yolo_weights: str = ObjectDetectorConfig.weights
     yolo_image_size: int = ObjectDetectorConfig.image_size
     yolo_person_confidence: float = ObjectDetectorConfig.person_confidence
     yolo_phone_confidence: float = ObjectDetectorConfig.phone_confidence
-    #: ENROLL_QUALITY_GATE: measure and judge each enrollment photo's face (mrsad_ml quality).
     quality_gate: bool = False
-    #: INFERENCE_MULTI_FACE_CHANNELS_LAST: several faces reach the embedder channels-last.
     multi_face_channels_last: bool = True
 
 
@@ -73,13 +50,10 @@ class FaceVector:
 
 @dataclass(frozen=True)
 class PhotoFaces:
-    """What one submitted photo contained. `error` is set only for an undecodable image."""
+    """What one submitted photo contained."""
 
     faces: tuple[FaceVector, ...]
     error: str | None = None
-    #: With the quality gate on: why the photo's one face is too poor to enroll (mrsad_ml reason
-    #: codes, in check order). Empty when it passes, when the gate is off, or when the photo does
-    #: not hold exactly one face (refused for that instead).
     quality_reasons: tuple[str, ...] = ()
 
 
@@ -91,11 +65,7 @@ class ObjectBox:
 
 @dataclass(frozen=True)
 class SceneResult:
-    """One exam frame: who is in it, and what they are holding.
-
-    Faces and objects come back together because they are found in the same decoded image —
-    splitting them would decode the JPEG twice for no reason.
-    """
+    """One exam frame: who is in it, and what they are holding."""
 
     faces: tuple[FaceVector, ...]
     people: tuple[ObjectBox, ...]
@@ -110,12 +80,8 @@ class ModelInfo:
     dimensions: int
 
 
-# --------------------------------------------------------------------------------------------
-# Worker-process side. `_STATE` is per-process and built once by the initialiser.
-# --------------------------------------------------------------------------------------------
 @dataclass
 class _WorkerState:
-    #: Builds each model once: the face models at start-up, YOLO on the first exam frame.
     models: ModelLoader
     info: ModelInfo
     config: WorkerConfig
@@ -125,7 +91,6 @@ _STATE: _WorkerState | None = None
 
 
 def _initialise(config: WorkerConfig) -> None:
-    """Runs once in each worker process. Import torch here, never in the API process."""
     global _STATE
     from mrsad_ml import (
         BatchLayoutConfig,
@@ -157,8 +122,6 @@ def _initialise(config: WorkerConfig) -> None:
         ),
         batch_layout=BatchLayoutConfig(multi_face_channels_last=config.multi_face_channels_last),
     )
-    # The face models load now, so a missing or mismatched checkpoint fails the start-up rather
-    # than somebody's first enrollment.
     info = models.recognition().info
     _STATE = _WorkerState(
         models=models,
@@ -180,7 +143,6 @@ def _model_info() -> ModelInfo:
 
 
 def _vectors(found: Sequence[EmbeddedFace]) -> tuple[FaceVector, ...]:
-    """The pipeline's typed faces as the plain, picklable values the API process receives."""
     return tuple(
         FaceVector(box=face.box, probability=face.probability, embedding=face.embedding)
         for face in found
@@ -188,12 +150,6 @@ def _vectors(found: Sequence[EmbeddedFace]) -> tuple[FaceVector, ...]:
 
 
 def _detect_scene(payload: bytes, *, embed_faces: bool) -> SceneResult:
-    """Faces plus people and phones, from one decode of one exam frame.
-
-    `embed_faces` is False once pre-attendance has closed: the monitoring checks only need to
-    know *whether* a face is visible in a seat, not whose it is, and embedding every face in a
-    full room is the most expensive thing in the pipeline.
-    """
     from PIL import Image, UnidentifiedImageError
 
     state = _require_state()
@@ -203,8 +159,6 @@ def _detect_scene(payload: bytes, *, embed_faces: bool) -> SceneResult:
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         return SceneResult((), (), (), error=f"unreadable image: {type(exc).__name__}")
 
-    # YOLO is built on the first exam frame, then kept: loading it costs a second and a few
-    # hundred MB, and a lecture never needs it.
     scene = state.models.proctoring().scene(image, embed_faces=embed_faces)
     return SceneResult(
         faces=_vectors(scene.faces),
@@ -214,12 +168,10 @@ def _detect_scene(payload: bytes, *, embed_faces: bool) -> SceneResult:
 
 
 def _detect_scene_positional(payload: bytes, embed_faces: bool) -> SceneResult:
-    """Positional wrapper: the pool dispatches through `functools.partial`."""
     return _detect_scene(payload, embed_faces=embed_faces)
 
 
 def _quality_reasons(found: Sequence[EmbeddedFace]) -> tuple[str, ...]:
-    """Why a photo's one face is too poor to enroll, by mrsad_ml's calibrated thresholds."""
     from mrsad_ml import QualityConfig, judge_quality
 
     if len(found) != 1 or found[0].quality is None:
@@ -228,7 +180,6 @@ def _quality_reasons(found: Sequence[EmbeddedFace]) -> tuple[str, ...]:
 
 
 def _embed_photos(images: list[bytes]) -> list[PhotoFaces]:
-    """Detect and embed every face in each image. The bytes are never written to disk."""
     from PIL import Image, UnidentifiedImageError
 
     state = _require_state()
@@ -250,19 +201,12 @@ def _embed_photos(images: list[bytes]) -> list[PhotoFaces]:
     return results
 
 
-# --------------------------------------------------------------------------------------------
-# API-process side
-# --------------------------------------------------------------------------------------------
 class InferenceUnavailableError(RuntimeError):
-    """The models could not be loaded. Surfaced to callers as 503 with the reason."""
+    """The models could not be loaded."""
 
 
 class FaceInference(Protocol):
-    """What features need from face inference (docs/ARCHITECTURE_REFACTOR.md D2, L1).
-
-    `InferencePool` below is the implementation. Depending on this instead means a caller can be
-    exercised without a process pool, and a test double can satisfy it without inheriting one.
-    """
+    """What features need from face inference (docs/backend.md)."""
 
     @property
     def status(self) -> PoolStatus: ...
@@ -278,7 +222,7 @@ class FaceInference(Protocol):
 
 
 class InferencePool:
-    """Owns the process pool. One instance per application, held on `app.state`."""
+    """Owns the process pool."""
 
     def __init__(self, config: WorkerConfig, *, workers: int = 1, timeout_seconds: float = 120.0):
         self._config = config
@@ -297,9 +241,6 @@ class InferencePool:
             return "unavailable"
         if self._config.source == "finetuned" and not self._config.checkpoint_path:
             return "not_configured"
-        # Stock VGGFace2 needs no configured file, so "not configured" would be a false
-        # statement: the pool simply has not been started yet (warmup off, or nothing has
-        # asked for inference).
         return "not_started"
 
     @property
@@ -311,7 +252,7 @@ class InferencePool:
         return self._info
 
     async def start(self) -> ModelInfo:
-        """Build the pool and confirm the models actually load. Safe to call repeatedly."""
+        """Build the pool and confirm the models actually load."""
         async with self._lock:
             if self._info is not None:
                 return self._info
@@ -336,7 +277,6 @@ class InferencePool:
                 initargs=(self._config,),
             )
             try:
-                # The first call proves the initialiser ran, which proves the strict load worked.
                 info = await self._run(executor, _model_info)
             except Exception as exc:
                 executor.shutdown(wait=False, cancel_futures=True)
@@ -372,7 +312,7 @@ class InferencePool:
         return await asyncio.wait_for(call, self._timeout)
 
     def shutdown(self) -> None:
-        """Called from the lifespan. Leaving worker processes behind is not acceptable."""
+        """Called from the lifespan."""
         if self._executor is not None:
             self._executor.shutdown(wait=True, cancel_futures=True)
             self._executor = None

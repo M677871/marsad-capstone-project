@@ -1,5 +1,3 @@
-"""Confirmed-distinct pairs (twins): students a director confirmed are different people."""
-
 from __future__ import annotations
 
 import uuid

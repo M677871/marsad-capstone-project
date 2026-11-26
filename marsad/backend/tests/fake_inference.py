@@ -1,36 +1,3 @@
-"""A contract double for the inference pool, in the same spirit as `fake_sis.py` (D-TEST-1).
-
-The real models are exercised by `test_ml_models.py` and by the live check recorded in
-PROGRESS.md. What the API tests need instead is *control*: a photo that contains two faces, a
-batch that mixes two people, a model that is unavailable. Those cases cannot be produced
-reliably by pointing a camera at something, and they are the cases the enrollment rules exist
-for.
-
-A test photo is just its instruction, as bytes:
-
-    b"face:alice"     one face belonging to "alice"
-    b"face:alice#2"   the same person, a slightly different capture
-    b"noface"         a photo with nobody in it
-    b"twofaces"       two people in shot
-    b"broken"         an undecodable file
-
-An exam frame says who is in it and what they are holding, so the room-camera checks can be
-driven without a hall full of people:
-
-    b"room:alice"           alice at her desk, face visible, nobody else
-    b"room:alice+phone"     the same, with a phone on her desk
-    b"room:alice+person"    somebody else leaning into her seat
-    b"room:alice-face"      alice's body, face not visible
-
-`room_jpeg(...)` wraps the same instruction in a real JPEG (in a comment segment), for the tests
-that need frames a video encoder can decode — the evidence-clip tests. The stub reads the
-instruction back out; the image itself is ordinary pixels.
-
-Vectors are derived deterministically from the identity, so two captures of "alice" are close
-together and "alice" and "bob" are far apart — the same geometry the real embedder produces,
-without needing the real embedder.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -86,10 +53,9 @@ def _faces_for(payload: bytes) -> PhotoFaces:
     return PhotoFaces(faces=(_face(vector_for(identity, variant=int(variant or 0)), 0.99),))
 
 
-#: One seat, and a body sitting in it. The face sits inside the body, as a real detection does.
 SEAT_BODY = (400.0, 200.0, 560.0, 560.0)
 SEAT_FACE = (440.0, 220.0, 520.0, 320.0)
-NEXT_TO_SEAT = (480.0, 210.0, 620.0, 550.0)  # leaning far enough in to count as "in the seat"
+NEXT_TO_SEAT = (480.0, 210.0, 620.0, 550.0)
 ON_THE_DESK = (470.0, 400.0, 486.0, 440.0)
 
 
@@ -103,10 +69,9 @@ def room(identity: str, *, phone: bool = False, extra_person: bool = False, face
     ).encode()
 
 
-#: The room camera's frame size in the JPEG frames below.
 ROOM_FRAME = (960, 640)
-SOI_MARKER = bytes([0xFF, 0xD8])  # start of image
-COM_MARKER = bytes([0xFF, 0xFE])  # a comment segment, which every JPEG decoder skips
+SOI_MARKER = bytes([0xFF, 0xD8])
+COM_MARKER = bytes([0xFF, 0xFE])
 
 
 def room_jpeg(
@@ -117,11 +82,7 @@ def room_jpeg(
     face: bool = True,
     shade: int = 0,
 ) -> bytes:
-    """A real JPEG room frame that carries `room(...)`'s instruction in a comment segment.
-
-    The picture is a plain scene with the seat drawn in, so an encoder has real pixels to work on;
-    `shade` changes it a little from frame to frame, as a real camera's picture changes.
-    """
+    """A real JPEG room frame that carries `room(...)`'s instruction in a comment segment."""
     image = Image.new("RGB", ROOM_FRAME, (40 + shade % 50, 42, 48))
     draw = ImageDraw.Draw(image)
     draw.rectangle(SEAT_BODY, outline=(200, 200, 200), width=3)
@@ -132,11 +93,10 @@ def room_jpeg(
     jpeg = buffer.getvalue()
     instruction = room(identity, phone=phone, extra_person=extra_person, face=face)
     comment = COM_MARKER + (len(instruction) + 2).to_bytes(2, "big") + instruction
-    return jpeg[:2] + comment + jpeg[2:]  # right after SOI, where a COM segment may sit
+    return jpeg[:2] + comment + jpeg[2:]
 
 
 def _instruction_in(payload: bytes) -> bytes:
-    """A `room_jpeg` frame's instruction, or the payload itself for the plain-text frames."""
     if payload[:4] == SOI_MARKER + COM_MARKER:
         length = int.from_bytes(payload[4:6], "big")
         return payload[6 : 4 + length]
@@ -152,8 +112,6 @@ def _scene_for(payload: bytes, *, embed_faces: bool) -> SceneResult:
 
     faces: tuple[FaceVector, ...] = ()
     if not body.split("+")[0].endswith("-face"):
-        # During monitoring the pipeline is told not to embed: the checks only need to know a
-        # face is THERE. The stub honours that, so a test can see the difference.
         vector = vector_for(identity) if embed_faces else None
         faces = (
             FaceVector(
@@ -194,7 +152,6 @@ class StubInferencePool(InferencePool):
         )
         self._unavailable = unavailable
         self.calls: list[list[bytes]] = []
-        #: Every exam frame, with whether the caller asked for embeddings. Monitoring must not.
         self.scenes: list[tuple[bytes, bool]] = []
         if unavailable is None:
             self._info = ModelInfo("finetuned", model_version, EMBEDDING_DIMENSIONS)

@@ -1,13 +1,3 @@
-"""The attendance feature's scheduled transition (plan §10, D-JOB-1).
-
-An active session whose scheduled end time has passed stops taking frames, so a class the
-instructor forgot to end does not keep recording people walking past the camera. Ending decides
-nothing: absences are still the instructor's to finalize (D3). `app/ticker.py` runs this on
-every tick.
-
-Moved here from `workers/ticker.py` in refactor Step 4b, unchanged.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -32,7 +22,7 @@ async def end_overdue_sessions(
     registry: LiveSessionRegistry,
     now: datetime,
 ) -> list[AttendanceSession]:
-    """End every active session whose end time has passed. Returns the ones it ended."""
+    """End every active session whose end time has passed."""
     overdue = await session_repository.overdue_for_update(session, now=now)
 
     ended: list[AttendanceSession] = []

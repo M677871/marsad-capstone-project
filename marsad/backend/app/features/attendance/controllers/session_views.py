@@ -1,6 +1,3 @@
-"""What the attendance routes share: finding a session the caller may manage, describing it,
-its live view, and announcing a drop prompt."""
-
 import uuid
 
 from fastapi import Request
@@ -37,8 +34,6 @@ def publish_drop_prompt(
     outcome: absence_automation.AutomationOutcome,
     attendance: AttendanceSession,
 ) -> None:
-    """Spec §4.6: the drop prompt is an in-platform decision — a live alert plus a dashboard
-    item, never an email."""
     prompt = outcome.prompt_created
     assert prompt is not None  # noqa: S101 - guarded by the caller
     drop_decisions.publish_prompt(
@@ -51,8 +46,6 @@ async def load_session(
 ) -> AttendanceSession:
     attendance = await session_repository.get(session, session_id)
     if attendance is None or not await can_manage(session, principal, attendance):
-        # A session belonging to someone else is not this caller's business to distinguish from
-        # one that does not exist.
         raise APIError(404, "session_not_found", "No such attendance session")
     return attendance
 
@@ -97,8 +90,6 @@ async def live_state_response(
 
     live = get_live_sessions(request).get(attendance.id)
     if live is not None:
-        # Keep the in-memory roster in step with the database: a student who dropped since the
-        # session started must stop being markable.
         live.sections_by_student = {entry.student_id: entry.section_id for entry in roster}
         live.names = {entry.student_id: entry.name for entry in roster}
 

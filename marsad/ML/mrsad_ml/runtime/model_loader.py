@@ -1,16 +1,3 @@
-"""The one place models are loaded: lazily, once each, and logged.
-
-A `ModelLoader` holds the configuration and, after first use, the built models. It is an object,
-not a module-level cache, so whoever owns it decides its lifetime: the backend's inference
-worker keeps one per process, the evaluation harness one per run, and a test builds its own.
-
-* `recognition()` builds the embedder, then the face detector — the order the worker has always
-  used — and is what the worker calls at start-up, so a missing or mismatched checkpoint is
-  found then, not during someone's first enrollment.
-* `proctoring()` adds the object detector on first use: a lecture never needs YOLO, and loading
-  it into every worker would cost memory and start-up time for nothing.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -107,7 +94,7 @@ class ModelLoader:
         if self._recognition is None:
             from mrsad_ml.recognition.pipelines.recognition_pipeline import RecognitionPipeline
 
-            embedder: Embedder = self.embedder()  # first: it sets torch's thread count
+            embedder: Embedder = self.embedder()
             if self.batch_layout_config.multi_face_channels_last:
                 from mrsad_ml.recognition.infrastructure.inference import (
                     multi_face_layout_embedder,

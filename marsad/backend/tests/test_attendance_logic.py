@@ -1,9 +1,3 @@
-"""K-of-T confirmation (plan §9.2). Pure logic, frozen clock, no model and no database.
-
-These tests are the statement of when Mrsad is allowed to mark somebody present by itself, so
-they are written in those terms rather than in terms of the implementation.
-"""
-
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -13,7 +7,6 @@ from mrsad_ml import AttendanceTracker, Candidate, Thresholds
 ALICE = uuid.uuid4()
 BOB = uuid.uuid4()
 
-# Stock VGGFace2's calibrated operating points (docs/ML_EVALUATION.md).
 THRESHOLDS = Thresholds(accept=0.47, review=0.39, margin=0.05)
 START = datetime(2026, 9, 21, 8, 5, tzinfo=UTC)
 
@@ -66,7 +59,7 @@ def test_accepts_spread_too_far_apart_never_add_up() -> None:
 
 def test_the_window_slides_rather_than_resetting() -> None:
     track = tracker()
-    track.observe(seen(), now=START)  # falls out of the window
+    track.observe(seen(), now=START)
     track.observe(seen(), now=START + timedelta(seconds=9))
     track.observe(seen(), now=START + timedelta(seconds=15))
     assert track.confirmations(ALICE, now=START + timedelta(seconds=15)) == 2
@@ -126,7 +119,7 @@ def test_removing_a_mark_lets_the_camera_count_again_from_zero() -> None:
     track.unmark_externally(ALICE)
     after = track.observe(seen(), now=START + timedelta(seconds=3))
     assert after.outcome == "counting"
-    assert after.confirmations == 1  # from zero, not from the old three
+    assert after.confirmations == 1
 
 
 def test_two_students_are_counted_independently() -> None:

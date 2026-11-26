@@ -9,17 +9,12 @@ from app.core.enums import SyncStatus
 
 
 class University(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """An onboarded university (tenant). Its identity and branding live in the SIS.
-
-    The logo is never stored here — it is fetched live from the SIS (spec §7, principle 8).
-    """
+    """An onboarded university (tenant)."""
 
     __tablename__ = "universities"
 
     sis_university_id: Mapped[str] = mapped_column(String(SIS_ID_LENGTH), unique=True)
-    # Cached from the SIS on each sync; NULL until the first successful sync.
     name: Mapped[str | None] = mapped_column(String(255))
-    # IANA timezone used to interpret section schedules ("what is happening right now").
     timezone: Mapped[str] = mapped_column(String(64))
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
     onboarded_by: Mapped[uuid.UUID | None] = mapped_column(

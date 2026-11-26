@@ -1,5 +1,3 @@
-"""Notifications and their recipients."""
-
 from enum import StrEnum
 
 

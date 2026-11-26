@@ -1,12 +1,3 @@
-"""The recognition pipeline: an image in, every face's box, probability and vector out.
-
-It only composes the pieces — a `FaceDetector` finds and crops the faces, an `Embedder` turns
-the crops into vectors — and holds no logic of its own. Matching is not here: the candidate
-scores come from a pgvector search in the backend, and the decision from `rules/match_rule.py`.
-
-The images are never written anywhere; they exist for the length of one call.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
@@ -36,11 +27,7 @@ class RecognitionPipeline:
     def faces(
         self, image: Image.Image, *, embed: bool = True, quality: bool = False
     ) -> list[EmbeddedFace]:
-        """Every face, most confident first. With `embed=False`, detection only: the proctoring
-        checks need to know a face is there, not whose it is, and embedding is the expensive half.
-        With `quality=True`, each face also carries its crop's quality measurements
-        (preprocessing/quality_measurements.py), which cost no model.
-        """
+        """Every face, most confident first."""
         found = self.detector.detect(image)
         if not found:
             return []
@@ -53,7 +40,6 @@ class RecognitionPipeline:
                 EmbeddedFace(face.box, face.probability, (), face.landmarks, measurement)
                 for face, measurement in zip(found, measured, strict=True)
             ]
-        # One batch per image, so a frame is embedded in a single forward pass.
         vectors = self.embedder.embed(stack(found))
         return [
             EmbeddedFace(

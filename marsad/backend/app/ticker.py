@@ -1,23 +1,3 @@
-"""The background ticker (plan §10 "Background ticker", D-JOB-1).
-
-One asyncio loop in the application lifespan. Its job is the transitions nobody clicks: an
-attendance session whose scheduled end time has passed stops accepting frames, so a class that
-the instructor forgot to end does not keep recording people walking past the camera.
-
-Two properties this has to hold, both of which come from reading state out of the database
-rather than remembering it:
-
-* **safe across restarts** — the loop holds no state of its own, so it picks up where it left
-  off after a crash;
-* **applied once** — the transition is guarded by the row's own status inside a locked
-  transaction, so two ticks (or a tick racing the instructor's End button) cannot double-apply.
-
-For **lectures** it deliberately does not finalize anything: writing absences there is the
-instructor's act (D3). For **exams** the spec is explicit that the grace window decides, so
-the ticker does settle that register - and then hands the absences to the same section 4.6
-machinery and the same notification service everything else uses.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -46,7 +26,7 @@ async def run_ticker(
     interval_seconds: float = DEFAULT_INTERVAL_SECONDS,
     stop: asyncio.Event,
 ) -> None:
-    """Loop until `stop` is set. One slow or failing tick never kills the loop."""
+    """Loop until `stop` is set."""
     while not stop.is_set():
         try:
             now = datetime.now(UTC)
@@ -59,7 +39,6 @@ async def run_ticker(
         except asyncio.CancelledError:
             raise
         except Exception:
-            # A database blip must not stop every future tick; the next one retries.
             logger.exception("ticker pass failed")
         try:
             await asyncio.wait_for(stop.wait(), timeout=interval_seconds)

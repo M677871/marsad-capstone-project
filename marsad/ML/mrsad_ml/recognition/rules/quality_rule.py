@@ -1,7 +1,3 @@
-"""The enrollment quality verdict: a face's measurements against `QualityConfig`, with every reason
-that applies, in check order. Off unless the backend's ENROLL_QUALITY_GATE turns it on.
-"""
-
 from __future__ import annotations
 
 from mrsad_ml.recognition.config.quality_config import QualityConfig

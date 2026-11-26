@@ -1,5 +1,3 @@
-"""Who a workspace view lists: a scope's roster, and the students of one session."""
-
 from __future__ import annotations
 
 import uuid
@@ -29,8 +27,6 @@ class RosterEntry:
 
 
 async def roster(session: AsyncSession, scope: ReportScope) -> list[RosterEntry]:
-    """Everyone enrolled in the scope's sections, including students since dropped — the drop is
-    part of their record. One entry per student; an enrolled row wins over a dropped one."""
     if not scope.sections:
         return []
     sections = {section.id: section for section in scope.sections}
@@ -59,8 +55,6 @@ async def roster(session: AsyncSession, scope: ReportScope) -> list[RosterEntry]
 async def session_roster(
     session: AsyncSession, attendance: AttendanceSession, section_ids: Collection[uuid.UUID]
 ) -> list[tuple[Student, CourseSection]]:
-    """Students of this session's sections that the caller can see, plus anyone with a record in
-    it (a student dropped later keeps the record they had), by name."""
     sections = list(set(attendance.section_ids).intersection(section_ids))
     if not sections:
         return []

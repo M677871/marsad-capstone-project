@@ -1,0 +1,45 @@
+flowchart LR
+    subgraph LOCAL["Local development (unchanged)"]
+        direction TB
+        subgraph HOST["On the host, started by start.sh"]
+            L1["SIS API :4000"]
+            L2["SIS UI :5173"]
+            L3["Mrsad API :8000"]
+            L4["Mrsad UI :5174"]
+        end
+        subgraph DEVDOCKER["Docker (dev compose files)"]
+            L5[("mrsad-db :5434<br/>volume mrsad_mrsad-db-data")]
+            L6[("mock-sis-db :5433<br/>volume mock-sis_sis-db-data")]
+        end
+        L3 --> L5
+        L1 --> L6
+        L3 --> L1
+    end
+
+    subgraph AWS["AWS production (optional)"]
+        direction TB
+        DNS["DuckDNS hostnames<br/>mrsad.*, sis.*"]
+        subgraph EC2["One EC2 instance: docker compose -p mrsad-prod"]
+            P["proxy: Caddy :80 :443<br/>Let's Encrypt HTTPS"]
+            MW["mrsad-web (nginx)"]
+            MA["mrsad-api (FastAPI + models)"]
+            SW["sis-web (nginx)"]
+            SA["sis-api (Express)"]
+            MD[("mrsad-db (pgvector)")]
+            SD[("sis-db")]
+            P --> MW
+            P -- "/api, /ws" --> MA
+            P --> SW
+            P -- "/sis-api" --> SA
+            MA --> MD
+            MA --> SA
+            SA --> SD
+        end
+        DNS --> P
+    end
+
+    GH["GitHub"] --> CI["GitHub Actions CI<br/>lint, tests, builds"]
+    GH --> DEP["Deploy workflow (manual)"]
+    DEP --> GHCR["GHCR images"]
+    DEP -- "SSH: pull and up -d" --> EC2
+    GHCR --> EC2

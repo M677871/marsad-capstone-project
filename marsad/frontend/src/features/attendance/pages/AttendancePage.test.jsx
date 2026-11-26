@@ -20,7 +20,7 @@ const SECTIONS = [
     room: 'B201',
     course: { id: 'c-1', sis_course_id: 'C1', course_code: 'CSIS222', course_name: 'Data Structures' },
     semester: { id: 'sem-1', name: 'Fall 2026', start_date: '2026-09-14', end_date: '2026-12-31' },
-    instructor: { id: 'i-1', name: 'Dr. Ahmad Khalil' },
+    instructor: { id: 'i-1', name: 'Dr. Charbel Fakhri' },
   },
 ];
 
@@ -47,11 +47,9 @@ describe('Attendance auto-detection', () => {
     const card = (await screen.findByText(/CSIS222 — Data Structures/)).closest('.card');
     expect(card).toHaveTextContent('08:00–09:30');
     expect(card).toHaveTextContent('Sections A, B');
-    // The only select on the page belongs to the extra-session form, not a course picker.
     const selects = screen.getAllByRole('combobox');
     expect(selects).toHaveLength(1);
     expect(selects[0]).toHaveAccessibleName('Course and section');
-    // The only thing offered is taking attendance for that one detected session.
     expect(within(card).getByRole('button', { name: 'Take attendance' })).toBeInTheDocument();
   });
 
@@ -113,7 +111,6 @@ describe('extra sessions', () => {
       start_time: '10:00',
       end_time: '11:30',
     });
-    // Shown as a day a person reads ("Sat, Sep 26"), not the ISO date.
     expect(await screen.findByRole('cell', { name: /Sep 26/ })).toBeInTheDocument();
   });
 

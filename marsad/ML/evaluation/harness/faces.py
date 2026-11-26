@@ -1,22 +1,3 @@
-"""Detection and embedding through `mrsad_ml`, with a cache outside the repository.
-
-Two stages, cached separately, because they cost very different amounts:
-
-1. **Detection** (MTCNN, ~0.1-0.2 s per image on CPU) runs once per image set and detector
-   setting. It records every kept face's box, probability and five landmarks, and which face is
-   the photograph's subject: LFW centres its subject, so it is the face nearest the centre.
-2. **Embedding** (the 512-d model) runs per pipeline variant. A variant that only changes what
-   happens after detection (the crop, test-time augmentation) reuses stage 1.
-
-The baseline variant reproduces the platform's request path exactly: `FaceDetector`'s MTCNN with
-the platform's margin, minimum size and probability; the crop that `FaceDetector.detect` returns
-(`MTCNN.extract` of the box); and `FaceEmbedder.embed`. `check_against_platform` proves that on a
-sample, by running the platform's own `FaceDetector.detect` and comparing crops and vectors.
-
-The cache lives in `~/.cache/mrsad_eval` (or `--cache-dir`), never in the repo. Nothing in it is
-an image: boxes, landmarks and vectors only.
-"""
-
 from __future__ import annotations
 
 import json
@@ -32,7 +13,6 @@ from PIL import Image
 
 from harness.lfw import EvalSet
 
-#: Bumped whenever the cached data's meaning changes, so an old cache is never misread.
 DETECTION_FORMAT = 1
 
 
@@ -40,7 +20,6 @@ DETECTION_FORMAT = 1
 class FaceRecord:
     box: tuple[float, float, float, float]
     probability: float
-    #: Five (x, y) landmarks from MTCNN: eyes, nose, mouth corners.
     landmarks: tuple[tuple[float, float], ...]
 
 
@@ -48,9 +27,7 @@ class FaceRecord:
 class ImageDetections:
     width: int
     height: int
-    #: Kept faces (platform thresholds), most confident first, exactly as FaceDetector orders them.
     faces: tuple[FaceRecord, ...]
-    #: Index into `faces` of the photograph's subject, or None when no face was kept.
     subject: int | None
 
     @property
@@ -123,9 +100,7 @@ def detections(
     return found
 
 
-#: A crop function: (rgb image, subject face) -> (3, 160, 160) float tensor, values 0-255.
 CropFn = Callable[[Image.Image, FaceRecord], torch.Tensor]
-#: An embedding function: (N, 3, 160, 160) crops -> (N, 512) unit vectors.
 EmbedFn = Callable[[torch.Tensor], torch.Tensor]
 
 
@@ -150,11 +125,7 @@ def embeddings(
     label: str,
     batch: int = 64,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Stage 2: one unit vector per image (its subject face), and a mask of images with a face.
-
-    Images with no kept face get a zero row and False in the mask: the platform would not have
-    produced a vector for them either.
-    """
+    """Stage 2: one unit vector per image (its subject face), and a mask of images with a face."""
     cache_dir.mkdir(parents=True, exist_ok=True)
     path = cache_dir / f"emb-{variant}-{evalset.fingerprint}-{model_version[:12]}.npz"
     if path.is_file():
@@ -200,11 +171,7 @@ def check_against_platform(
     *,
     sample: int = 40,
 ) -> dict[str, object]:
-    """Run the platform's own FaceDetector.detect + FaceEmbedder.embed on a sample and compare.
-
-    Proves the harness's cached stage-1 selection and crop are the platform's, so the baseline
-    numbers describe what the API computes.
-    """
+    """Run the platform's own FaceDetector.detect + FaceEmbedder.embed on a sample and compare."""
     from mrsad_ml import stack_faces as stack
 
     indices = [i for i, row in enumerate(found) if row.subject is not None]

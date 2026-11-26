@@ -1,9 +1,3 @@
-"""Whether a report may cover a course or a semester (spec §4.7): 404, never 403.
-
-The statements are in `repositories/scope_repository.py`; the rules every report follows are in
-`report_service.py`.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -19,8 +13,7 @@ from app.features.reporting.repositories import scope_repository
 async def course_in_scope(
     session: AsyncSession, principal: Principal, course_id: uuid.UUID
 ) -> Course:
-    """A course the caller teaches (or directs). 404 rather than 403: whether a course exists in
-    somebody else's university is not this caller's business to learn."""
+    """A course the caller teaches (or directs)."""
     course = await scope_repository.course(session, course_id)
     if course is None or course.university_id != principal.university.id:
         raise APIError(404, "course_not_found", "No such course")

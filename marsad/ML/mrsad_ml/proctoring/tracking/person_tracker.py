@@ -1,7 +1,3 @@
-"""Following person boxes across frames, so "two people in a seat" means two bodies rather than
-one body detected twice. A small IoU tracker: students sit still.
-"""
-
 from __future__ import annotations
 
 from datetime import datetime
@@ -12,7 +8,7 @@ from mrsad_ml.proctoring.domain.tracked_person import TrackedPerson
 
 
 class PersonTracker:
-    """A small IoU tracker. Students sit still, so this does not need to be clever."""
+    """A small IoU tracker."""
 
     def __init__(
         self,

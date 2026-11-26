@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in session_controller."""
-
 from fastapi import APIRouter, status
 
 from app.features.attendance.controllers import session_controller

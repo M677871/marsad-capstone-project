@@ -1,5 +1,3 @@
-"""All configuration: one cached `Settings` (from the environment and `.env`) and the constants."""
-
 from app.core.config.constants import (
     BACKEND_DIR,
     DEFAULT_CORS_ORIGINS,

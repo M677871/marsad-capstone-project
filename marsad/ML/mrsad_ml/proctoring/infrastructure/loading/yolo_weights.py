@@ -1,7 +1,3 @@
-"""Loading the stock YOLO weights (D-ML-4). Ultralytics is imported here, when a detector is built,
-never when the package is imported: a lecture never needs it.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -21,8 +17,6 @@ def load_yolo(weights: str | Path) -> Any:
 
     path = Path(weights)
     if path.suffix == ".pt" and not path.is_file() and path.name != str(weights):
-        # An explicit path that does not exist is a mistake worth naming; a bare filename
-        # like "yolo11n.pt" is a model Ultralytics knows how to fetch.
         raise ModelUnavailableError(f"YOLO weights not found at {path}")
     try:
         return YOLO(str(weights))

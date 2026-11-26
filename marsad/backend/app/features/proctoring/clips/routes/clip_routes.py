@@ -1,5 +1,3 @@
-"""Route table: each path mapped to its handler in clip_controller."""
-
 from __future__ import annotations
 
 from fastapi import APIRouter, status

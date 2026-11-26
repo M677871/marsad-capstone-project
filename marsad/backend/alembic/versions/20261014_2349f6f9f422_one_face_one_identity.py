@@ -1,25 +1,8 @@
-"""One face, one identity: photo fingerprints and confirmed-distinct pairs (twins).
-
-- `face_photo_hashes`: the SHA-256 of each enrollment photo's file — never the photo — unique per
-  university, so one photograph can stand for one student only. Enrollments made before this
-  revision simply have no rows; nothing is back-filled (the photos were never kept).
-- `confirmed_distinct_pairs`: two students a director confirmed are different people although
-  their faces are close (identical twins), with who, why and how close. Stored once per pair, in
-  a canonical order (`student_a_id < student_b_id`).
-
-Both tables are new: no existing table, row or constraint changes.
-
-Revision ID: 2349f6f9f422
-Revises: f4888564ca02
-Create Date: 2026-10-14 20:05:47.752406
-"""
-
 from collections.abc import Sequence
 
 import sqlalchemy as sa
 from alembic import op
 
-# revision identifiers, used by Alembic.
 revision: str = "2349f6f9f422"
 down_revision: str | Sequence[str] | None = "f4888564ca02"
 branch_labels: str | Sequence[str] | None = None

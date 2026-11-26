@@ -1,12 +1,3 @@
-"""The decision policies the recognition evaluation can run, by name.
-
-`baseline` is the platform as configured today (backend defaults; backend/.env sets no ML
-variable): `max` over a student's photos, accept 0.47, review 0.39, margin 0.05, nothing else.
-Every other policy is one experiment (docs/ML_PIPELINE.md, Part 2). A rule that the platform
-adopts is scored through the very `mrsad_ml` function the backend calls; `explore_*` gates are
-candidates still being measured on DEV, written here until one earns a place in the package.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -25,12 +16,7 @@ BASELINE = Policy(
 
 
 def explore_roster_z(z_min: float, *, cohort: int | None = None, min_cohort: int = 5) -> Gate:
-    """Accept only when the best student stands out from the rest of the roster.
-
-    z = (best - mean(others)) / std(others), over every other roster student (`cohort=None`) or
-    the `cohort` nearest of them. An accept below `z_min` becomes a review. Rosters with fewer
-    than `min_cohort` other students are left alone.
-    """
+    """Accept only when the best student stands out from the rest of the roster."""
 
     def gate(
         decision: MatchDecision,
@@ -73,8 +59,6 @@ def explore_mean_floor(floor: float) -> Gate:
 
 
 def two_photo_agreement(thresholds: Thresholds) -> Gate:
-    """The platform's rule, R-AGREE (`mrsad_ml.require_agreement` on `two_best_mean` of the
-    decided student's photo scores), exactly as the backend's `guard_photo_agreement` applies it."""
 
     def gate(
         decision: MatchDecision,
@@ -90,23 +74,17 @@ def two_photo_agreement(thresholds: Thresholds) -> Gate:
 
 POLICIES: dict[str, Policy] = {
     BASELINE.name: BASELINE,
-    # R-AGREE: MATCH_TWO_PHOTO_AGREEMENT on, everything else as the platform.
     "two_photo": Policy(
         "two_photo",
         gates=(two_photo_agreement(BASELINE.thresholds),),
         note="MATCH_TWO_PHOTO_AGREEMENT=true (R-AGREE)",
     ),
-    # R-COMBINE, measured on all data on 2026-10-14 and recommended then; re-measured on TEST.
     "mean": Policy("mean", combine="mean", note="MATCH_COMBINE=mean at 0.47 / 0.39"),
     "centroid": Policy("centroid", combine="centroid", note="MATCH_COMBINE=centroid at 0.47 / 0.39"),
 }
 
 
 def explore_two_best(accept_floor: float, review_floor: float | None = None) -> Gate:
-    """Two-photo agreement: score the best student (by `max`) also by the mean of their two best
-    photos. An accept whose two-best mean is below `accept_floor` becomes a review; with
-    `review_floor`, a review (or a downgraded accept) whose two-best mean is below it becomes a
-    reject. A student with one photo has a two-best mean equal to that photo's score."""
 
     def gate(
         decision: MatchDecision,
@@ -128,8 +106,6 @@ def explore_two_best(accept_floor: float, review_floor: float | None = None) -> 
 
 
 def explore_quality_gate(spec: str) -> Callable[[np.ndarray], bool]:
-    """A live-face filter from `<min_size>:<min_sharpness>:<min_brightness>:<max_yaw>` ("-" skips
-    one): a face below any minimum (or above the yaw limit) is not matched at all."""
     limits = [None if value == "-" else float(value) for value in spec.split(":")]
     limits += [None] * (4 - len(limits))
     min_size, min_sharp, min_bright, max_yaw = limits
@@ -137,7 +113,7 @@ def explore_quality_gate(spec: str) -> Callable[[np.ndarray], bool]:
 
     def keep(quality: np.ndarray) -> bool:
         if np.isnan(quality).any():
-            return True  # no measurement, nothing to judge (cannot happen for a found face)
+            return True
         if min_size is not None and quality[field["face_size"]] < min_size:
             return False
         if min_sharp is not None and quality[field["sharpness"]] < min_sharp:
@@ -151,9 +127,6 @@ def explore_quality_gate(spec: str) -> Callable[[np.ndarray], bool]:
 
 
 def auto_mark_level(level: float, *, on: str = "s1") -> Gate:
-    """R-LEVEL (2026-11-05, false accepts): an accept whose score is below `level` becomes a review,
-    so it is shown to the instructor instead of marked. `on="s1"` reads the decision's own score
-    (the best photo); `on="agree"` the mean of that student's two best photos."""
 
     def gate(
         decision: MatchDecision,
@@ -173,12 +146,6 @@ def auto_mark_level(level: float, *, on: str = "s1") -> Gate:
 
 
 def get(name: str) -> Policy:
-    """A registered policy, or an exploration spec joined with `+`: `z:<z_min>[:<cohort>]`,
-    `meanfloor:<floor>`, `<combine>@<accept>/<review>` (for example `mean@0.45/0.37`), a combine
-    name, `prep=<gain|gamma>:<trigger>` (live-frame preparation), `keep=<px>` (the live detector's
-    minimum face box) and `qgate:<spec>` (live-face filter, explore_quality_gate). Added
-    2026-11-05 (false accepts): `agree` (the two-photo agreement rule at this policy's thresholds)
-    and `level:<L>[:s1|agree]` (auto_mark_level), for example `agree+level:0.62`."""
     if name in POLICIES:
         return POLICIES[name]
     combine, accept, review = "max", BASELINE.accept, BASELINE.review
@@ -218,7 +185,6 @@ def get(name: str) -> Policy:
             levels.append(auto_mark_level(float(values[0]), on=values[1] if len(values) > 1 else "s1"))
         else:
             raise SystemExit(f"unknown policy {name!r}; registered: {', '.join(POLICIES)}")
-    # The backend's order (2026-11-05): decide -> twin rule -> two-photo agreement -> auto-mark level.
     if agreement:
         gates.append(two_photo_agreement(Thresholds(accept=accept, review=review, margin=BASELINE.margin)))
     gates.extend(levels)

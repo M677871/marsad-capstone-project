@@ -1,17 +1,3 @@
-"""The rules of an evidence clip, as pure functions: no clock of their own, no I/O, no database.
-
-What a clip covers (the brief, and docs/ARCHITECTURE.md §8.10):
-
-* **start** = the moment the condition *began* — the first frame where it held, which is the
-  event's own `timestamp` — minus the pre-roll. Not the moment the persistence threshold
-  confirmed it: a phone held for three seconds is evidence from its first second.
-* **end** = the moment the condition *cleared*, plus the post-roll.
-* **a hard cap** on the whole length, however long the condition goes on.
-* **overlapping events** of the same student on the same camera share one clip.
-
-Every time here is a server receive time, the same clock the proctoring watcher used to decide.
-"""
-
 from __future__ import annotations
 
 import itertools
@@ -30,7 +16,6 @@ if TYPE_CHECKING:
 
 Box = tuple[float, float, float, float]
 
-#: The smallest crop worth encoding; anything thinner is a geometry mistake, not a seat.
 MIN_CROP_PIXELS = 16
 
 
@@ -41,7 +26,6 @@ class ClipPolicy:
     max_length: timedelta
     fps: int
     scope: ClipScope
-    #: Fraction of the seat zone's width/height added on each side of a zone crop.
     zone_margin: float
 
     @classmethod
@@ -57,17 +41,8 @@ class ClipPolicy:
 
 
 def buffer_horizon(policy: ClipPolicy, *, longest_persistence: float, margin: float) -> timedelta:
-    """How far back each camera's buffer must reach.
-
-    An event is created only once its condition has held for its persistence threshold, and its
-    clip starts a pre-roll *before* the condition began. So at the moment the longest check
-    fires, the buffer must still hold `pre-roll + threshold` seconds — plus a margin for the
-    frame that confirmed it arriving a little late.
-    """
+    """How far back each camera's buffer must reach."""
     return policy.pre_roll + timedelta(seconds=longest_persistence + margin)
-
-
-# -- the window ----------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -76,19 +51,14 @@ class Moment:
 
     event_id: uuid.UUID
     event_type: str
-    #: When the condition began (the event's timestamp), or when the instructor pressed the flag.
     began_at: datetime
-    #: When it cleared; None while it is still going on.
     cleared_at: datetime | None = None
 
 
 @dataclass(frozen=True)
 class Window:
     start: datetime
-    #: `start` + the hard cap: the clip never runs past this, whatever is still happening.
     cap: datetime
-    #: Once every moment has cleared: the last clear + post-roll, but never past the cap.
-    #: None while any moment is still going on.
     end: datetime | None
 
     @property
@@ -113,25 +83,13 @@ def window_for(moments: Sequence[Moment], policy: ClipPolicy) -> Window:
 
 
 def can_join(moments: Sequence[Moment], new: Moment, policy: ClipPolicy) -> bool:
-    """Does `new` belong in the recording that `moments` already make up?
-
-    Two conditions, both about what a reviewer would see:
-
-    1. **It overlaps.** The new event's own clip would start before this recording stops
-       needing frames — otherwise they are two separate moments and get two clips.
-    2. **It still fits.** In the merged clip, every moment — the newest included — keeps its
-       post-roll inside the hard cap. A late event that would be cut off at its own beginning
-       gets a clip of its own instead of a stub at the end of somebody else's.
-    """
+    """Does `new` belong in the recording that `moments` already make up?"""
     current = window_for(moments, policy)
     if new.began_at - policy.pre_roll > current.deadline:
         return False
     merged = window_for([*moments, new], policy)
     newest = max(moment.began_at for moment in [*moments, new])
     return newest + policy.post_roll <= merged.cap
-
-
-# -- resampling to a constant frame rate ---------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -151,17 +109,7 @@ class FramePlan:
 def plan_frames(
     received: Sequence[datetime], *, start: datetime, end: datetime, fps: int
 ) -> FramePlan:
-    """Resample frames that arrived whenever they arrived onto a constant frame rate.
-
-    Output frame k is the instant `start + k/fps`, and it shows the **latest input frame
-    received at or before that instant** (sample and hold): the video shows what the camera last
-    sent, when it sent it, so a gap in the feed is a held picture rather than a jump in time.
-
-    The clip starts at `start`, or at the first frame actually received if that is later — a
-    camera that started late cannot supply pre-roll it never sent. It ends at `end`, holding the
-    last picture until then; when the camera stopped early, the recorder passes an `end` just
-    after its last frame, so time nobody filmed is never filled with a held picture.
-    """
+    """Resample frames that arrived whenever they arrived onto a constant frame rate."""
     if not received:
         raise ValueError("no frames to plan")
     if fps < 1:
@@ -189,15 +137,8 @@ def marker_seconds(began_at: datetime, plan_start: datetime, duration_seconds: f
     return round(min(max(offset, 0.0), duration_seconds), 3)
 
 
-# -- spatial scope ---------------------------------------------------------------------------------
-
-
 def crop_for(zone: Box, *, frame_width: int, frame_height: int, margin: float) -> Crop | None:
-    """The seat zone plus a generous margin, clamped to the frame, in even whole pixels.
-
-    Returns None when the zone does not describe a usable rectangle inside this frame — the
-    caller then records the whole frame rather than an invented crop.
-    """
+    """The seat zone plus a generous margin, clamped to the frame, in even whole pixels."""
     x1, y1, x2, y2 = zone
     width, height = x2 - x1, y2 - y1
     if width <= 0 or height <= 0 or frame_width < 2 or frame_height < 2:
@@ -219,11 +160,7 @@ def crop_for(zone: Box, *, frame_width: int, frame_height: int, margin: float) -
 
 
 def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
-    """(width, height) from a JPEG's frame header, without decoding the image.
-
-    Walks the marker segments to the first SOF. Anything that is not a well-formed JPEG gives
-    None, and the caller falls back to the whole frame.
-    """
+    """(width, height) from a JPEG's frame header, without decoding the image."""
     if data[:2] != b"\xff\xd8":
         return None
     position = 2
@@ -231,10 +168,10 @@ def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
         if data[position] != 0xFF:
             return None
         marker = data[position + 1]
-        if marker == 0xFF:  # fill byte
+        if marker == 0xFF:
             position += 1
             continue
-        if marker == 0x01 or 0xD0 <= marker <= 0xD8:  # markers with no length
+        if marker == 0x01 or 0xD0 <= marker <= 0xD8:
             position += 2
             continue
         length = int.from_bytes(data[position + 2 : position + 4], "big")
@@ -244,18 +181,15 @@ def jpeg_dimensions(data: bytes) -> tuple[int, int] | None:
             height = int.from_bytes(data[position + 5 : position + 7], "big")
             width = int.from_bytes(data[position + 7 : position + 9], "big")
             return (width, height) if width and height else None
-        if marker == 0xDA or length < 2:  # scan data before any frame header
+        if marker == 0xDA or length < 2:
             return None
         position += 2 + length
     return None
 
 
-# -- retention -------------------------------------------------------------------------------------
-
-
 @dataclass(frozen=True)
 class Retention:
-    """How long evidence is kept. DEFAULTS AWAIT THE UNIVERSITY'S SIGN-OFF (docs/PROGRESS.md)."""
+    """How long evidence is kept."""
 
     dismissed: timedelta
     kept: timedelta
@@ -275,13 +209,7 @@ def purge_after(
     reviewed_at: datetime | None,
     retention: Retention,
 ) -> datetime:
-    """When a clip's evidence is deleted, given what a person decided about its event.
-
-    * unreviewed — `kept` after the event was recorded: nobody has looked yet;
-    * confirmed  — `kept` after the confirmation;
-    * dismissed  — `dismissed` after the dismissal: a flag a person rejected has no reason to
-      keep video of a student for long.
-    """
+    """When a clip's evidence is deleted, given what a person decided about its event."""
     if review_status is ProctoringReviewStatus.UNREVIEWED or reviewed_at is None:
         return recorded_at + retention.kept
     if review_status is ProctoringReviewStatus.DISMISSED:

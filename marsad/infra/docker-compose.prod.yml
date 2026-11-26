@@ -1,0 +1,146 @@
+name: mrsad-prod
+
+services:
+  mrsad-db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${MRSAD_DB_USER:-mrsad}
+      POSTGRES_PASSWORD: ${MRSAD_DB_PASSWORD:?MRSAD_DB_PASSWORD is required}
+      POSTGRES_DB: ${MRSAD_DB_NAME:-mrsad}
+    volumes:
+      - mrsad-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  sis-db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${SIS_DB_USER:-sis}
+      POSTGRES_PASSWORD: ${SIS_DB_PASSWORD:?SIS_DB_PASSWORD is required}
+      POSTGRES_DB: ${SIS_DB_NAME:-sis}
+    volumes:
+      - sis-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  sis-api:
+    image: ${IMAGE_REGISTRY:-mrsad-prod}/sis-api:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: marsad/infra/docker/sis-api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      sis-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      RUN_MIGRATIONS: "1"
+      DATABASE_URL: postgresql://${SIS_DB_USER:-sis}:${SIS_DB_PASSWORD}@sis-db:5432/${SIS_DB_NAME:-sis}
+      PUBLIC_BASE_URL: ${SIS_PUBLIC_URL:?SIS_PUBLIC_URL is required}/sis-api
+      SERVICE_KEY: ${SERVICE_KEY:?SERVICE_KEY is required}
+      JWT_ISSUER: mrsad-mock-sis
+      JWT_PRIVATE_KEY_PEM_B64: ${JWT_PRIVATE_KEY_PEM_B64:?JWT_PRIVATE_KEY_PEM_B64 is required}
+      JWT_PUBLIC_KEY_PEM_B64: ${JWT_PUBLIC_KEY_PEM_B64:?JWT_PUBLIC_KEY_PEM_B64 is required}
+      CORS_ORIGINS: ${SIS_PUBLIC_URL}
+      ALLOWED_REDIRECT_URIS: ${MRSAD_PUBLIC_URL:?MRSAD_PUBLIC_URL is required}/auth/callback
+      BCRYPT_ROUNDS: "12"
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  mrsad-api:
+    image: ${IMAGE_REGISTRY:-mrsad-prod}/mrsad-api:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: marsad/infra/docker/mrsad-api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mrsad-db:
+        condition: service_healthy
+      sis-api:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      RUN_MIGRATIONS: "1"
+      DATABASE_URL: postgresql+asyncpg://${MRSAD_DB_USER:-mrsad}:${MRSAD_DB_PASSWORD}@mrsad-db:5432/${MRSAD_DB_NAME:-mrsad}
+      SIS_BASE_URL: http://sis-api:4000
+      SIS_SERVICE_KEY: ${SERVICE_KEY}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?ADMIN_JWT_SECRET is required}
+      CORS_ORIGINS: ${MRSAD_PUBLIC_URL}
+      FORWARDED_ALLOW_IPS: "*"
+      INFERENCE_WORKERS: "1"
+      INFERENCE_TORCH_THREADS: ${INFERENCE_TORCH_THREADS:-2}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_WHATSAPP_FROM: ${TWILIO_WHATSAPP_FROM:-}
+    volumes:
+      - mrsad-clips:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/health', timeout=5).status == 200 else 1)"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 180s
+
+  mrsad-web:
+    image: ${IMAGE_REGISTRY:-mrsad-prod}/mrsad-web:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: marsad/infra/docker/mrsad-web/Dockerfile
+      args:
+        VITE_MRSAD_API_URL: ${MRSAD_PUBLIC_URL}
+    restart: unless-stopped
+
+  sis-web:
+    image: ${IMAGE_REGISTRY:-mrsad-prod}/sis-web:${IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: marsad/infra/docker/sis-web/Dockerfile
+      args:
+        VITE_SIS_API_URL: ${SIS_PUBLIC_URL}/sis-api
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    depends_on:
+      - mrsad-web
+      - sis-web
+      - mrsad-api
+      - sis-api
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      MRSAD_SITE_ADDRESS: ${MRSAD_SITE_ADDRESS:?MRSAD_SITE_ADDRESS is required}
+      SIS_SITE_ADDRESS: ${SIS_SITE_ADDRESS:?SIS_SITE_ADDRESS is required}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  mrsad-db-data:
+  sis-db-data:
+  mrsad-clips:
+  caddy-data:
+  caddy-config:

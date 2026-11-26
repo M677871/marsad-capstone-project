@@ -1,5 +1,3 @@
-"""Paired room cameras: issuing and listing pairing codes, and redeeming one (spec §4.5)."""
-
 import uuid
 
 from fastapi import Request
@@ -26,7 +24,7 @@ async def issue_code(
     request: Request,
     now: Now,
 ) -> IssuedCameraCode:
-    """Mint a pairing code for an extra room camera. Shown once; only a hash is kept."""
+    """Mint a pairing code for an extra room camera."""
     exam = await exam_service.load_for(session, principal, exam_id)
     if exam.status is ExamStatus.ENDED:
         raise APIError(409, "exam_ended", "That exam has already ended")
@@ -48,7 +46,7 @@ async def issue_code(
 async def list_codes(
     exam_id: uuid.UUID, principal: TeachingUser, session: DBSession, now: Now
 ) -> list[CameraTokenResponse]:
-    """The live codes for this exam. The codes themselves are not recoverable."""
+    """The live codes for this exam."""
     exam = await exam_service.load_for(session, principal, exam_id)
     return [
         CameraTokenResponse(
@@ -64,11 +62,7 @@ async def list_codes(
 async def pair(
     body: PairCameraRequest, session: DBSession, now: Now, request: Request
 ) -> PairedCameraResponse:
-    """Exchange a pairing code for the exam it belongs to.
-
-    Unauthenticated on purpose: a tablet propped on a shelf has no SIS account. The code is the
-    credential, and it buys exactly one thing — the right to stream frames into one exam.
-    """
+    """Exchange a pairing code for the exam it belongs to."""
     key = request.client.host if request.client else "unknown"
     limiter = get_camera_pair_limiter(request)
     if not limiter.admit(key):

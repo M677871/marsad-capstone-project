@@ -1,5 +1,3 @@
-"""The report workspace's routes, mounted in the order the API has always listed them."""
-
 from fastapi import APIRouter
 
 from app.features.reporting.workspace.routes import export_routes, view_routes

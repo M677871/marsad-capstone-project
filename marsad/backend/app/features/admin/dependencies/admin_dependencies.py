@@ -1,5 +1,3 @@
-"""FastAPI dependencies owned by the Platform Admin feature."""
-
 from fastapi import Request
 
 from app.core.auth import FailureRateLimiter

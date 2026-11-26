@@ -1,7 +1,3 @@
-"""What the watcher reports for one frame: the events that opened, the ones that closed, and how
-many conditions are being watched without being long enough yet.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -17,7 +13,6 @@ class EventOpened:
     event_type: EventType
     confidence: float
     started_at: datetime
-    #: How long the condition had already held when it opened.
     held_seconds: float
 
 
@@ -32,5 +27,4 @@ class EventClosed:
 class FrameOutcome:
     opened: list[EventOpened] = field(default_factory=list)
     closed: list[EventClosed] = field(default_factory=list)
-    #: Conditions being watched but not yet long enough to count.
     pending: int = 0

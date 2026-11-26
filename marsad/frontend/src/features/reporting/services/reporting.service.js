@@ -1,7 +1,3 @@
-// Data access for reports: one TanStack Query hook per view of the workspace and of a student's
-// own record, and the export download. Every request goes to the server with the caller's
-// token; the server decides scope.
-
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { API_URL } from '../../../config/env.js';
@@ -115,7 +111,6 @@ export function useDailyDigest(courseId, day) {
   });
 }
 
-/** A student's own record: `/api/me/records` takes no student id, so it is only ever theirs. */
 export function useMyRecords() {
   const { request } = useAuth();
   return useQuery({
@@ -129,10 +124,6 @@ function filenameFrom(disposition, fallback) {
   return match ? match[1] : fallback;
 }
 
-/**
- * Download one export. The file is fetched with the caller's token — the server runs the same
- * access checks as for the view — and handed to the browser as a download.
- */
 export async function downloadExport(token, path, query) {
   const response = await fetch(`${API_URL}${path}${toQueryString(query)}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},

@@ -1,5 +1,3 @@
-"""Everything one exam frame contained: its faces, people and phones."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
