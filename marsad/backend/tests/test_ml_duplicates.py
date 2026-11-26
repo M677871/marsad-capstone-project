@@ -1,6 +1,3 @@
-"""The pure halves of the duplicate check and the twin rule, through mrsad_ml's public surface;
-and the one refusal that must not name the student it matched."""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -70,12 +67,12 @@ A, B = uuid.uuid4(), uuid.uuid4()
 @pytest.mark.parametrize(
     ("decision", "distinct", "margin", "outcome"),
     [
-        (MatchDecision("accept", A, 0.90, 0.83), True, 0.10, "review"),  # twins, too close
-        (MatchDecision("accept", A, 0.90, 0.79), True, 0.10, "accept"),  # a clear lead
-        (MatchDecision("accept", A, 0.90, 0.83), False, 0.10, "accept"),  # not a confirmed pair
-        (MatchDecision("accept", A, 0.90, 0.83), True, 0.0, "accept"),  # the rule is off
-        (MatchDecision("accept", A, 0.90, None), True, 0.10, "accept"),  # nobody else in reach
-        (MatchDecision("review", A, 0.42, 0.40), True, 0.10, "review"),  # never touches others
+        (MatchDecision("accept", A, 0.90, 0.83), True, 0.10, "review"),
+        (MatchDecision("accept", A, 0.90, 0.79), True, 0.10, "accept"),
+        (MatchDecision("accept", A, 0.90, 0.83), False, 0.10, "accept"),
+        (MatchDecision("accept", A, 0.90, 0.83), True, 0.0, "accept"),
+        (MatchDecision("accept", A, 0.90, None), True, 0.10, "accept"),
+        (MatchDecision("review", A, 0.42, 0.40), True, 0.10, "review"),
         (MatchDecision("reject", None, 0.20, 0.10), True, 0.10, "reject"),
     ],
 )
@@ -103,9 +100,9 @@ def test_the_backend_defaults_are_the_packages_duplicate_settings() -> None:
 @pytest.mark.parametrize(
     "overrides",
     [
-        {"duplicate_same_image_similarity": 0.40},  # below MATCH_ACCEPT
-        {"duplicate_likely_similarity": 0.98},  # above the same-image tier
-        {"duplicate_possible_similarity": 0.60},  # above MATCH_ACCEPT, the default likely tier
+        {"duplicate_same_image_similarity": 0.40},
+        {"duplicate_likely_similarity": 0.98},
+        {"duplicate_possible_similarity": 0.60},
         {"duplicate_likely_similarity": 0.70, "duplicate_possible_similarity": 0.72},
     ],
 )
@@ -133,11 +130,7 @@ def test_unset_tiers_reuse_the_matchers_thresholds_and_set_ones_win() -> None:
     )
     tuned = make_settings(duplicate_likely_similarity=0.75, duplicate_possible_similarity=0.65)
     assert thresholds_from(tuned) == DuplicateThresholds(same_image=0.97, accept=0.75, review=0.65)
-    # Attendance keeps its own: the matcher's thresholds are untouched.
     assert (tuned.match_accept, tuned.match_review) == (0.47, 0.39)
-
-
-# -- privacy: a match the user may not see is not named ---------------------------------------
 
 
 @pytest.fixture
@@ -154,7 +147,6 @@ async def test_a_match_the_user_may_not_see_gets_the_generic_message(university:
             select(University).where(University.sis_university_id == "U1")
         )
         students = {s.student_number: s for s in await session.scalars(select(Student))}
-        # An instructor with no section of their own can see nobody.
         nobody = Principal(
             token="t",
             claims=SISClaims(

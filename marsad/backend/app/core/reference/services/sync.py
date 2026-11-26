@@ -1,18 +1,3 @@
-"""Synchronizes a university's reference data from the SIS into Mrsad (IMPLEMENTATION_PLAN §8).
-
-Reads go through `sis_client` only, using the spec §3.5 endpoints. A sync:
-
-1. fetches a complete snapshot from the SIS first (no DB writes), then
-2. applies it in ONE transaction while holding a row lock on the university.
-
-A failure at any point (SIS unreachable, SIS error, contract mismatch) writes nothing except the
-failure itself on the university row, so Mrsad never holds a half-synced roster.
-
-Upserts are keyed by SIS ids. Nothing with history is hard-deleted: enrollments missing from the
-SIS roster are marked `dropped`. Section schedules and instructor assignments mirror the SIS
-exactly, since they are current configuration rather than history.
-"""
-
 import asyncio
 import logging
 import uuid
@@ -74,7 +59,6 @@ SyncErrorKind = Literal["sis_unavailable", "sis_error", "sis_contract_error"]
 class EntityCounts:
     created: int = 0
     updated: int = 0
-    # For enrollments: newly marked dropped. For schedules/assignments: rows removed.
     removed: int = 0
 
 
@@ -107,13 +91,7 @@ def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-# --------------------------------------------------------------------------------------------
-# Fetch
-# --------------------------------------------------------------------------------------------
-
-
 async def _run_all[T](coros: list[Coroutine[Any, Any, T]]) -> list[T]:
-    """Runs SIS calls concurrently; the first SIS failure cancels the rest and is re-raised."""
     tasks: list[asyncio.Task[T]] = []
     failure: SISError | None = None
     try:
@@ -156,11 +134,6 @@ async def fetch_snapshot(client: SISDirectory, sis_university_id: str) -> SISSna
     )
 
 
-# --------------------------------------------------------------------------------------------
-# Apply
-# --------------------------------------------------------------------------------------------
-
-
 def _upsert[M: Base](
     session: AsyncSession,
     existing: dict[str, M],
@@ -172,7 +145,6 @@ def _upsert[M: Base](
     counts: EntityCounts,
     now: datetime,
 ) -> M:
-    """Creates (with `identity` + `values`) or updates (`values` only) the row for `key`."""
     obj = existing.get(key)
     if obj is None:
         obj = model(id=uuid.uuid4(), **identity, **values, synced_at=now)
@@ -197,7 +169,6 @@ async def apply_snapshot(
         raise SISContractError("SIS returned a different university than the one requested")
     university.name = snapshot.university.name
 
-    # Semesters -------------------------------------------------------------------------------
     semesters = {
         s.sis_semester_id: s
         for s in await session.scalars(select(Semester).where(Semester.university_id == uid))
@@ -213,11 +184,8 @@ async def apply_snapshot(
             counts=counts["semesters"],
             now=now,
         )
-    # Explicit flushes after each group: these models have plain foreign keys (no relationship()
-    # for the unit of work to order by), so parents must be inserted before their children.
     await session.flush()
 
-    # Students and instructors ----------------------------------------------------------------
     students = {
         s.sis_student_id: s
         for s in await session.scalars(select(Student).where(Student.university_id == uid))
@@ -263,7 +231,6 @@ async def apply_snapshot(
         )
     await session.flush()
 
-    # Courses and sections --------------------------------------------------------------------
     courses = {
         c.sis_course_id: c
         for c in await session.scalars(select(Course).where(Course.university_id == uid))
@@ -315,7 +282,6 @@ async def apply_snapshot(
 
     snapshot_section_ids = {sections[s.id].id for s in snapshot.sections}
 
-    # Weekly schedules (mirror the SIS exactly) -----------------------------------------------
     schedule_rows = await session.scalars(
         select(SectionSchedule)
         .join(CourseSection, SectionSchedule.section_id == CourseSection.id)
@@ -351,7 +317,6 @@ async def apply_snapshot(
             await session.delete(row)
             counts["schedules"].removed += 1
 
-    # Instructor assignments (mirror the SIS exactly) -----------------------------------------
     existing_assignments = {
         (a.instructor_id, a.section_id): a
         for a in await session.scalars(
@@ -385,7 +350,6 @@ async def apply_snapshot(
             await session.delete(assignment)
             counts["instructor_assignments"].removed += 1
 
-    # Enrollments (roster = currently enrolled; absence from it means dropped) ----------------
     enrollment_rows = await session.scalars(
         select(SectionEnrollment)
         .join(CourseSection, SectionEnrollment.section_id == CourseSection.id)
@@ -438,11 +402,6 @@ async def apply_snapshot(
     return counts
 
 
-# --------------------------------------------------------------------------------------------
-# Service
-# --------------------------------------------------------------------------------------------
-
-
 def _error_kind(error: SISError) -> SyncErrorKind:
     if isinstance(error, SISUnavailableError):
         return "sis_unavailable"
@@ -464,8 +423,6 @@ class SyncService:
         self._sis = sis_client
         self._lazy_min_interval = lazy_min_interval_seconds
         self._clock = clock
-        # Coalesces concurrent syncs of one university within this (single-worker) process;
-        # the DB row lock in apply_snapshot protects across processes.
         self._locks: defaultdict[uuid.UUID, asyncio.Lock] = defaultdict(asyncio.Lock)
 
     async def sync(self, university_id: uuid.UUID) -> SyncResult:
@@ -473,7 +430,7 @@ class SyncService:
             return await self._sync(university_id)
 
     async def lazy_sync(self, university_id: uuid.UUID) -> None:
-        """Syncs unless an attempt happened very recently (e.g. while waiting for the lock)."""
+        """Syncs unless an attempt happened very recently (e.g."""
         async with self._locks[university_id]:
             async with self._sessionmaker() as session:
                 university = await session.get(University, university_id)

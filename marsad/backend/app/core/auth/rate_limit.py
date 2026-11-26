@@ -1,18 +1,10 @@
-"""In-memory sliding-window failure limiter (single-worker deployment, see ARCHITECTURE.md)."""
-
 import time
 from collections import deque
 from collections.abc import Callable
 
 
 class FailureRateLimiter:
-    """Counts failures per key inside a sliding window.
-
-    It guards unauthenticated endpoints, so it must not itself be a way to exhaust memory: a key
-    exists only while it has a failure inside the window. Checking a key never creates one, and a
-    key whose failures have all aged out is deleted — otherwise every never-seen email address
-    tried against the admin login would leave an entry behind forever.
-    """
+    """Counts failures per key inside a sliding window."""
 
     def __init__(
         self,
@@ -48,13 +40,7 @@ class FailureRateLimiter:
         entries.append(self._clock())
 
     def admit(self, key: str) -> bool:
-        """Count an attempt BEFORE knowing whether it succeeds; False if already over the limit.
-
-        For endpoints where every attempt is expensive (a bcrypt check per candidate), recording
-        only after a failure lets a concurrent burst all pass the check before the first failure
-        lands. Checking and counting here, with no await in between, closes that gap. Call
-        `reset` when the attempt turns out to succeed.
-        """
+        """Count an attempt BEFORE knowing whether it succeeds; False if already over the limit."""
         if self.is_blocked(key):
             return False
         self.record_failure(key)
@@ -64,11 +50,7 @@ class FailureRateLimiter:
         self._failures.pop(key, None)
 
     def release(self, key: str) -> None:
-        """Give back the most recent attempt `admit` counted for `key` (it succeeded).
-
-        Unlike `reset`, earlier failures stay counted: the one-page login keeps one key per
-        client address, which a whole classroom can share behind a NAT.
-        """
+        """Give back the most recent attempt `admit` counted for `key` (it succeeded)."""
         entries = self._failures.get(key)
         if entries:
             entries.pop()

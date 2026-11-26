@@ -34,7 +34,7 @@ describe('header', () => {
     expect(within(nav).getAllByRole('link')).toHaveLength(5);
     for (const name of TOOLS) expect(toolLink(name)).not.toBeInTheDocument();
 
-    const trigger = screen.getByRole('button', { name: /Dana Director/ });
+    const trigger = screen.getByRole('button', { name: /Amine Bitar/ });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await userEvent.setup().click(trigger);
 
@@ -45,7 +45,7 @@ describe('header', () => {
   it('gives an instructor only the tools that are theirs', async () => {
     mockApi(routes(INSTRUCTOR_ME));
     renderApp('/dashboard', { session: sisSession });
-    await userEvent.setup().click(await screen.findByRole('button', { name: /Ahmad Khalil/ }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Charbel Fakhri/ }));
 
     expect(toolLink('Notifications')).toBeInTheDocument();
     expect(toolLink('Face enrollment')).not.toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('header', () => {
     mockApi(routes(DIRECTOR_ME));
     renderApp('/dashboard', { session: sisSession });
     const user = userEvent.setup();
-    const trigger = await screen.findByRole('button', { name: /Dana Director/ });
+    const trigger = await screen.findByRole('button', { name: /Amine Bitar/ });
 
     await user.click(trigger);
     expect(toolLink('Face enrollment')).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('header', () => {
     renderApp('/dashboard', { session: sisSession });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /Dana Director/ }));
+    await user.click(await screen.findByRole('button', { name: /Amine Bitar/ }));
     expect(toolLink('Face enrollment')).toBeInTheDocument();
     await user.click(document.body);
 
@@ -103,7 +103,7 @@ describe('header', () => {
     renderApp('/dashboard', { session: sisSession });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: /Dana Director/ }));
+    await user.click(await screen.findByRole('button', { name: /Amine Bitar/ }));
     await user.click(toolLink('Notifications'));
 
     expect(await screen.findByRole('heading', { name: 'Notifications' })).toBeInTheDocument();

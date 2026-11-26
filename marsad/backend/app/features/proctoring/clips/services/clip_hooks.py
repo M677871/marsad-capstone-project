@@ -1,18 +1,3 @@
-"""The seams the live proctoring pipeline calls. Each one is safe to call with clips switched off.
-
-They are called at exactly four points, all *after* what the pipeline already did:
-
-* `on_frame`        — `_stream_exam` received a frame (before inference, so the frame that
-                      confirms an event is already in the buffer when the event opens);
-* `on_event_opened` — `_watch_seats` created an event **and has already committed and announced
-                      it**. The live alert is never held up by a clip: the clip attaches after;
-* `on_event_closed` — the watcher reported a condition over;
-* `on_camera_closed`— an exam camera's socket ended.
-
-**A clip can never break proctoring.** Every hook catches its own failures and logs them (with
-no student data): a broken clip must cost a clip, never a frame, an event or an alert.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -72,8 +57,6 @@ async def on_event_opened(
             scope=service.scope_of(recording),
             retention=clips.retention,
         )
-        # Its own session: the frame's session belongs to the pipeline, and a failure here must
-        # not roll back or expire anything the pipeline holds.
         async with clips.sessionmaker() as session:
             clip_repository.add(session, row)
             await session.commit()

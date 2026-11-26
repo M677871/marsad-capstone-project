@@ -7,25 +7,12 @@ import { time } from '../utils/proctoring-format.js';
 import { StartExam } from '../components/StartExam.jsx';
 import { LiveExam } from '../components/LiveExam.jsx';
 
-/**
- * Exam proctoring (spec §4.5).
- *
- * The page is built around one idea: **the system never says anybody cheated.** It says a
- * condition persisted long enough to be worth a look, and an instructor decides. So every event
- * arrives as "unreviewed" with Confirm and Dismiss side by side, and the wording throughout is
- * "flagged for review", never "caught" or "violation".
- *
- * Pre-attendance and monitoring are visually different because they mean different things: one
- * is a register filling up, the other is a watch list.
- */
 export default function Proctoring() {
   const { me } = useAuth();
   const [openExam, setOpenExam] = useState(null);
   const isTeaching = me?.role === 'instructor' || me?.role === 'director';
 
   const active = useRunningExams(isTeaching);
-  // An exam leaves the running list when it ends, but its flags still need a person: it stays
-  // here until every one of them is confirmed or dismissed.
   const awaitingReview = useExamsAwaitingReview(isTeaching);
 
   if (me && !isTeaching) {

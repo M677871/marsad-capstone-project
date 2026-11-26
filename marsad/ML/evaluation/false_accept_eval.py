@@ -1,38 +1,3 @@
-"""False-accept protocol (2026-11-05): how often does somebody who is NOT in the class get a
-student marked present, and what does each fix cost the students who are?
-
-    cd marsad/ML
-    python evaluation/false_accept_eval.py --splits dev --out <file.json>            # tune on DEV
-    python evaluation/false_accept_eval.py --splits test --policies agree,agree+level:0.62 --out <file.json>
-
-The failure that started it: a live session's camera, pointed at a wall with a painting, marked an
-absent student present ("AI · unreviewed", confidence 0.54). Everything here runs the platform's
-own decision (`mrsad_ml.decide`, `require_agreement`, `AttendanceTracker`) on the recognition
-benchmark's LFW set, split by person into DEV (tuning) and TEST (reported once):
-
-* **per face**, against rosters of 20, 40 and 80 students: unknown faces auto-marked (the false
-  accept rate per frame), sent to review, and genuine faces accepted as the right student (TAR),
-  as the wrong one, sent to review; an operating curve over the auto-mark level;
-* **per session**, with the platform's K-of-T (3 in 10 s) at the live page's rate (1.85 frames a
-  second): every roster student but a fifth (absent) sits for 60 s showing their photos, one
-  outsider who moves (a non-roster person's photos), and one static outsider (a stranger's photo
-  in jittered frames: `harness/jitter.py`); wrong marks per session counts every student marked as
-  someone else and every outsider who got a student marked. Still students (jittered frames of
-  one photo) are run too: the case a stricter rule costs most;
-* **scenes** (`harness/scenes.py`): wall, painting, poster, screen, partial, small, blurry, each
-  around a stranger, decided against rosters of 40 as a static stream;
-* **synthetic** (`harness/synthetic.py`): look-alikes at a set similarity, and hub enrollments;
-  plus natural hubness: does a student whose photos resemble everybody attract the false accepts?
-* **domain** (`--domain`): every photo, enrollment and query alike, seen through one low-grade
-  camera (`harness/domains.py`): do impostor scores rise?
-
-Policies are harness specs (`harness/policies.py`): `agree` is the platform today (max, accept
-0.47, review 0.39, margin 0.05, two-photo agreement on); `agree+level:L` adds an auto-mark level L
-(an accept scoring below L is shown to the instructor instead of marked); `agree+level:L:agree`
-reads the two-best-photo mean instead of the best photo. Intervals are 95% identity-cluster
-bootstrap (sessions: resampled by session). Nothing is trained; no image is written anywhere.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -57,11 +22,9 @@ from harness.sessions import START, _sit  # noqa: E402
 from mrsad_ml import AttendanceTracker, FaceEmbedder, MatchDecision, MtcnnFaceDetector  # noqa: E402
 from mrsad_ml.evaluation import metrics  # noqa: E402
 
-#: The platform's settings (backend/app/core/config defaults).
 ACCEPT, REVIEW, MARGIN = 0.47, 0.39, 0.05
 CONFIRM_K, CONFIRM_WINDOW = 3, 10.0
 ENROLL_PHOTOS, ENROLL_CONSISTENCY = 3, 0.60
-#: The live page's rate for one face: 1 / (0.4 s wait after each ack + ~0.14 s per frame).
 LIVE_FPS = 1.85
 PLATFORM = "agree"
 
@@ -144,7 +107,6 @@ def sweep(fs, levels: np.ndarray) -> dict[str, object]:
         "unknown_auto_marked": float(base["unknown_auto_marked"][~genuine].mean()),
         "genuine_accepted_right": float(base["genuine_accepted_right"][genuine].mean()),
     }
-    # The impostor score distribution behind it: each unknown face's best roster score.
     out["unknown_best_score_percentiles"] = {
         str(p): round(float(np.percentile(fs.s1[~genuine], p)), 4) for p in (50, 90, 95, 99, 99.5, 99.9)
     }
@@ -155,7 +117,6 @@ def sweep(fs, levels: np.ndarray) -> dict[str, object]:
 
 
 def _sit_static(decisions: list[MatchDecision | None], policy: Policy, frames: int, fps: float) -> tuple[float, MatchDecision | None]:
-    """A still face: the same few jittered frames, over and over, through the platform's tracker."""
     tracker = AttendanceTracker(policy.thresholds, confirm_k=CONFIRM_K, window_seconds=CONFIRM_WINDOW)
     if not any(d is not None for d in decisions):
         return float("nan"), None
@@ -222,7 +183,6 @@ def sessions_block(
             students_rows["wrong"].append(wrong)
             students_rows["absent_identity"].append(wrong and decision.student_id in absent_ids)  # type: ignore[union-attr]
             students_rows["seconds"].append(at)
-            # The same student sitting still: one photo, jittered frames.
             first = int(student.queries[0])
             if first in student_jitter:
                 vec, ok = student_jitter[first]
@@ -377,7 +337,6 @@ def synthetic_block(names: list[str], rosters: RosterSet, vectors: np.ndarray, p
         "note": "share of synthetic look-alikes auto-accepted as the student they resemble; a static "
         "look-alike in front of the camera is marked within 3 frames whenever its frames are accepted",
     }
-    # Hubs: replace roster position 0 by a synthetic generic enrollment around the average face.
     center = synthetic.mean_face(population)
     hubs: dict[str, object] = {}
     for spread in (0.35, 0.55):
@@ -419,13 +378,12 @@ def synthetic_block(names: list[str], rosters: RosterSet, vectors: np.ndarray, p
 
 
 def natural_hubness(fs, rosters: RosterSet, vectors: np.ndarray, names: list[str]) -> dict[str, object]:
-    """Does a student whose photos resemble everybody draw the false accepts? Hubness = mean
-    similarity of their enrollment photos to every other enrolled person's photos in the split."""
+    """Does a student whose photos resemble everybody draw the false accepts?"""
     students = rosters.students
     block = enrollment_block(vectors, students)
     everyone = block.reshape(-1, block.shape[-1])
     owner = np.repeat(np.arange(len(students)), block.shape[1])
-    sims = np.einsum("spd,nd->spn", block, everyone).mean(axis=1)  # (students, all photos)
+    sims = np.einsum("spd,nd->spn", block, everyone).mean(axis=1)
     hub = np.asarray([sims[i, owner != i].mean() for i in range(len(students))])
     genuine = fs.mask("genuine")
     exposures = np.zeros(len(students))
@@ -529,14 +487,11 @@ def main() -> int:
         print(f"[{split}] {len(students)} enrolled people, {len(strangers)} strangers", file=sys.stderr, flush=True)
         split_out: dict[str, object] = {"enrolled": len(students), "strangers": len(strangers)}
 
-        # Jittered frames: every stranger (static outsiders, scenes' sources) and each enrolled
-        # person's first query photo (still students).
         firsts = sorted(int(s.queries[0]) for s in students)
         s_vec, s_ok = jitter.jittered_vectors(evalset, strangers, detector, embedder, args.cache_dir, frames=args.jitter_frames)
         g_vec, g_ok = jitter.jittered_vectors(evalset, firsts, detector, embedder, args.cache_dir, frames=args.jitter_frames)
         stranger_jitter = {i: (s_vec[k], s_ok[k]) for k, i in enumerate(strangers)}
         student_jitter = {i: (g_vec[k], g_ok[k]) for k, i in enumerate(firsts)}
-        # How alike two jittered frames of one still photo are (the correlation K-of-T faces).
         same = []
         for vec, ok in list(stranger_jitter.values())[:300]:
             v = vec[ok]

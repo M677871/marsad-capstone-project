@@ -1,5 +1,3 @@
-"""What the end-of-semester summary reads (spec §4.7 C)."""
-
 from __future__ import annotations
 
 import uuid

@@ -1,5 +1,3 @@
-"""Alembic environment (async engine). Migrations are the only place DDL is written by hand."""
-
 import asyncio
 from logging.config import fileConfig
 

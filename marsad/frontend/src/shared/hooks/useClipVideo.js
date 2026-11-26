@@ -6,7 +6,6 @@ import { fetchClipBlob } from '../api/clips.js';
 
 export function useClipVideo(examId, eventId) {
   const { token } = useAuth();
-  // Fetched once per opening and never kept in the cache: each viewing is a fresh, logged request.
   const download = useQuery({
     queryKey: ['clip-video', examId, eventId],
     queryFn: ({ signal }) => fetchClipBlob({ token, examId, eventId, signal }),

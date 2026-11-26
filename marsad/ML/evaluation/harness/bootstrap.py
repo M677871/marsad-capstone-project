@@ -1,21 +1,3 @@
-"""Confidence intervals that respect who the data comes from: the identity-cluster bootstrap.
-
-A person's queries are not independent of each other (the same face, often the same photo shoot),
-so resampling single queries would make every interval too narrow. Each resample draws whole
-people with replacement, and a person drawn twice counts twice. The 95% interval is the 2.5th and
-97.5th percentile over the resamples.
-
-Two uses:
-
-* `rate`: one rate with its interval, from per-person counts (numerator, denominator);
-* `paired`: the difference between two policies decided on the SAME queries, resampled together,
-  which is far tighter than comparing two separate intervals. A difference is beyond noise when
-  its interval excludes zero.
-
-`weighted_far_threshold` and `tar_at_far` do the same for verification, where a resample weights
-every pair by its two people's multiplicities.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Hashable, Sequence
@@ -32,7 +14,6 @@ class Estimate:
     value: float
     low: float
     high: float
-    #: How many clusters (people) and units (queries, sessions) are behind it.
     clusters: int
     units: int
 
@@ -50,7 +31,6 @@ class Estimate:
 
 
 def _group(clusters: Sequence[Hashable], *columns: np.ndarray) -> tuple[np.ndarray, ...]:
-    """Sum each column per cluster; returns one array per column, clusters in first-seen order."""
     order: dict[Hashable, int] = {}
     ids = np.fromiter(
         (order.setdefault(c, len(order)) for c in clusters), dtype=np.int64, count=len(clusters)
@@ -73,9 +53,7 @@ def rate(
     resamples: int = RESAMPLES,
     seed: int = SEED,
 ) -> Estimate:
-    """hits[i] / totals[i] summed over units, with an identity-cluster bootstrap interval.
-
-    `totals` defaults to one per unit (a plain proportion)."""
+    """hits[i] / totals[i] summed over units, with an identity-cluster bootstrap interval."""
     hits = np.asarray(hits, dtype=np.float64)
     totals = np.ones_like(hits) if totals is None else np.asarray(totals, dtype=np.float64)
     if hits.size == 0:
@@ -130,8 +108,7 @@ class PairSet:
 
 
 def pair_set(vectors: np.ndarray, persons: np.ndarray, genuine_ok: np.ndarray) -> PairSet:
-    """All pairs among `vectors` (unit rows). `persons` are integer person ids; `genuine_ok`
-    marks the rows whose same-person pairs count (strangers have one photo, so none anyway)."""
+    """All pairs among `vectors` (unit rows)."""
     matrix = vectors @ vectors.T
     upper = np.triu_indices(len(vectors), k=1)
     scores = matrix[upper].astype(np.float64)
@@ -149,12 +126,9 @@ def pair_set(vectors: np.ndarray, persons: np.ndarray, genuine_ok: np.ndarray) -
 
 
 def _far_threshold(sorted_scores: np.ndarray, sorted_weights: np.ndarray, far: float) -> float:
-    """The lowest threshold whose weighted false-accept rate (scores strictly above) is <= far."""
     total = sorted_weights.sum()
     allowed = far * total
-    # Weight strictly above each position, scanning from the top.
     above = np.cumsum(sorted_weights[::-1])[::-1] - sorted_weights
-    # The first (lowest) position whose weight above is within the allowance.
     index = int(np.searchsorted(-above, -allowed, side="left"))
     index = min(max(index, 0), sorted_scores.size - 1)
     return float(sorted_scores[index])
@@ -167,8 +141,6 @@ def verification(
     resamples: int = 200,
     seed: int = SEED,
 ) -> dict[str, object]:
-    """TAR at each FAR (threshold found on the resample's own impostors) and the EER, with
-    person-cluster intervals."""
     order = np.argsort(pairs.impostor, kind="stable")
     imp_sorted = pairs.impostor[order]
     imp_a, imp_b = pairs.impostor_a[order], pairs.impostor_b[order]
@@ -183,7 +155,6 @@ def verification(
             threshold = _far_threshold(imp_sorted, iw, far)
             out[f"tar_at_far_{far}"] = float(gw[pairs.genuine > threshold].sum() / gw.sum())
             out[f"threshold_at_far_{far}"] = threshold
-        # EER on a fixed grid: FAR(t) = weight of impostors >= t, FRR(t) = genuine < t.
         imp_cum = np.concatenate([[0.0], np.cumsum(iw)])
         positions = np.searchsorted(imp_sorted, grid, side="left")
         far_t = (imp_cum[-1] - imp_cum[positions]) / imp_cum[-1]

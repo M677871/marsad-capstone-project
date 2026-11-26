@@ -1,5 +1,3 @@
-"""An exam's register: one row per student, pending until the grace window settles it."""
-
 from __future__ import annotations
 
 import uuid

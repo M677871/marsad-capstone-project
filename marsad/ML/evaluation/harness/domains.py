@@ -1,16 +1,3 @@
-"""One low-grade camera for everything: enrollment photos and live frames from the same webcam.
-
-LFW photographs come from many good cameras. A classroom deployment enrolls and recognises through
-the same webcam, in the same light. Faces seen through a low-grade camera lose detail in the same
-way, and two different people's degraded faces look more alike to the network than their clean
-photographs do. `webcam` is a fixed, seeded proxy for that (downscale, sensor noise, JPEG at a
-webcam's quality, upscale), applied to BOTH sides, enrollment and query: it shows whether the
-false-accept thresholds measured on LFW hold when every face comes from one poor camera. It is a
-proxy, not a measurement of any real camera.
-
-Vectors are cached in the harness cache (never the repo); no image is written anywhere.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -56,8 +43,6 @@ def _subject(found: Sequence[object], width: int, height: int) -> int | None:
 def webcam_vectors(
     evalset: EvalSet, indices: Sequence[int], detector: object, embedder: object, cache_dir: Path
 ) -> tuple[np.ndarray, np.ndarray]:
-    """(n images of the whole set, 512) vectors of each listed photo's subject seen through
-    `webcam`, and the found mask; rows not listed stay zero / False."""
     from mrsad_ml import stack_faces as stack
 
     selection = hashlib.sha256(",".join(map(str, indices)).encode()).hexdigest()[:10]

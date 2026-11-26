@@ -4,10 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { BRANDING, DIRECTOR_ME, renderApp, sisSession } from '../../../test/utils.jsx';
 
-// The enrollment screen's search box and filters (GET /api/students?q=…), and the questions the
-// API asks when a face already belongs to another student (409 duplicate_face /
-// possible_duplicate_face).
-
 const row = (id, name, number, photos = 0) => ({
   student: { id, sis_student_id: id.toUpperCase(), name, student_number: number, email: `${id}@u.example` },
   photo_count: photos,
@@ -32,10 +28,6 @@ const SECTIONS = [
   },
 ];
 
-/**
- * A fetch mock that records each request's abort signal, and answers searches through
- * `searches(url, signal)`, which may hold a request open to see whether it gets aborted.
- */
 function mockServer({ searches, routes = {} }) {
   const calls = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
@@ -136,7 +128,7 @@ describe('the student search', () => {
     expect(box).toHaveValue('');
     expect(screen.queryByRole('button', { name: 'Clear search' })).toBeNull();
     const select = screen.getByRole('combobox', { name: 'Student' });
-    expect(within(select).getAllByRole('option')).toHaveLength(4); // the prompt and all three
+    expect(within(select).getAllByRole('option')).toHaveLength(4);
 
     await user.type(box, 'sara{Escape}');
     expect(box).toHaveValue('');
@@ -201,8 +193,6 @@ describe('the student search', () => {
     await user.clear(box);
     await user.type(box, 'omar');
     await screen.findByText('1 student match “omar”.');
-    // Still Sara's panel, and Sara still listed — after the results — so the picker says who is
-    // chosen.
     expect(screen.getByRole('button', { name: /Enroll Sara Nassar/ })).toBeInTheDocument();
     const select = screen.getByRole('combobox', { name: 'Student' });
     expect(select).toHaveValue('st-1');
@@ -213,8 +203,6 @@ describe('the student search', () => {
     ]);
   });
 });
-
-// -- duplicate questions --------------------------------------------------------------------
 
 const jpeg = (name) => new File([new Uint8Array([1, 2, 3])], name, { type: 'image/jpeg' });
 
@@ -245,7 +233,6 @@ function refusal(code, tier, extra = {}) {
   };
 }
 
-/** Sara's enrollment answered first with `first`, then with 201. Returns every POST's form. */
 function enrollmentServer(first) {
   const forms = [];
   mockServer({

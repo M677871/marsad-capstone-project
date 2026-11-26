@@ -1,5 +1,3 @@
-"""Dashboard, attendance auto-detection, and ad-hoc extra sessions (spec §4.11)."""
-
 import uuid
 from datetime import date
 from typing import Annotated
@@ -42,7 +40,7 @@ async def get_today(principal: UniversityUser, session: DBSession, now: Now) -> 
 async def get_current_session(
     principal: TeachingUser, session: DBSession, now: Now
 ) -> CurrentSessionResponse:
-    """The one session happening right now, or nothing. There is deliberately no course picker."""
+    """The one session happening right now, or nothing."""
     detected, others = await current_session(session, principal, now=now)
     return CurrentSessionResponse(
         now=now,
@@ -84,10 +82,7 @@ async def list_adhoc_sessions(
 async def create_adhoc_session(
     body: AdhocSessionCreate, principal: TeachingUser, session: DBSession, now: Now
 ) -> AdhocSessionResponse:
-    """An EXTRA attendance session outside the regular SIS schedule (spec §4.11 B).
-
-    Operational scheduling only: it stays in Mrsad and is never written back to the SIS.
-    """
+    """An EXTRA attendance session outside the regular SIS schedule (spec §4.11 B)."""
     adhoc = await adhoc_session_service.create_adhoc_session(session, principal, body, now=now)
     return await _adhoc_response(session, adhoc)
 

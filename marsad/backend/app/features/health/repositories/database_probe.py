@@ -1,5 +1,3 @@
-"""Whether the database answers, for GET /api/health."""
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

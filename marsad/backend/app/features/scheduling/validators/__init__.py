@@ -1,5 +1,3 @@
-"""Validation rules of the scheduling feature (pure functions)."""
-
 from app.features.scheduling.validators.time_validators import (
     TIME_PATTERN,
     parse_hhmm,

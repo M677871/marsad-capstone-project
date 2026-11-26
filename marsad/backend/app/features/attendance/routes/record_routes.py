@@ -1,5 +1,3 @@
-"""An instructor's corrections to a session's records: override, borderline matches, confirm."""
-
 import uuid
 
 from fastapi import APIRouter, Request
@@ -36,7 +34,7 @@ async def override(
     request: Request,
     now: Now,
 ) -> AttendanceRecordResponse:
-    """An instructor sets a student's attendance by hand. Always logged (spec §4.7)."""
+    """An instructor sets a student's attendance by hand."""
     attendance = await load_session(session, principal, session_id)
     if attendance.status is AttendanceSessionStatus.FINALIZED:
         raise APIError(
@@ -55,8 +53,6 @@ async def override(
     )
     await session.commit()
 
-    # Keep the camera in step: a student the instructor marked absent must be countable again,
-    # and one marked present must stop being counted.
     live = get_live_sessions(request).get(attendance.id)
     if live is not None:
         if body.status is AttendanceStatus.PRESENT:
@@ -81,7 +77,7 @@ async def decide_suggestion(
     request: Request,
     now: Now,
 ) -> LiveSessionResponse:
-    """Accept or dismiss a borderline match. Accepting marks the student as a human decision."""
+    """Accept or dismiss a borderline match."""
     attendance = await load_session(session, principal, session_id)
 
     if body.decision == "confirm":
@@ -117,10 +113,7 @@ async def confirm(
     session: DBSession,
     now: Now,
 ) -> AttendanceRecordResponse:
-    """The instructor agrees with what the model saw: `review_status` becomes `confirmed`.
-
-    The mark stays attributed to the AI — a human agreeing is not a human observation.
-    """
+    """The instructor agrees with what the model saw: `review_status` becomes `confirmed`."""
     attendance = await load_session(session, principal, session_id)
     await confirm_ai_mark(session, attendance, principal, student_id=student_id, now=now)
     await session.commit()

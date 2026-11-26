@@ -1,5 +1,3 @@
-"""/api/me, /api/branding, /api/sections, /api/sync, /api/health — federated SIS users."""
-
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -38,7 +36,7 @@ async def test_me_for_instructor_student_and_director(api: Api) -> None:
 
     director = await api.client.get("/api/me", headers=bearer(api.sis.director_token()))
     assert director.status_code == 200
-    assert director.json()["profile"] == {"type": "director", "name": "Dana Director"}
+    assert director.json()["profile"] == {"type": "director", "name": "Amine Bitar"}
 
 
 async def test_me_requires_a_token(api: Api) -> None:
@@ -125,9 +123,8 @@ async def test_branding_comes_live_from_the_sis_with_a_short_cache(api: Api) -> 
     assert first.json()["logo_url"] == "https://cdn.test/u1.svg"
     assert first.json()["name"] == "Fake University"
     await api.client.get("/api/branding", headers=headers)
-    assert api.sis.university_calls == calls_before + 1  # second call served from cache
+    assert api.sis.university_calls == calls_before + 1
 
-    # During an SIS outage the last value fetched from the SIS keeps the header working.
     api.app.state.branding_service._ttl = 0
     api.sis.down = True
     stale = await api.client.get("/api/branding", headers=headers)
@@ -149,7 +146,6 @@ async def test_sections_are_scoped_by_role(api: Api) -> None:
     assert await codes(api.sis.student_token(1)) == ["CS401-A", "CSIS222-A"]
     assert await codes(api.sis.student_token(4)) == ["CSIS222-B"]
 
-    # A student dropped in the SIS no longer sees that section after the next sync.
     api.sis.data["rosters"]["S3"] = ["ST3"]
     await api.app.state.sync_service.sync(university_id)
     assert await codes(api.sis.student_token(1)) == ["CSIS222-A"]
@@ -166,7 +162,7 @@ async def test_director_sync_now(api: Api) -> None:
     assert forbidden.status_code == 403
 
     api.sis.down = True
-    api.app.state.sis_client._public_key_fetched_at = 0  # key stays cached for verification
+    api.app.state.sis_client._public_key_fetched_at = 0
     failed = await api.client.post("/api/sync", headers=bearer(api.sis.director_token()))
     assert failed.status_code == 502
     assert failed.json()["error"]["code"] == "sis_unavailable"
@@ -175,16 +171,12 @@ async def test_director_sync_now(api: Api) -> None:
 async def test_health_reports_database_and_sis(api: Api) -> None:
     ok = await api.client.get("/api/health")
     assert ok.status_code == 200
-    # Tests never warm the inference pool, and health says exactly that rather than implying
-    # either that ML works or that it is misconfigured.
     assert ok.json() == {
         "status": "ok",
         "checks": {
             "database": "ok",
             "sis": "ok",
             "face_recognition": "not_started",
-            # No credentials in the test settings. Readiness only: it never degrades "status",
-            # because the platform works without email — it just records the letters as failed.
             "email": "not_configured",
             "whatsapp": "not_configured",
         },

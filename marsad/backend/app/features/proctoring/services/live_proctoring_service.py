@@ -1,19 +1,3 @@
-"""One exam-camera frame, end to end (spec §4.5, plan §9.3).
-
-    JPEG -> faces (MTCNN) + people/phones (YOLO)
-         -> pre-attendance: recognise arrivals, anchor seat zones
-         -> monitoring:     per-seat checks -> persistence -> proctoring events
-
-The two halves share the same detections. During the grace window the point is *who is here*;
-after it closes the point is *what is happening in each seat*. Face detection keeps running
-after the window closes because "face not visible" needs to know whether a face is there — but
-the expensive part, matching those faces against the roster, stops once everyone is accounted
-for.
-
-Nothing in this file decides that anybody cheated. It decides that something is worth a human
-looking at, and every event it writes starts at `unreviewed`.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -54,7 +38,6 @@ class ExamFrameResult:
     arrived: list[uuid.UUID] = field(default_factory=list)
     events_opened: int = 0
     events_closed: int = 0
-    #: Seats being watched but not yet persistent enough to report.
     pending: int = 0
 
 
@@ -146,14 +129,11 @@ async def _recognise_arrivals(
     hub: EventHub,
     now: datetime,
 ) -> list[uuid.UUID]:
-    """Match faces against the roster and anchor each recognised student's seat."""
     thresholds = thresholds_from(settings)
     looking_for = live.unrecognised()
     arrived: list[uuid.UUID] = []
 
     for face_box, _probability, embedding in faces:
-        # A seat is anchored on any recognition, including of somebody already known — that is
-        # how a zone follows a student who moved seats.
         candidates = await best_per_student(
             session,
             university_id=live.university_id,
@@ -171,14 +151,11 @@ async def _recognise_arrivals(
             thresholds=thresholds,
             enabled=settings.match_two_photo_agreement,
         )
-        # An arrival is recorded only at or above the auto-mark level (R-LEVEL).
         decision = require_auto_mark_level(decision, settings.match_auto_mark_level)
         if decision.outcome != "accept" or decision.student_id is None:
             continue
 
         student_id = decision.student_id
-        # The person box this face sits inside becomes the seat (D1). Without one, the face is
-        # still a valid recognition — it just has no body to anchor a zone to yet.
         containing = seat_box_for_face(face_box, people)
         if containing is not None:
             view.seats.anchor(student_id, containing, now=now)
@@ -224,10 +201,7 @@ async def _watch_seats(
     now: datetime,
     clips: ClipRuntime | None = None,
 ) -> tuple[int, int, int]:
-    """Run the three §4.5 checks over every seat this camera knows about."""
     view = live.view(camera_id)
-    # The checks themselves are mrsad_ml's (proctoring/checks.py), so the evaluation harness
-    # scores exactly what an exam runs.
     observations = seat_observations(
         view.seats, faces=[box for box, _, _ in faces], people=people, phones=phones
     )
@@ -269,8 +243,6 @@ async def _watch_seats(
                 university_id=live.university_id,
             )
         )
-        # Only now, with the event stored and announced, does its evidence clip start: the
-        # live alert never waits for a clip (features/proctoring/clips).
         seat = view.seats.zones.get(opened.student_id) if opened.student_id else None
         await clip_hooks.on_event_opened(
             clips, exam=exam, event=event, zone=seat.box if seat is not None else None
@@ -297,7 +269,6 @@ async def _close_event(
     event_type: str,
     ended_at: datetime,
 ) -> None:
-    """Stamp the open event for this (student, type) as finished."""
     event = await event_repository.open_for(session, exam, student_id, event_type)
     if event is not None:
         event.ended_at = ended_at

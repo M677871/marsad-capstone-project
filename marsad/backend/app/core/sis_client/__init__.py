@@ -1,6 +1,3 @@
-"""The only code that talks to the SIS (root CLAUDE.md §1): the client and the narrow ports
-features depend on."""
-
 from app.core.sis_client.client import (
     SISAssignedSection,
     SISClient,

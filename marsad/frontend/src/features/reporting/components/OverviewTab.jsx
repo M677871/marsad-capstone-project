@@ -6,10 +6,6 @@ import { onlyTime, percent } from '../utils/present.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-/**
- * Summary tiles for the chosen scope, then the spec's two aggregate reports: the semester summary
- * (§4.7 C) and a single day's absences (§4.7 B).
- */
 export default function OverviewTab({ filters }) {
   return (
     <>

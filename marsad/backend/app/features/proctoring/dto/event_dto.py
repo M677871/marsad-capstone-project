@@ -1,5 +1,3 @@
-"""Proctoring events and their review (spec §4.5)."""
-
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal, Self
@@ -17,15 +15,13 @@ if TYPE_CHECKING:
 
 
 class ProctoringEventResponse(APIModel):
-    """A flag for review — never an accusation. `review_status` only a human may change."""
+    """A flag for review — never an accusation."""
 
     id: uuid.UUID
-    #: None when the detection could not be tied to a seat; the camera is recorded instead.
     student_id: uuid.UUID | None
     student_name: str | None
     camera_id: str
     event_type: ProctoringEventType
-    #: None only for an instructor_flag: a person's judgement has no model confidence.
     confidence: float | None
     timestamp: datetime
     ended_at: datetime | None
@@ -33,9 +29,7 @@ class ProctoringEventResponse(APIModel):
     reviewed_by: str | None
     reviewed_at: datetime | None
     details: dict[str, object]
-    #: Who pressed "Flag incident" (instructor_flag only).
     flagged_by: str | None = None
-    #: The evidence clip, if one was recorded. Absent for events from before clips existed.
     clip: ClipSummary | None = None
 
     @classmethod

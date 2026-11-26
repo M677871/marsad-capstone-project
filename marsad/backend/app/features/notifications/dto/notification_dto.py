@@ -1,5 +1,3 @@
-"""The notifications log and channel status, as the API shows them (spec §4.6)."""
-
 import uuid
 from datetime import datetime
 
@@ -14,7 +12,6 @@ class NotificationResponse(APIModel):
     status: NotificationStatus
     recipient_type: RecipientType
     recipient_address: str | None
-    #: Set on failure, and worded so the reader knows what to fix.
     error: str | None
     related_student_id: uuid.UUID | None
     related_course_id: uuid.UUID | None
@@ -25,5 +22,4 @@ class NotificationResponse(APIModel):
 class ChannelStatusResponse(APIModel):
     name: str
     configured: bool
-    #: Which settings are missing, named exactly. Empty when the channel is ready.
     missing: str

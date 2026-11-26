@@ -1,20 +1,3 @@
-"""The last few seconds of each camera, in memory only.
-
-A clip has to start *before* the event that asks for it: the event is created only once its
-condition has held long enough, and the clip runs from a pre-roll before the condition began.
-So every exam camera keeps a short rolling window of the JPEGs it sent, with the time each one
-arrived. Frames age out of it continuously. **Nothing in a buffer is ever written to disk or the
-database**: only a frame that ends up inside a flagged moment's clip is encoded, and only the
-clip is kept.
-
-Two limits, both enforced on every append:
-
-* **age** — `horizon`: pre-roll + the longest persistence threshold + a margin (window.py);
-* **memory** — `max_bytes`: a ceiling whatever the frames weigh. A camera sending enormous
-  frames loses old frames early (and so, possibly, some pre-roll) rather than taking the API's
-  memory with it. That is counted in `evicted_for_memory`.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -39,8 +22,6 @@ class RingFrameBuffer:
     def append(self, frame: Frame) -> None:
         last = self._frames[-1] if self._frames else None
         if last is not None and frame.received_at < last.received_at:
-            # Receive times only go backwards if the server clock was stepped. Keep the buffer in
-            # order rather than let a clip run backwards through time.
             frame = Frame(received_at=last.received_at, jpeg=frame.jpeg)
         self._frames.append(frame)
         self._bytes += frame.size
@@ -57,7 +38,7 @@ class RingFrameBuffer:
         first = 0
         for index, frame in enumerate(frames):
             if frame.received_at <= start:
-                first = index  # the latest frame at or before `start` is what was on screen
+                first = index
             else:
                 break
         return frames[first:]

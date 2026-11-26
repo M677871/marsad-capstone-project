@@ -1,19 +1,3 @@
-"""From events and frames to clips that need encoding, in memory only.
-
-The recorder sits beside the live proctoring pipeline and never slows it down. Every call here
-is a few list operations on the event loop: no I/O, no database, no encoding.
-
-    frame(...)          -> into the camera's ring buffer, and into any recording still open
-    event_opened(...)   -> open a recording (seeded from the buffer), or join an overlapping one
-    event_closed(...)   -> the condition cleared: the recording now knows when it ends
-    flag(...)           -> "Flag incident": the press itself is the moment
-    camera_closed(...)  -> the camera left: finish whatever it was recording with what arrived
-
-A recording is finished — handed to the encoder as a `ClipJob` — when every frame it needs has
-arrived: every moment has cleared and its post-roll has passed, or the hard cap is reached. If
-the camera leaves first, the clip is finished early with what arrived, and says so.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -38,8 +22,6 @@ from app.features.proctoring.clips.services.ports import Crop, Frame
 
 logger = logging.getLogger("app.proctoring.clips")
 
-#: A recording whose camera has sent nothing for this long past its deadline is finished by the
-#: sweep with what it has, instead of waiting for frames that are not coming.
 SWEEP_GRACE = timedelta(seconds=2)
 
 CAMERA_STOPPED = "The camera stopped before the moment was over, so the clip ends early."
@@ -52,17 +34,12 @@ class Recording:
     id: uuid.UUID
     exam_id: uuid.UUID
     camera_id: str
-    #: None for an unattributed detection or a whole-camera flag.
     student_id: uuid.UUID | None
-    #: The seat zone when the recording opened, for a zone crop; None means the full frame.
     zone: Box | None
     moments: dict[uuid.UUID, Moment] = field(default_factory=dict)
     frames: list[Frame] = field(default_factory=list)
     bytes: int = 0
-    #: The newest frame this camera sent while the recording was open — kept or not. When it is
-    #: at or past the deadline, the camera covered the whole clip.
     seen_until: datetime | None = None
-    #: Why it stopped before its planned end, if it did. Shown with the clip, never hidden.
     note: str | None = None
 
     def window(self, policy: ClipPolicy) -> Window:
@@ -116,10 +93,8 @@ class ClipRecorder:
         """Where finished recordings go: the encode worker, or a test."""
         self._submit = submit
 
-    # -- what the live pipeline calls ------------------------------------------------------------
-
     def frame(self, exam_id: uuid.UUID, camera_id: str, jpeg: bytes, received_at: datetime) -> None:
-        """One frame from one exam camera. A few list operations per open recording."""
+        """One frame from one exam camera."""
         buffer = self.buffers.for_camera(exam_id, camera_id)
         buffer.append(Frame(received_at=received_at, jpeg=jpeg))
         frame = buffer.latest()
@@ -148,7 +123,7 @@ class ClipRecorder:
         began_at: datetime,
         zone: Box | None,
     ) -> Recording:
-        """A proctoring event was just created and announced. Start (or extend) its clip."""
+        """A proctoring event was just created and announced."""
         moment = Moment(event_id=event_id, event_type=event_type, began_at=began_at)
         return self._place(exam_id, camera_id, student_id, zone, moment)
 
@@ -161,7 +136,7 @@ class ClipRecorder:
         cleared_at: datetime,
         now: datetime,
     ) -> None:
-        """The watcher reports a condition over. It speaks in (student, type), as the event does."""
+        """The watcher reports a condition over."""
         for recording in [r for r in self._open.values() if r.exam_id == exam_id]:
             if recording.student_id != student_id:
                 continue
@@ -226,12 +201,10 @@ class ClipRecorder:
         return list(self._open.values())
 
     def abandon_all(self) -> list[Recording]:
-        """Shutting down: these will never be encoded. The caller marks their rows failed."""
+        """Shutting down: these will never be encoded."""
         abandoned = list(self._open.values())
         self._open.clear()
         return abandoned
-
-    # -- internals -------------------------------------------------------------------------------
 
     def _recordings_on(self, exam_id: uuid.UUID, camera_id: str) -> list[Recording]:
         return [
@@ -248,7 +221,6 @@ class ClipRecorder:
         zone: Box | None,
         moment: Moment,
     ) -> Recording:
-        # Overlapping moments of the same student on the same camera share one clip (the brief).
         for recording in self._recordings_on(exam_id, camera_id):
             if recording.student_id == student_id and can_join(
                 list(recording.moments.values()), moment, self.policy
@@ -277,8 +249,6 @@ class ClipRecorder:
         recording.moments[moment.event_id] = moment
         after = recording.window(self.policy).start
         if after < before:
-            # The newcomer began earlier (a long threshold, like face-not-visible): back-fill its
-            # pre-roll from the buffer, which by construction still reaches that far back.
             first_held = recording.frames[0].received_at if recording.frames else None
             buffer = self.buffers.for_camera(recording.exam_id, recording.camera_id)
             earlier = [
@@ -303,8 +273,6 @@ class ClipRecorder:
         frames = tuple(frame for frame in recording.frames if frame.received_at <= deadline)
         end = deadline
         if frames and not recording.covered(deadline):
-            # The camera stopped first: end one frame after the last picture rather than hold it
-            # over time nobody filmed.
             step = timedelta(seconds=1 / self.policy.fps)
             end = min(deadline, frames[-1].received_at + step)
         crop = None

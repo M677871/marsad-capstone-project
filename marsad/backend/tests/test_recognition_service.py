@@ -1,10 +1,3 @@
-"""The pgvector identity search (`services/recognition_service.py`).
-
-Real vectors in the real `mrsad_test` database, compared with real cosine distance through the
-ORM. What is being checked is the search's *scoping*, because a search that returns the right
-similarity for the wrong set of people is the failure mode that matters here.
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 
@@ -102,8 +95,8 @@ async def test_a_student_scores_their_best_photo_not_their_worst(session: AsyncS
     """Several enrollment photos: one poor capture must not drag the student's score down."""
     university = await make_university(session)
     alice = await make_student(session, university, "alice")
-    add_photo(session, alice, "alice")  # a good match for the probe
-    add_photo(session, alice, "someone-else-entirely")  # a poor one
+    add_photo(session, alice, "alice")
+    add_photo(session, alice, "someone-else-entirely")
     await session.flush()
 
     candidates = await best_per_student(
@@ -112,7 +105,7 @@ async def test_a_student_scores_their_best_photo_not_their_worst(session: AsyncS
         model_version=STUB_MODEL_VERSION,
         embedding=vector_for("alice"),
     )
-    assert len(candidates) == 1  # one row per student, not one per photo
+    assert len(candidates) == 1
     assert candidates[0].similarity > 0.99
 
 
@@ -170,8 +163,6 @@ async def test_inactive_students_are_not_recognised(session: AsyncSession) -> No
 
 
 async def test_the_search_can_be_narrowed_to_a_roster(session: AsyncSession) -> None:
-    """Phase 6 passes the section roster: a student cannot be marked present in a class they
-    are not enrolled in, however similar the face."""
     university = await make_university(session)
     alice = await make_student(session, university, "alice")
     bob = await make_student(session, university, "bob")
@@ -224,21 +215,14 @@ async def test_deleting_a_student_removes_their_biometric_data(session: AsyncSes
     assert list(remaining) == []
 
 
-# -- stale enrollments after a checkpoint change -------------------------------------------
-
-
 async def test_stale_enrollments_counts_students_and_photos(session: AsyncSession) -> None:
-    """Switching checkpoint (D-ML-7) leaves everyone already enrolled unrecognisable.
-
-    They must be counted and reported, not left for somebody to notice when an attendance
-    session comes up empty.
-    """
+    """Switching checkpoint (D-ML-7) leaves everyone already enrolled unrecognisable."""
     university = await make_university(session)
     alice = await make_student(session, university, "alice")
     bob = await make_student(session, university, "bob")
     for variant in range(3):
         add_photo(session, alice, "alice", variant=variant, version=OTHER_MODEL_VERSION)
-    add_photo(session, bob, "bob")  # already on the current model
+    add_photo(session, bob, "bob")
     await session.flush()
 
     stale = await stale_enrollments(session, model_version=STUB_MODEL_VERSION)

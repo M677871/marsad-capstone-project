@@ -1,10 +1,3 @@
-"""Absence automation config and drop prompts (spec §4.6).
-
-Note what is **not** here: nothing sends a warning letter on request. Notices are a consequence
-of an absence becoming final, never something a person triggers, which is why the only writes in
-this module are the per-course thresholds and the answer to a drop prompt.
-"""
-
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Request
@@ -49,9 +42,6 @@ def _summary(course: Course) -> SessionCourse:
     )
 
 
-# -- per-course configuration -------------------------------------------------------------------
-
-
 @router.get("/courses/{course_id}/automation-config", response_model=AutomationConfigResponse)
 async def get_config(
     course_id: uuid.UUID, principal: UniversityUser, session: DBSession
@@ -85,7 +75,7 @@ async def set_config(
     principal: DirectorUser,
     session: DBSession,
 ) -> AutomationConfigResponse:
-    """Set the thresholds for one course. Director only — it decides who gets dropped."""
+    """Set the thresholds for one course."""
     course, config = await automation_config_service.set_thresholds(
         session, principal, course_id, body
     )
@@ -98,9 +88,6 @@ async def set_config(
         updated_by=config.updated_by,
         updated_at=config.updated_at,
     )
-
-
-# -- drop decision prompts -----------------------------------------------------------------------
 
 
 async def _describe_prompt(session: DBSession, prompt: DropDecisionPrompt) -> DropPromptResponse:
@@ -146,11 +133,7 @@ async def decide(
     background: BackgroundTasks,
     now: Now,
 ) -> DropDecisionResponse:
-    """Answer a drop prompt.
-
-    **Yes** drops in the SIS first and only then in Mrsad; if the SIS refuses, nothing local
-    changes and this returns 502 so the instructor can retry.
-    """
+    """Answer a drop prompt."""
     prompt = await drop_prompt_service.require_open_prompt(session, principal, prompt_id)
     sis_client = get_sis_client(request)
 
@@ -163,7 +146,6 @@ async def decide(
             session, prompt, principal, reason=body.reason, now=now
         )
 
-    # Sent after the commit: a mail server being down must not undo the decision.
     await notifications.commit_and_deliver(
         session,
         result.queued,

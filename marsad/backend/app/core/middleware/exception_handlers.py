@@ -1,5 +1,3 @@
-"""Uniform error responses: every error body is `{"error": {"code", "message", "details"?}}`."""
-
 import logging
 import traceback
 from typing import cast
@@ -13,12 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.errors import APIError, error_body
 
-# The logger keeps the name it had before this module moved (core/errors.py): log lines are
-# unchanged.
 logger = logging.getLogger("app.core.errors")
-
-
-# Starlette registers handlers per exception class, so each handler only receives its own type.
 
 
 async def _api_error_handler(_request: Request, exc: Exception) -> JSONResponse:
@@ -52,16 +45,7 @@ async def _http_exception_handler(_request: Request, exc: Exception) -> JSONResp
 
 
 def _data_free_description(exc: Exception) -> str | None:
-    """A description of `exc` that carries no row data — or None if its text is safe to log.
-
-    Two kinds of error quote the data they failed on. A database error includes Postgres's own
-    DETAIL line (`Key (email)=(sara@...) already exists`) even with the engine's
-    `hide_parameters`, and a validation error includes each rejected input value. For those,
-    what an operator needs is where and what kind: the constraint, the SQLSTATE, the fields.
-    """
     if isinstance(exc, DBAPIError):
-        # Under the asyncpg dialect, `orig` is SQLAlchemy's adapted error and the driver's own
-        # exception — the one naming the constraint — is its cause.
         driver = getattr(exc.orig, "__cause__", None) or exc.orig
         parts = [f"{type(exc).__name__} ({type(driver).__name__ if driver else 'no driver error'})"]
         for attribute in ("sqlstate", "constraint_name", "table_name", "column_name"):
@@ -80,10 +64,8 @@ def _data_free_description(exc: Exception) -> str | None:
 async def _unhandled_error_handler(_request: Request, exc: Exception) -> JSONResponse:
     description = _data_free_description(exc)
     if description is None:
-        # A programming error in our own code: its message and traceback are what fix it.
         logger.exception("Unhandled error", exc_info=exc)
     else:
-        # Keep the stack — it says where — but not the message, which says what data.
         frames = "".join(traceback.format_tb(exc.__traceback__))
         logger.error("Unhandled error: %s\nTraceback (message withheld):\n%s", description, frames)
     return JSONResponse(status_code=500, content=error_body("internal_error", "Internal error"))

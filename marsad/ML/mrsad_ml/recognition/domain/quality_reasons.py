@@ -1,10 +1,5 @@
-"""Why a face is too poor to enroll: the reason codes, in the order they are checked, and what each
-asks the director to do. The backend maps the codes onto its own messages (`QUALITY_ADVICE`).
-"""
-
 from __future__ import annotations
 
-#: Reason codes, in the order they are checked. The backend maps them onto its own messages.
 TOO_SMALL = "too_small"
 TOO_BLURRY = "too_blurry"
 TOO_DARK = "too_dark"
@@ -15,7 +10,6 @@ TILTED = "tilted"
 UNSURE_FACE = "unsure_face"
 
 
-#: What each reason asks the director to do, in plain words.
 ADVICE = {
     TOO_SMALL: "The face is too small in this photo; take it closer.",
     TOO_BLURRY: "This photo is blurred; hold the camera still and retake it.",

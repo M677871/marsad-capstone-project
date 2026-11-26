@@ -1,5 +1,3 @@
-"""POST /api/auth/login: one sign-in for every user (2026-11-07; docs/ARCHITECTURE.md §3.2a)."""
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
@@ -29,8 +27,6 @@ async def login(
     limiters: Annotated[LoginLimiters, Depends(get_login_limiters)],
     dummy_hash: Annotated[str, Depends(get_dummy_password_hash)],
 ) -> LoginResponse:
-    """Sign in with an email (or username) and password: a Platform Admin locally, anyone else
-    at the SIS in the background. Every refusal is the same 401; too many attempts, 429."""
     result = await login_service.log_in(
         session,
         identifier=body.identifier,

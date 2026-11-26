@@ -1,5 +1,3 @@
-"""Validation rules of the Platform Admin feature (pure functions)."""
-
 from app.features.admin.validators.university_validators import (
     check_timezone,
     is_valid_timezone,

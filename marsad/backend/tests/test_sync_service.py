@@ -1,5 +1,3 @@
-"""Sync from the SIS: complete, idempotent, reflects changes, and never leaves partial data."""
-
 import uuid
 
 from sqlalchemy import func, select
@@ -104,9 +102,9 @@ async def test_sis_changes_are_reflected(api: Api, sessionmaker: Sessions) -> No
 
     data["students"][0]["name"] = "Student One Renamed"
     data["students"][1]["status"] = "inactive"
-    data["rosters"]["S1"] = ["ST1"]  # ST2 dropped from S1 in the SIS
-    data["schedules"]["S3"] = data["schedules"]["S3"][:1]  # Thursday slot removed
-    data["assignments"]["I1"] = ["S1"]  # I1 no longer teaches S2
+    data["rosters"]["S1"] = ["ST1"]
+    data["schedules"]["S3"] = data["schedules"]["S3"][:1]
+    data["assignments"]["I1"] = ["S1"]
     data["assignments"]["I2"] = ["S3", "S2"]
     data["sections"]["C1"][1]["instructor_id"] = "I2"
 
@@ -129,7 +127,7 @@ async def test_sis_changes_are_reflected(api: Api, sessionmaker: Sessions) -> No
         dropped = await enrollment_status(session, "S1", "ST2")
         assert dropped is not None
         assert dropped.status is EnrollmentStatus.DROPPED
-        assert dropped.dropped_at is not None  # history kept, never deleted
+        assert dropped.dropped_at is not None
 
         assert await count(session, SectionSchedule) == 3
         pairs = (
@@ -141,7 +139,6 @@ async def test_sis_changes_are_reflected(api: Api, sessionmaker: Sessions) -> No
         ).all()
         assert sorted(tuple(p) for p in pairs) == [("I1", "S1"), ("I2", "S2"), ("I2", "S3")]
 
-    # Re-enrolled in the SIS → enrolled again locally.
     data["rosters"]["S1"] = ["ST1", "ST2"]
     result = await api.app.state.sync_service.sync(university_id)
     assert result.counts["enrollments"].updated == 1
@@ -175,7 +172,7 @@ async def test_contract_violation_mid_snapshot_rolls_back_everything(
 ) -> None:
     university_id = await api.onboard()
     api.sis.data["students"][0]["name"] = "Should Not Be Saved"
-    api.sis.data["rosters"]["S3"] = ["ST1", "GHOST"]  # unknown student in a roster
+    api.sis.data["rosters"]["S3"] = ["ST1", "GHOST"]
 
     result = await api.app.state.sync_service.sync(university_id)
     assert result.status is SyncStatus.FAILED
@@ -183,11 +180,11 @@ async def test_contract_violation_mid_snapshot_rolls_back_everything(
     async with sessionmaker() as session:
         student = await session.scalar(select(Student).where(Student.sis_student_id == "ST1"))
         assert student is not None
-        assert student.name == "Student 1"  # rolled back
+        assert student.name == "Student 1"
         university = await session.get(University, university_id)
         assert university is not None
         assert university.last_sync_status is SyncStatus.FAILED
-        assert university.last_synced_at is not None  # the earlier successful sync is kept
+        assert university.last_synced_at is not None
 
 
 async def test_sync_only_touches_its_own_university(api: Api, sessionmaker: Sessions) -> None:
@@ -197,7 +194,7 @@ async def test_sync_only_touches_its_own_university(api: Api, sessionmaker: Sess
         session.add(other)
         await session.commit()
     result = await api.app.state.sync_service.sync(other.id)
-    assert result.status is SyncStatus.FAILED  # the fake SIS doesn't know U-OTHER (404)
+    assert result.status is SyncStatus.FAILED
     assert result.error_kind == "sis_error"
     async with sessionmaker() as session:
         assert await count(session, Course) == 2

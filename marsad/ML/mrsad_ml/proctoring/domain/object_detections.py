@@ -1,5 +1,3 @@
-"""What the object detector found in one frame: people and phones, everything else dropped."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

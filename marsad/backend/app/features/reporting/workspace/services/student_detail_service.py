@@ -1,5 +1,3 @@
-"""One student's full record in a course: sessions, §4.6 history, exams, manual actions."""
-
 from __future__ import annotations
 
 import uuid
@@ -41,10 +39,6 @@ from app.features.reporting.workspace.services.students_service import student_r
 async def student_detail(
     session: AsyncSession, principal: Principal, filters: ReportFilters, student_id: uuid.UUID
 ) -> StudentDetail:
-    """Everything this course holds about one student this semester: every session, the §4.6
-    history (warning, prompts, decisions, every notice and whether it was really sent), each exam
-    with its flags, and every manual action. 404 unless the student is in a section the caller
-    can see."""
     scope = await resolve_scope(session, principal, filters)
     entry = next(
         (e for e in await roster_repository.roster(session, scope) if e.student.id == student_id),
@@ -93,8 +87,6 @@ async def student_detail(
     by_exam: dict[uuid.UUID, list[EventEntry]] = {}
     for event in events:
         by_exam.setdefault(event.exam_session_id, []).append(event_entry(event, names))
-    # The timeline lists every session of the student's section, not just the visible slice
-    # of the filter: a student's own history is read whole.
     full_scope = ReportScope(
         course=scope.course,
         semester=scope.semester,

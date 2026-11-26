@@ -1,5 +1,3 @@
-"""The students enrollment reads (synced from the SIS; never written here)."""
-
 import uuid
 from collections.abc import Sequence
 

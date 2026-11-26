@@ -1,8 +1,5 @@
 import { defineConfig } from '@playwright/test';
 
-// Drives the real Mrsad UI against the real Mrsad API and the real SIS (API + hosted login).
-// See e2e/env.js for the environment it expects. PW_CHANNEL=msedge|chrome uses an installed
-// browser instead of Playwright's bundled Chromium.
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,

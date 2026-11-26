@@ -13,7 +13,6 @@ import {
   useAdhocSessions,
 } from '../services/attendance.service.js';
 
-/** Spec §4.11 B: an extra session outside the regular SIS schedule, created here in Mrsad. */
 export function ExtraSessions() {
   const { request } = useAuth();
   const queryClient = useQueryClient();
@@ -95,7 +94,6 @@ export function ExtraSessions() {
       >
         <label>
           Course and section
-          {/* Only what this instructor actually teaches (spec §4.11 B). */}
           <select required {...field('section_id')}>
             <option value="">Choose…</option>
             {(sections.data ?? []).map((section) => (

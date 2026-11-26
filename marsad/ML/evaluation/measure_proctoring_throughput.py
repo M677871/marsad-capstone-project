@@ -1,22 +1,4 @@
-"""How fast can one CPU watch an exam hall? (Phase 8 exit criterion.)
-
-Phase 6 measured **7.1 frames/s with a single face**. A room camera is a different problem: one
-frame holds a dozen faces and a dozen bodies, MTCNN's cost grows with the number of faces, and
-YOLO is added on top. Carrying the single-face number over would have been wishful, so this
-measures the real thing.
-
-Frames are built from real LFW photographs arranged in rows, like a hall seen from the front,
-at a resolution a room camera actually produces. Both halves of an exam are measured, because
-they cost very different amounts:
-
-* **pre-attendance** — detect faces, embed every one, and run YOLO. The expensive half.
-* **monitoring** — detect faces (the checks only need to know a face is *there*), and run YOLO.
-  No embedding, which is what makes it affordable.
-
-    python evaluation/measure_proctoring_throughput.py --seats 1,4,9,16 --threads 4
-
-It writes nothing and trains nothing.
-"""
+"""How fast can one CPU watch an exam hall?"""
 
 from __future__ import annotations
 
@@ -59,8 +41,6 @@ def room_frame(photos: list[Path], seats: int) -> Image.Image:
     columns = max(1, int(np.ceil(np.sqrt(seats))))
     rows = max(1, int(np.ceil(seats / columns)))
     cell_w, cell_h = WIDTH // columns, HEIGHT // rows
-    # A face big enough for MTCNN's minimum, shrinking as the room fills — which is exactly what
-    # happens with a real camera at the front of a hall.
     face = max(60, min(cell_w, cell_h) - 20)
 
     for index in range(seats):
@@ -75,7 +55,7 @@ def room_frame(photos: list[Path], seats: int) -> Image.Image:
 
 def time_it(fn, runs: int) -> tuple[float, float]:
     """Median seconds per call, and the resulting frames/s."""
-    fn()  # warm up
+    fn()
     times = []
     for _ in range(runs):
         started = time.perf_counter()

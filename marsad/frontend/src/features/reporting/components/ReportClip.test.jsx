@@ -7,9 +7,6 @@ import { ApiError } from '../../../shared/api/http.js';
 import { AuthContext } from '../../../shared/auth/context.js';
 import { ReportClip } from './ReportClip.jsx';
 
-// A flag's clip in a report: asked for only when opened, through the same endpoint and access
-// rules as the live page, with the decision beside the video.
-
 afterEach(() => vi.restoreAllMocks());
 
 const EVENT = { id: 'ev-1', review_status: 'unreviewed', event_type: 'phone_detected' };

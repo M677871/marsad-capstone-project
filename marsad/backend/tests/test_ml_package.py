@@ -1,9 +1,3 @@
-"""The layered mrsad_ml package (docs/ML_PIPELINE.md): config, matcher, per-seat checks, pipelines.
-
-No model is loaded here except in the one test marked `model`. The pipelines are exercised with
-small fakes that satisfy the package's protocols, which is the point of having protocols.
-"""
-
 import uuid
 from datetime import UTC, datetime
 
@@ -49,9 +43,6 @@ SEAT = (100.0, 100.0, 300.0, 400.0)
 FACE_IN_SEAT = (160.0, 120.0, 240.0, 200.0)
 
 
-# --------------------------------------------------------------------------------------------
-# config: one place for every default, and the classes really use it
-# --------------------------------------------------------------------------------------------
 def test_the_calibrated_defaults_are_the_ones_in_config() -> None:
     assert FaceDetectorConfig() == FaceDetectorConfig(
         margin=20, min_face_size=40, min_probability=0.95
@@ -86,17 +77,14 @@ def test_the_logic_classes_take_their_defaults_from_config() -> None:
     assert watcher.durations == Durations()
 
 
-# --------------------------------------------------------------------------------------------
-# the matcher protocol
-# --------------------------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "scores",
     [
-        [0.80, 0.30],  # accept
-        [0.80, 0.78],  # high but ambiguous: review
-        [0.42],  # review
-        [0.20, 0.10],  # reject
-        [],  # nobody enrolled
+        [0.80, 0.30],
+        [0.80, 0.78],
+        [0.42],
+        [0.20, 0.10],
+        [],
     ],
 )
 def test_the_threshold_matcher_is_decide_with_its_thresholds_bound(scores: list[float]) -> None:
@@ -104,9 +92,6 @@ def test_the_threshold_matcher_is_decide_with_its_thresholds_bound(scores: list[
     assert ThresholdMatcher(THRESHOLDS).decide(candidates) == decide(candidates, THRESHOLDS)
 
 
-# --------------------------------------------------------------------------------------------
-# the per-seat checks (moved out of the backend's _watch_seats)
-# --------------------------------------------------------------------------------------------
 def _one_seat() -> tuple[SeatMap, uuid.UUID]:
     seats = SeatMap(camera_id="front")
     student = uuid.uuid4()
@@ -164,9 +149,6 @@ def test_the_seat_box_for_a_face_is_the_person_holding_most_of_it() -> None:
     assert seat_box_for_face(FACE_IN_SEAT, [(far, 0.9)]) is None
 
 
-# --------------------------------------------------------------------------------------------
-# the pipelines, with fakes that satisfy the protocols
-# --------------------------------------------------------------------------------------------
 class FakeDetector:
     def __init__(self, faces: list[DetectedFace]) -> None:
         self.faces = faces
@@ -238,9 +220,6 @@ def test_the_proctoring_pipeline_returns_faces_people_and_phones_together() -> N
     assert [p.confidence for p in scene.phones] == [0.3]
 
 
-# --------------------------------------------------------------------------------------------
-# the loader
-# --------------------------------------------------------------------------------------------
 def test_a_fine_tuned_checkpoint_with_no_path_is_refused_before_anything_loads() -> None:
     loader = ModelLoader(embedder=EmbedderConfig(source="finetuned", checkpoint_path=None))
     with pytest.raises(ModelUnavailableError, match="FACE_CHECKPOINT_PATH is not set"):

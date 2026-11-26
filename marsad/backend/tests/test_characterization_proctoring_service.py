@@ -1,19 +1,3 @@
-"""Characterization tests for refactor item R2: splitting proctoring's `service.py`.
-
-Written before the split and passing against the old, single-module code; they then run
-unmodified against the split. They pin what the split could break without any existing test
-noticing:
-
-* every name callers reach through `exam_service` (the app imports
-  `app.features.proctoring.service`; the tests use the `app.services.exam_service` alias) is still
-  there, as the very same object;
-* patching `app.services.exam_service.verify_password`, as `test_security.py` does, still reaches
-  the code that checks pairing codes. That test cannot tell on its own: its assertion also holds
-  when the patch misses;
-* the pairing-code format, the log line that settling a register writes (and its logger), the
-  types the lifecycle returns, and listing and reviewing an event.
-"""
-
 import logging
 import uuid
 from collections.abc import AsyncIterator
@@ -31,8 +15,6 @@ from tests.fake_sis import FakeSIS
 
 EXAM_TIME = datetime(2026, 9, 21, 9, 0, tzinfo=UTC)
 
-#: Every name the application and the tests use through `exam_service`, plus its public types and
-#: constants.
 CALLER_NAMES = [
     "active_exams_for",
     "camera_tokens_for",
@@ -117,7 +99,6 @@ async def test_patching_verify_password_through_the_old_path_reaches_pairing(
         "app.features.proctoring.services.exam_service.verify_password", refuse_everything
     )
     response = await api.client.post("/api/exams/pair", json={"code": code})
-    # With the real check this very code pairs; only the patched one can refuse it.
     assert response.status_code == 401
     assert checked == [code]
 

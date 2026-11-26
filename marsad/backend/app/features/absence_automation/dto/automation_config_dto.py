@@ -1,5 +1,3 @@
-"""A course's absence automation thresholds (spec §4.6)."""
-
 from datetime import datetime
 
 from pydantic import Field, model_validator
@@ -13,7 +11,6 @@ class AutomationConfigResponse(APIModel):
     warning_threshold: int
     drop_threshold: int
     re_ask_interval: int
-    #: True when nobody has configured this course and the spec's defaults are in force.
     is_default: bool
     updated_by: str | None
     updated_at: datetime | None

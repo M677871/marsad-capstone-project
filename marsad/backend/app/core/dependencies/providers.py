@@ -1,5 +1,3 @@
-"""FastAPI dependencies for the app-scoped services: settings, the clock, the SIS client, sync."""
-
 from datetime import datetime
 from typing import Annotated
 
@@ -21,12 +19,7 @@ def get_app_settings(request: Request) -> Settings:
 
 
 def get_now(request: Request) -> datetime:
-    """The current time, from the application's clock.
-
-    Everything time-dependent reads it through here so tests can freeze it: "what is happening
-    now" and "has this session ended" are the two questions this platform is built around, and
-    neither can be tested against a real wall clock.
-    """
+    """The current time, from the application's clock."""
     now: datetime = request.app.state.clock()
     return now
 
@@ -39,10 +32,6 @@ def get_sis_client(request: Request) -> SISClient:
 def get_sync_service(request: Request) -> SyncService:
     service: SyncService = request.app.state.sync_service
     return service
-
-
-# The app-scoped objects several features use. Routes call these where they need one (they are
-# not Depends() parameters, so no route's signature or dependency tree changes).
 
 
 def get_channels(request: Request) -> Channels:

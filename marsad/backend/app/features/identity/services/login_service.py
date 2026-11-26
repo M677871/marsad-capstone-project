@@ -1,20 +1,3 @@
-"""The one-page login (POST /api/auth/login; added 2026-11-07, docs/ARCHITECTURE.md §3.2a).
-
-One form for every user. A local Platform Admin is checked first, and only locally: an admin's
-password never leaves Mrsad. Anyone else is signed in at the SIS, server to server, through
-`SISLoginClient`; the SIS's token is checked with the unchanged `verify_sis_token` and handed back
-exactly as the old redirect handed it to the browser. Tenant and profile checks stay where they
-were, in `/api/me`.
-
-- **No enumeration.** Every refusal (wrong password, unknown account, an identifier or password
-  no account can have, an inactive account) is the same 401, after the same local work (one bcrypt
-  check) and no sooner than LOGIN_FAILURE_MIN_SECONDS after the request arrived.
-- **Brute force.** Two failure limiters, per identifier and per client address, count every
-  attempt as it arrives; a success gives its attempt back. Over either limit: 429.
-- **The password** stays a `SecretStr` up to the one place it is unwrapped (the bcrypt check, or
-  the single SIS request) and is never logged, stored, or put in an exception or an error body.
-"""
-
 import asyncio
 import time
 from collections.abc import Awaitable, Callable
@@ -39,10 +22,8 @@ from app.core.sis_client import (
 from app.features.identity.repositories import platform_admin_lookup
 from app.features.identity.validators import normalise_identifier, password_acceptable
 
-#: The one answer to every authentication failure.
 INVALID_CODE = "invalid_credentials"
 INVALID_MESSAGE = "Incorrect username, email or password."
-#: The SIS's refusals: wrong credentials, a malformed email, an inactive account.
 SIS_REFUSALS = frozenset({400, 401, 403})
 
 
@@ -61,8 +42,7 @@ class LoginResult:
     expires_in: int
 
 
-class _RefusedError(Exception):
-    """An authentication failure, answered with the one generic 401."""
+class _RefusedError(Exception): ...
 
 
 async def log_in(
@@ -82,7 +62,6 @@ async def log_in(
 ) -> LoginResult:
     started = clock()
     email = normalise_identifier(identifier)
-    # Counted as they arrive, both before any password is checked (D-SEC-1).
     if not limiters.client.admit(client) or (
         email is not None and not limiters.identifier.admit(email)
     ):
@@ -107,11 +86,8 @@ async def log_in(
         await sleep(max(0.0, settings.login_failure_min_seconds - (clock() - started)))
         raise APIError(401, INVALID_CODE, INVALID_MESSAGE) from None
     except APIError:
-        # The SIS could not answer: not the user's failure, so the attempt is given back.
         _give_back(limiters, email, client)
         raise
-    # Signed in: the account's count starts again (as the admin login's does); the address only
-    # gets this attempt back, since a whole classroom can share it.
     limiters.client.release(client)
     if email is not None:
         limiters.identifier.reset(email)
@@ -141,7 +117,6 @@ async def _authenticate(
 
     admin = await platform_admin_lookup.by_email(session, email)
     if admin is not None:
-        # Local only: an admin's password is never forwarded to the SIS.
         if not await run_in_threadpool(
             verify_password, password.get_secret_value(), admin.password_hash
         ):
@@ -155,7 +130,6 @@ async def _authenticate(
         )
         return LoginResult("admin", token, settings.admin_jwt_ttl_seconds)
 
-    # The same local work an admin check costs, so the branch taken cannot be timed.
     await run_in_threadpool(verify_password, password.get_secret_value(), dummy_hash)
     try:
         token = await sis_login.login(email, password)

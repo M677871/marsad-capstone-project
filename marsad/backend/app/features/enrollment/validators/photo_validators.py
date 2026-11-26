@@ -1,5 +1,3 @@
-"""Is an uploaded file a plausible photo? Pure: no database, no model, no image decoding."""
-
 from dataclasses import dataclass
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -7,7 +5,7 @@ ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 @dataclass(frozen=True)
 class PhotoProblem:
-    """Why one photo was refused. Identified by position — never by its content."""
+    """Why one photo was refused."""
 
     index: int
     code: str

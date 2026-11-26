@@ -1,5 +1,3 @@
-"""One student's score for one face: their best similarity across their enrollment photos."""
-
 from __future__ import annotations
 
 import uuid

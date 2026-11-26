@@ -1,5 +1,3 @@
-"""The timetable reads behind "what is on today" (spec §4.11): weekly slots and extra sessions."""
-
 from collections.abc import Sequence
 from datetime import date
 
@@ -29,7 +27,6 @@ async def weekly_slots_on(
             .where(
                 SectionSchedule.section_id.in_(visible_ids),
                 SectionSchedule.day_of_week == weekday,
-                # Only the semester that actually contains this date.
                 Semester.start_date <= day,
                 Semester.end_date >= day,
             )

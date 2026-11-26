@@ -1,5 +1,3 @@
-"""The universities (tenants) the Platform Admin manages."""
-
 import uuid
 from collections.abc import Sequence
 

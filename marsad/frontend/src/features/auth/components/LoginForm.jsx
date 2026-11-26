@@ -3,14 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../../shared/auth/context.js';
 import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 
-/**
- * The one sign-in form (2026-11-07): a username or email, a password, one button.
- *
- * The password lives only in this component's state while it is typed. It is cleared the moment
- * the form is sent, never stored, never put in a URL and never logged. Which account it belongs
- * to (a Platform Admin, or a university user signed in at the SIS by the backend) is the
- * server's business: every refusal comes back as the same message.
- */
 export function LoginForm({ onSignedIn }) {
   const { signIn } = useAuth();
   const [identifier, setIdentifier] = useState('');

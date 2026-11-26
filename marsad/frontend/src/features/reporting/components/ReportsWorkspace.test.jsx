@@ -249,7 +249,6 @@ describe('the report workspace', () => {
     fireEvent.blur(present);
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
-    // The official totals sit at the end of each row.
     const karim = within(matrix).getByRole('row', { name: /Karim Aoun/ });
     expect(within(karim).getByText('At drop threshold')).toBeInTheDocument();
   });
@@ -263,7 +262,6 @@ describe('the report workspace', () => {
 
     fireEvent.mouseEnter(sara);
     fireEvent.focus(karim);
-    // Focus can scroll the grid under a still mouse; the hovered cell's mouseleave comes after.
     fireEvent.mouseLeave(sara);
 
     const tip = screen.getByRole('tooltip');

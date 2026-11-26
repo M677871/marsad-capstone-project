@@ -1,5 +1,3 @@
-"""Director-triggered "Sync now" for their own university."""
-
 from fastapi import APIRouter
 
 from app.core.dependencies import DirectorUser, Sync

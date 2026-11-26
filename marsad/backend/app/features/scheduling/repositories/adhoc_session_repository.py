@@ -1,5 +1,3 @@
-"""Every database access of extra sessions (spec §4.11 B)."""
-
 import uuid
 from collections.abc import Sequence
 from datetime import date

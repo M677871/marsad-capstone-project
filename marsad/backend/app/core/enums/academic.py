@@ -1,5 +1,3 @@
-"""The academic structure mirrored from the SIS."""
-
 from enum import StrEnum
 
 

@@ -1,12 +1,3 @@
-"""Removing an extra session (spec §4.11 B) once attendance has been taken in it.
-
-Reported 2026-11-05: "Remove" on such a session crashed with a 500 (the attendance session's foreign
-key refuses the delete) and the page said it could not reach the API. The attendance taken in it,
-and any absence it finalized, must outlive the timetable entry: the API now answers 409
-`attendance_taken` and keeps both. Real `mrsad_test` database; a frozen Saturday clock, so the
-extra session is the one happening now.
-"""
-
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
@@ -18,7 +9,6 @@ from app.models import AdhocAttendanceSession, AttendanceSession, CourseSection
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_sis import FakeSIS
 
-#: Saturday 2026-09-26, 12:00 in Asia/Beirut: nothing is on the weekly timetable.
 SATURDAY_NOON = datetime(2026, 9, 26, 9, 0, tzinfo=UTC)
 
 

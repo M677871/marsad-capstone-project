@@ -1,13 +1,3 @@
-"""Headers every HTTP response from the Mrsad API carries.
-
-The API returns personal data (rosters, attendance, contact details) as JSON to a bearer-token
-client, so a response must never be cached by anything between the two, sniffed into another
-content type, framed, or leak its URL through a Referer. The SIS gets the same from `helmet`.
-
-WebSocket connections are left alone: they carry no HTTP response body to protect, and their
-origin check lives in `app/core/realtime/protocol.py`.
-"""
-
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 SECURITY_HEADERS: dict[bytes, bytes] = {

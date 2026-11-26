@@ -1,8 +1,5 @@
-"""bcrypt password hashing for Platform Admin accounts (the only passwords Mrsad stores)."""
-
 import bcrypt
 
-# bcrypt only uses the first 72 bytes; bcrypt>=5 rejects longer input instead of truncating.
 MAX_PASSWORD_BYTES = 72
 
 

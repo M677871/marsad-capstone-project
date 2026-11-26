@@ -1,15 +1,3 @@
-"""The auto-mark level (MATCH_AUTO_MARK_LEVEL; docs/ML_PIPELINE.md Part 3, R-LEVEL).
-
-The bug it answers (2026-11-05): a camera pointed at a wall with a painting marked an absent
-student present at confidence 0.54. A picture does not move, so every frame gives the same
-decision and K-of-T (3 in 10 s) confirms it in three frames. With the level set, an accept that
-scores below it becomes a review: the instructor sees it under "Needs your decision" and the
-camera never marks it. These tests pin the rule at every boundary, its default against the
-package's, the setting's parsing, and the live attendance and exam-arrival paths with the level
-off and on. Real `mrsad_test` database; synthetic vectors (orthogonal axes, so every similarity is
-exact).
-"""
-
 import math
 import uuid
 from collections.abc import AsyncIterator
@@ -67,9 +55,6 @@ def decision(outcome: str, similarity: float) -> MatchDecision:
     return MatchDecision(outcome, student, similarity, 0.10)  # type: ignore[arg-type]
 
 
-# -- the rule ---------------------------------------------------------------------------------
-
-
 def test_off_every_decision_is_returned_as_it_is() -> None:
     for outcome in ("accept", "review", "reject"):
         given = decision(outcome, 0.50)
@@ -117,9 +102,6 @@ def test_the_setting_reads_empty_as_off_and_refuses_a_score_outside_0_to_1() -> 
     assert make_settings(match_auto_mark_level="0.62").match_auto_mark_level == 0.62
     with pytest.raises(ValidationError):
         make_settings(match_auto_mark_level="1.5")
-
-
-# -- live attendance, end to end --------------------------------------------------------------
 
 
 @pytest.fixture
@@ -170,8 +152,6 @@ async def frames(api: Api, probe: list[float], count: int) -> list[live_attendan
     return results
 
 
-#: Three photos of one student, and a still picture that resembles all three at 0.54: it passes
-#: MATCH_ACCEPT, the margin and the two-photo agreement, which is how the painting got through.
 PHOTOS = [axis(6), axis(7), axis(8)]
 PAINTING = face((6, 0.54), (7, 0.54), (8, 0.54))
 
@@ -196,7 +176,7 @@ async def test_on_the_student_themself_is_still_marked_after_three_frames(taking
     photos = [axis(6), face((6, 0.9), (7, math.sqrt(0.19))), face((6, 0.9), (8, math.sqrt(0.19)))]
     student = await enroll(taking, "S001", photos)
     taking.settings.match_auto_mark_level = 0.62
-    results = await frames(taking, axis(6), count=3)  # 1.0, 0.9, 0.9 to their three photos
+    results = await frames(taking, axis(6), count=3)
     assert [r.marked for r in results] == [[], [], [student]]
 
 
@@ -223,9 +203,6 @@ async def test_the_stored_confidence_is_the_best_confirming_score(taking: Api) -
     assert row is not None
     assert row.marked_by == "ai"
     assert row.confidence == pytest.approx(0.54, abs=1e-5)
-
-
-# -- exam arrivals ----------------------------------------------------------------------------
 
 
 @pytest.fixture
@@ -296,9 +273,6 @@ async def test_on_the_student_themself_arrives_as_before(examining: Api) -> None
     student = await enroll(examining, await an_exam_student(examining), PHOTOS)
     examining.settings.match_auto_mark_level = 0.62
     assert await arrivals(examining, axis(6), count=2) == [[student], []]
-
-
-# -- the default (2026-11-05: "if the confidence is under 0.7 do not mark present") -------------
 
 
 def test_the_default_level_is_0_70() -> None:

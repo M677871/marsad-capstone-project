@@ -1,13 +1,3 @@
-"""Notification wording (spec §4.6).
-
-The message bodies are the spec's sentences, word for word. They are here as one small module so
-that "what the student is told" is reviewable in one place, and so changing it is a deliberate
-edit rather than something that drifts inside a service function.
-
-The same text goes out over email and WhatsApp. WhatsApp has no subject line, so the subject is
-used only by email.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -54,7 +44,7 @@ def drop_reminder_student(*, student_name: str, count: int, course_name: str) ->
 
 
 def drop_prompt_text(*, student_name: str, count: int, course_name: str) -> str:
-    """The in-platform prompt. Never emailed or sent over WhatsApp — it is a decision to make."""
+    """The in-platform prompt."""
     return (
         f"{student_name} has reached {count} absences in {course_name}. "
         "Drop this student from the course?"

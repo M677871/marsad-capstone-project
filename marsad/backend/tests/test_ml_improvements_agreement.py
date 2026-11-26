@@ -1,13 +1,3 @@
-"""Two-photo agreement (MATCH_TWO_PHOTO_AGREEMENT; docs/ML_PIPELINE.md, R-AGREE).
-
-A face is matched to the student whose best photo it resembles most, as before. With the rule on,
-the mean of that student's two best photos must clear the same thresholds: below MATCH_REVIEW the
-face is rejected, below MATCH_ACCEPT an accept becomes a review. These tests pin the rule at every
-boundary, the search that feeds it against a numpy reference, its default against the package's,
-and the live attendance path with the switch on and off. Real `mrsad_test` database; synthetic
-vectors (orthogonal axes, so every similarity is exact).
-"""
-
 import math
 import uuid
 from collections.abc import AsyncIterator
@@ -61,9 +51,6 @@ def face(*parts: tuple[int, float]) -> list[float]:
 
 def accepted(similarity: float = 0.60) -> MatchDecision:
     return MatchDecision("accept", ALICE, similarity, None)
-
-
-# -- the rule ---------------------------------------------------------------------------------
 
 
 def test_the_two_best_photos_are_averaged() -> None:
@@ -124,9 +111,6 @@ def test_the_backend_default_is_the_packages() -> None:
     assert Settings.model_fields["match_two_photo_agreement"].default == AgreementConfig().enabled
 
 
-# -- the search and the guard -----------------------------------------------------------------
-
-
 @pytest.fixture
 async def taking(fake_sis: FakeSIS) -> AsyncIterator[Api]:
     async for context in build_api(make_settings(), fake_sis, now=DURING_CLASS):
@@ -157,7 +141,7 @@ async def enroll(api: Api, number: str, photos: list[list[float]]) -> uuid.UUID:
 async def test_the_search_returns_the_two_most_similar_photos_as_numpy_does(taking: Api) -> None:
     photos = [axis(6), face((6, 0.9), (7, 0.3)), face((6, 0.2), (8, 0.5))]
     student = await enroll(taking, "S001", photos)
-    await enroll(taking, "S002", [axis(6)])  # another student's identical photo is not theirs
+    await enroll(taking, "S002", [axis(6)])
     probe = face((6, 0.8), (7, 0.1), (8, 0.3))
     async with taking.app.state.db.sessionmaker() as session:
         found = await best_photo_similarities(
@@ -171,14 +155,13 @@ async def test_the_search_returns_the_two_most_similar_photos_as_numpy_does(taki
             limit=10,
         )
     reference = sorted((float(np.dot(p, probe)) for p in photos), reverse=True)
-    # pgvector stores float32; the reference is float64. The other model_version is never read.
     assert found == pytest.approx(reference[:2], abs=1e-5)
     assert everything == pytest.approx(reference, abs=1e-5)
 
 
 async def test_the_guard_asks_nothing_when_off_and_holds_the_decision_when_on(taking: Api) -> None:
     student = await enroll(taking, "S001", [axis(6), axis(7), axis(8)])
-    probe = face((6, 0.60), (7, 0.20), (8, 0.20))  # 0.60 to one photo, 0.20 to the others
+    probe = face((6, 0.60), (7, 0.20), (8, 0.20))
     decision = MatchDecision("accept", student, 0.60, None)
     async with taking.app.state.db.sessionmaker() as session:
         off = await guard_photo_agreement(
@@ -198,12 +181,9 @@ async def test_the_guard_asks_nothing_when_off_and_holds_the_decision_when_on(ta
             enabled=True,
         )
     assert off is decision
-    assert on.outcome == "review"  # two-best mean 0.40: above MATCH_REVIEW, below MATCH_ACCEPT
+    assert on.outcome == "review"
     assert on.student_id == student
     assert on.similarity == 0.60
-
-
-# -- live attendance, end to end --------------------------------------------------------------
 
 
 async def frames(api: Api, probe: list[float], count: int) -> list[live_attendance.FrameResult]:
@@ -232,8 +212,8 @@ async def frames(api: Api, probe: list[float], count: int) -> list[live_attendan
     return results
 
 
-ONE_PHOTO_LOOK_ALIKE = face((6, 0.60), (7, 0.20), (8, 0.20))  # two-best mean 0.40: a review
-FAR_LOOK_ALIKE = face((6, 0.50), (7, 0.10), (8, 0.10))  # two-best mean 0.30: nothing
+ONE_PHOTO_LOOK_ALIKE = face((6, 0.60), (7, 0.20), (8, 0.20))
+FAR_LOOK_ALIKE = face((6, 0.50), (7, 0.10), (8, 0.10))
 
 
 @pytest.mark.parametrize("probe", [ONE_PHOTO_LOOK_ALIKE, FAR_LOOK_ALIKE])
@@ -242,7 +222,7 @@ async def test_off_a_face_like_one_photo_is_marked_as_today(
 ) -> None:
     student = await enroll(taking, "S001", [axis(6), axis(7), axis(8)])
     taking.settings.match_two_photo_agreement = False
-    taking.settings.match_auto_mark_level = None  # this rule alone (level default 0.70 since 11-05)
+    taking.settings.match_auto_mark_level = None
     results = await frames(taking, probe, count=3)
     assert [r.marked for r in results] == [[], [], [student]]
 
@@ -266,7 +246,7 @@ async def test_on_the_student_themself_is_still_marked(taking: Api) -> None:
     photos = [axis(6), face((6, 0.9), (7, math.sqrt(0.19))), face((6, 0.9), (8, math.sqrt(0.19)))]
     student = await enroll(taking, "S001", photos)
     taking.settings.match_two_photo_agreement = True
-    results = await frames(taking, axis(6), count=3)  # 1.0, 0.9, 0.9 to their three photos
+    results = await frames(taking, axis(6), count=3)
     assert [r.marked for r in results] == [[], [], [student]]
 
 
@@ -274,6 +254,6 @@ async def test_a_single_photo_student_is_held_to_that_photo(taking: Api) -> None
     """With one photo the two-best mean is that photo's score: the rule changes nothing."""
     student = await enroll(taking, "S001", [axis(6)])
     taking.settings.match_two_photo_agreement = True
-    taking.settings.match_auto_mark_level = None  # this rule alone (level default 0.70 since 11-05)
+    taking.settings.match_auto_mark_level = None
     results = await frames(taking, face((6, 0.60)), count=3)
     assert [r.marked for r in results] == [[], [], [student]]

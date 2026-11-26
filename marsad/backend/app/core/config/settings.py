@@ -1,10 +1,3 @@
-"""Application settings, loaded from environment variables / `.env` (see `.env.example`).
-
-One `Settings` with every setting as a flat attribute, composed from the typed groups beside this
-module. Pydantic orders fields from the last base class to the first, so the groups are listed in
-reverse: the fields keep the order they have always had.
-"""
-
 from functools import lru_cache
 from typing import Self
 
@@ -79,7 +72,7 @@ class Settings(
 
 
 class ConfigurationError(RuntimeError):
-    """The settings cannot be loaded. Names the variables and the problem, never a value."""
+    """The settings cannot be loaded."""
 
 
 def _describe(error: ValidationError) -> str:
@@ -99,8 +92,6 @@ def _describe(error: ValidationError) -> str:
 
 @lru_cache
 def get_settings() -> Settings:
-    # Required values (database URL, secrets) come from the environment / .env. A problem is
-    # reported by name only: pydantic's own message would print the rejected value.
     try:
         return Settings()
     except ValidationError as error:

@@ -13,7 +13,6 @@ export function useStatusFilter() {
   return useState('');
 }
 
-/** Narrow a student table to where each student stands against the course's thresholds. */
 export default function StatusFilter({ value, onChange }) {
   return (
     <select aria-label="Threshold status" value={value} onChange={(event) => onChange(event.target.value)}>

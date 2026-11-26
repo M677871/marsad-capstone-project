@@ -1,10 +1,3 @@
-"""WebSockets (plan §7.3) and the background ticker (D-JOB-1).
-
-The sockets run against the real ASGI app through httpx-ws-style plumbing provided by
-Starlette's TestClient, because what is being checked is the protocol — who is let in, what the
-first message must be, and that a token never appears in a URL.
-"""
-
 import asyncio
 import contextlib
 import json
@@ -44,16 +37,13 @@ def an_event(section: uuid.UUID, university: uuid.UUID = UNIVERSITY) -> Event:
     )
 
 
-# -- the hub ------------------------------------------------------------------------------------
-
-
 async def test_a_subscriber_only_receives_events_for_sections_it_can_see() -> None:
     hub = EventHub()
     async with hub.subscribe(
         university_id=UNIVERSITY, section_ids=frozenset({SECTION_A})
     ) as subscriber:
         hub.publish(an_event(SECTION_A))
-        hub.publish(an_event(SECTION_B))  # a class this instructor does not teach
+        hub.publish(an_event(SECTION_B))
         assert subscriber.queue.qsize() == 1
 
 
@@ -89,13 +79,8 @@ async def test_unsubscribing_stops_delivery() -> None:
     assert subscriber.queue.empty()
 
 
-# -- the sockets ---------------------------------------------------------------------------------
-
-
 @pytest.fixture
 async def taking(fake_sis: FakeSIS) -> AsyncIterator[Api]:
-    # Unpooled: TestClient runs the app in its own event loop, and asyncpg connections cannot
-    # be shared between loops.
     async for context in build_api(make_settings(), fake_sis, now=DURING_CLASS, pooled=False):
         context.app.state.inference_pool = StubInferencePool()
         await context.onboard()
@@ -104,7 +89,6 @@ async def taking(fake_sis: FakeSIS) -> AsyncIterator[Api]:
 
 @pytest.fixture
 def client(taking: Api) -> Iterator[TestClient]:
-    # The app's lifespan is not run (no background tasks); state is already set by create_app.
     with TestClient(taking.app) as test_client:
         yield test_client
 
@@ -244,19 +228,10 @@ def test_an_oversized_frame_is_refused_without_closing_the_socket(
     assert recovered["processed"] is True
 
 
-# -- a client that leaves at a bad moment ---------------------------------------------------------
-#
-# Found by the Phase 10 log audit: a camera page closed while its frame was still being processed
-# (every "End session" click), or a socket closed before its first message, raised out of the
-# handler and uvicorn logged "Exception in ASGI application" with a full traceback. These drive
-# one connection straight through the ASGI app, as uvicorn does, because only there does a send
-# to a departed client raise the OSError that uvicorn raises.
-
-
 async def drive_socket(
     api: Api, path: str, incoming: list[dict[str, Any]], *, fail_on: str | None = None
 ) -> list[dict[str, Any]]:
-    """Run one connection. A send whose text contains `fail_on` fails as uvicorn's would."""
+    """Run one connection."""
     queue: list[dict[str, Any]] = [{"type": "websocket.connect"}, *incoming]
     sent: list[dict[str, Any]] = []
 
@@ -265,7 +240,7 @@ async def drive_socket(
 
     async def send(message: dict[str, Any]) -> None:
         if fail_on and fail_on in str(message.get("text", "")):
-            raise OSError("the client has gone")  # uvicorn's ClientDisconnected is an OSError
+            raise OSError("the client has gone")
         sent.append(message)
 
     scope = {
@@ -281,7 +256,6 @@ async def drive_socket(
         "server": ("mrsad.test", 80),
         "subprotocols": [],
     }
-    # Must return, not raise: an exception here is what uvicorn logs as a crash.
     await asyncio.wait_for(api.app(scope, receive, send), timeout=10)
     return sent
 
@@ -326,13 +300,9 @@ async def test_a_camera_closed_while_its_frame_is_processed_ends_quietly(taking:
         ],
         fail_on='"ack"',
     )
-    assert text(sent[-1])["type"] == "bound"  # the frame was processed; only its ack was lost
-    # The camera is no longer counted against the session.
+    assert text(sent[-1])["type"] == "bound"
     live = taking.app.state.live_sessions.get(uuid.UUID(session_id))
     assert live is None or live.cameras == 0
-
-
-# -- the ticker -----------------------------------------------------------------------------------
 
 
 async def test_the_ticker_ends_a_session_whose_time_has_passed(taking: Api) -> None:
@@ -390,7 +360,7 @@ async def test_the_ticker_never_applies_the_transition_twice(taking: Api) -> Non
 
 
 async def test_the_ticker_never_finalizes_anything(taking: Api) -> None:
-    """Absences are the instructor's to create (D3). The ticker only stops the cameras."""
+    """Absences are the instructor's to create (D3)."""
     from app.models import Attendance
 
     session_id = uuid.UUID(await started_session(taking))
@@ -458,9 +428,6 @@ async def test_ending_closes_the_live_session_so_frames_stop_counting(taking: Ap
     assert registry.get(session_id) is None
 
 
-# -- the exam camera socket (spec §4.5, decision D1) ---------------------------------------------
-
-
 @pytest.fixture
 async def invigilating(fake_sis: FakeSIS) -> AsyncIterator[Api]:
     """An exam in progress, with one student enrolled so the camera has somebody to recognise."""
@@ -482,7 +449,6 @@ def hall(invigilating: Api) -> Iterator[TestClient]:
 
 
 async def _exam_with_alice(api: Api) -> tuple[str, str]:
-    """Start an exam over CSIS222 and enrol its first student as "alice". Returns both ids."""
     async with api.app.state.db.sessionmaker() as session:
         course = await session.scalar(select(Course).where(Course.course_code == "CSIS222"))
         section_ids = list(
@@ -542,12 +508,7 @@ def test_pre_attendance_recognises_an_enrolled_student(hall: TestClient, invigil
 
 
 def test_monitoring_does_not_embed_faces(hall: TestClient, invigilating: Api) -> None:
-    """The register is settled, so the checks need to know a face is *there*, not whose it is.
-
-    Embedding every face in every frame of a full hall is the expensive half of the pipeline —
-    measured at roughly half the throughput in docs/proctoring_throughput.json. Doing it during
-    monitoring would cost that for an answer nothing reads.
-    """
+    """The register is settled, so the checks need to know a face is *there*, not whose it is."""
     import asyncio
 
     loop = asyncio.get_event_loop()
@@ -583,7 +544,6 @@ def test_a_second_person_in_a_seat_becomes_an_event_for_review(
     exam_id, student = loop.run_until_complete(_exam_with_alice(invigilating))
     headers = bearer(invigilating.sis.instructor_token("I1"))
 
-    # Pre-attendance anchors alice's seat; only then does a zone exist to watch.
     with exam_camera(hall, invigilating, exam_id) as (socket, _bound):
         socket.send_bytes(room("alice"))
         socket.receive_json()

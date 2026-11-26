@@ -16,13 +16,12 @@ import { VerificationResult } from './VerificationResult.jsx';
 const MIN_PHOTOS = 3;
 const MAX_PHOTOS = 5;
 
-/** A refusal about another student's face; anything else is shown as an ordinary error. */
 const DUPLICATE_CODES = new Set(['duplicate_face', 'possible_duplicate_face']);
 
 export function StudentEnrollment({ row }) {
   const { request } = useAuth();
   const queryClient = useQueryClient();
-  const [shots, setShots] = useState([]); // [{ id, blob, url }]
+  const [shots, setShots] = useState([]);
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [verification, setVerification] = useState(null);
@@ -38,13 +37,11 @@ export function StudentEnrollment({ row }) {
     });
   }, []);
 
-  // Release the preview URLs when the panel goes away.
   useEffect(() => discardShots, [discardShots]);
 
   const refreshStudents = () => queryClient.invalidateQueries({ queryKey: STUDENTS_KEY });
 
   const enroll = useMutation({
-    // `answers` are the director's replies to a duplicate question (see DuplicateNotice).
     mutationFn: (answers) =>
       enrollFaces(request, student.id, shots.map((shot) => shot.blob), answers),
     onSuccess: (data) => {

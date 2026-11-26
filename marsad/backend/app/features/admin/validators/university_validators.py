@@ -1,5 +1,3 @@
-"""Rules for onboarding and updating a university. Pure: no database, no network."""
-
 from functools import cache
 from zoneinfo import available_timezones
 

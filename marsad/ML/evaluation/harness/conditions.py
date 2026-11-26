@@ -1,22 +1,3 @@
-"""Query conditions: how recognition holds up when the live face is worse than the enrollment photo.
-
-Enrollment photos stay clean (the director retakes a bad one); only the QUERY photo, the face the
-camera sees, is changed. Two kinds:
-
-* **natural**: pose, from MTCNN's own landmarks on the unchanged photo (`pose_bucket`): frontal,
-  half turned, turned. Real variation, nothing synthetic.
-* **synthetic** (`CONDITIONS`): a fixed, seeded transform of the whole query photograph, then the
-  platform's own detection and embedding. They say how the pipeline degrades and what a change is
-  worth under that condition; they do not say how often a classroom looks like that.
-
-LFW carries no glasses or mask labels, so there is no natural glasses or mask breakdown; `masked`
-is a synthetic stand-in (a flat, mask-coloured polygon over the lower face, placed from the clean
-photo's landmarks).
-
-Each condition's detections, vectors and quality measurements are cached in the harness cache
-(never the repo); no image is written anywhere.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -35,10 +16,8 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from harness.faces import ImageDetections
 from harness.lfw import EvalSet
 
-#: Bumped whenever a transform or the cached fields change.
 CONDITION_FORMAT = 1
 
-#: Quality fields stored per face, in this order (mrsad_ml FaceQuality).
 QUALITY_FIELDS = ("sharpness", "brightness", "contrast", "face_size", "yaw", "roll", "probability")
 
 Transform = Callable[[Image.Image, ImageDetections, np.random.Generator], Image.Image]
@@ -71,7 +50,6 @@ def _small(image: Image.Image, _: ImageDetections, __: np.random.Generator) -> I
 
 
 def _masked(image: Image.Image, clean: ImageDetections, _: np.random.Generator) -> Image.Image:
-    """A surgical-mask-like polygon from just below the eyes' line to the bottom of the face."""
     if clean.subject is None:
         return image
     face = clean.faces[clean.subject]
@@ -97,7 +75,6 @@ def _masked(image: Image.Image, clean: ImageDetections, _: np.random.Generator) 
     return covered
 
 
-#: name -> (what is done, transform). Each is applied to the whole query photograph.
 CONDITIONS: dict[str, tuple[str, Transform]] = {
     "dim": ("brightness x0.4 and sensor noise (sigma 3)", _dim),
     "dark": ("brightness x0.2 and sensor noise (sigma 5)", _dark),
@@ -107,7 +84,6 @@ CONDITIONS: dict[str, tuple[str, Transform]] = {
     "masked": ("synthetic mask over the lower face", _masked),
 }
 
-#: Natural pose buckets by yaw (nose offset from the eyes' midpoint / eye distance).
 POSE_BUCKETS = (("frontal", 0.0, 0.15), ("half_turned", 0.15, 0.30), ("turned", 0.30, math.inf))
 
 
@@ -135,13 +111,9 @@ class ConditionFaces:
 
     name: str
     indices: np.ndarray
-    #: (n, 512) unit vectors of the subject face; zero where none was found.
     vectors: np.ndarray
-    #: True when a face was kept and the subject (nearest the centre) was embedded.
     found: np.ndarray
-    #: How many faces the detector kept.
     faces: np.ndarray
-    #: (n, 7) the subject's quality measurements (QUALITY_FIELDS); NaN where none was found.
     quality: np.ndarray
 
     def row_of(self) -> dict[int, int]:
@@ -172,10 +144,6 @@ def condition_faces(
     prepare: Callable[[Image.Image], Image.Image] | None = None,
     prepare_tag: str = "",
 ) -> ConditionFaces:
-    """Transform each query photo (`name`, or "clean"), then detect, measure and embed it the way
-    the platform does. `prepare` is an optional query-side step applied after the transform and
-    before detection (an experiment such as low-light correction); `prepare_tag` names it in the
-    cache key."""
     from mrsad_ml import measure_quality
     from mrsad_ml import stack_faces as stack
 
@@ -188,7 +156,6 @@ def condition_faces(
         return ConditionFaces(
             name, data["indices"], data["vectors"], data["found"], data["faces"], data["quality"]
         )
-    # A cached run over a larger selection holds these photos too: take its rows.
     for other in sorted(cache_dir.glob(f"cond-v{CONDITION_FORMAT}-{variant}-{evalset.fingerprint}-*.npz")):
         data = np.load(other)
         row = {int(index): position for position, index in enumerate(data["indices"])}

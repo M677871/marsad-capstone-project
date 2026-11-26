@@ -1,5 +1,3 @@
-"""The Attendance Matrix tab: students down, sessions across."""
-
 from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -39,8 +37,7 @@ async def attendance_matrix(
     status: str | None = None,
     enrollment: str | None = None,
 ) -> tuple[list[SessionColumn], TablePage[MatrixRow], Thresholds]:
-    """Students down, sessions across in date order. Rows are paged on the server; cells are
-    fetched only for the page's students, in one query."""
+    """Students down, sessions across in date order."""
     scope = await resolve_scope(session, principal, filters)
     roster = await roster_repository.roster(session, scope)
     rows, limits = await student_rows(session, scope, roster)

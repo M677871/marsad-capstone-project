@@ -1,23 +1,4 @@
-"""Read-only audit: students already enrolled whose faces fall in the duplicate tiers.
-
-    cd marsad/backend
-    DATABASE_URL=... .venv/Scripts/python scripts/audit_duplicate_faces.py [--csv out.csv]
-
-The duplicate check (ARCHITECTURE.md §5.9) guards new enrollments. Enrollments made before it
-existed were never checked, so this lists, per university and model version, every pair of
-different students whose closest stored photos are at tier 3 or above — the same search and the
-same tiers the check uses — with the similarity and whether a director already confirmed the two
-are different people. A director reviews the list; nothing here decides anything.
-
-**It never writes.** The whole run is one READ ONLY transaction, rolled back at the end, so even a
-bug cannot delete, merge or edit a row. Point DATABASE_URL at a copy of the data, not production,
-and tell the data's owner before running it on real data: the output names students. The URL is
-read from the environment and never printed.
-
-Thresholds default to the platform's calibrated ones (MATCH_ACCEPT, MATCH_REVIEW,
-DUPLICATE_SAME_IMAGE_SIMILARITY from mrsad_ml's config); the same environment variables override
-them, as they do for the API.
-"""
+"""Read-only audit: students already enrolled whose faces fall in the duplicate tiers."""
 
 from __future__ import annotations
 
@@ -88,7 +69,6 @@ async def find_pairs(session: AsyncSession, limits: DuplicateThresholds) -> list
     universities: dict[uuid.UUID, str] = {
         u.id: u.sis_university_id for u in await session.scalars(select(University))
     }
-    # Every student with a stored face, active or not, loaded once.
     students: dict[uuid.UUID, Student] = {
         s.id: s
         for s in await session.scalars(

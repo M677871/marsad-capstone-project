@@ -1,5 +1,3 @@
-"""The Platform Admin accounts (the only local accounts)."""
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 

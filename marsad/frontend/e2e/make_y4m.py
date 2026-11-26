@@ -1,19 +1,4 @@
-"""Build a Y4M video from real LFW photographs, for Chromium's fake camera.
-
-    python e2e/make_y4m.py Abdullah_Gul out.y4m [--seconds 12]
-
-Chromium can be pointed at a Y4M file instead of a webcam
-(`--use-file-for-fake-video-capture`), which is how the Phase 6 end-to-end test drives the real
-camera path: real photographs, the real MTCNN detector and the real embedder, with only the
-*sensor* replaced.
-
-The output is deliberately **not committed** — it is a few hundred MB of derived data, and it is
-rebuilt from the LFW download in seconds.
-
-Each photo is centred on a 640x480 frame at a size a classroom camera would produce, and held
-for a fraction of a second, so the detector sees the same person from several real angles rather
-than one still repeated.
-"""
+"""Build a Y4M video from real LFW photographs, for Chromium's fake camera."""
 
 from __future__ import annotations
 
@@ -32,8 +17,6 @@ def frame_from(path: Path) -> np.ndarray:
     """One 640x480 RGB frame with the photograph centred and enlarged."""
     with Image.open(path) as handle:
         photo = handle.convert("RGB")
-    # LFW faces sit in the middle ~50% of a 250x250 image; scaling to 400px tall puts the face
-    # at roughly the size a face occupies in a classroom camera's view of a front row.
     scale = 400 / photo.height
     photo = photo.resize((int(photo.width * scale), 400), Image.LANCZOS)
 
@@ -48,8 +31,6 @@ def to_i420(rgb: np.ndarray) -> bytes:
     y = 0.299 * r + 0.587 * g + 0.114 * b
     u = -0.168736 * r - 0.331264 * g + 0.5 * b + 128
     v = 0.5 * r - 0.418688 * g - 0.081312 * b + 128
-    # Chroma is subsampled by averaging each 2x2 block, not by dropping samples: dropping would
-    # add colour fringing that the detector would have to see through.
     u_small = u.reshape(HEIGHT // 2, 2, WIDTH // 2, 2).mean(axis=(1, 3))
     v_small = v.reshape(HEIGHT // 2, 2, WIDTH // 2, 2).mean(axis=(1, 3))
     return (

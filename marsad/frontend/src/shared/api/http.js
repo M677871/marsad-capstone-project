@@ -1,6 +1,3 @@
-// Thin fetch wrapper for the Mrsad API. Errors always arrive as
-// { error: { code, message, details? } } (see marsad/CLAUDE.md), surfaced here as ApiError.
-
 import { API_URL } from '../../config/env.js';
 
 export class ApiError extends Error {
@@ -15,8 +12,6 @@ export class ApiError extends Error {
 
 export async function apiRequest(path, { method = 'GET', body, form, token, signal } = {}) {
   const headers = {};
-  // `form` is a FormData (enrollment photos). The browser sets its own multipart Content-Type
-  // with the boundary, so we must not set one here.
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 

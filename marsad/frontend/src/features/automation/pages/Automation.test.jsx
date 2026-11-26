@@ -85,7 +85,6 @@ describe('absence automation settings', () => {
     mockApi(base());
     renderApp('/course-settings', { session: sisSession });
     const select = await screen.findByLabelText('Course');
-    // The list arrives from GET /api/sections, so it is empty on first render.
     await within(select).findByRole('option', { name: /CSIS222/ });
     const options = within(select).getAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual([
@@ -147,7 +146,6 @@ describe('drop decision prompts', () => {
     );
     expect(within(region).getByRole('button', { name: /Yes, drop Sara Nassar/ })).toBeInTheDocument();
     expect(within(region).getByRole('button', { name: 'No, keep Sara Nassar' })).toBeInTheDocument();
-    // The consequence is spelled out before the click, not after.
     expect(region).toHaveTextContent(/removes the student from the course in the SIS first, then here/);
   });
 
@@ -175,7 +173,6 @@ describe('drop decision prompts', () => {
     ]);
     const csis = within(region).getByRole('group', { name: 'Drop decisions for CSIS222' });
     expect(csis).toHaveTextContent('2 students');
-    // Still one decision per student: there is no way to drop a whole group at once.
     expect(within(csis).getAllByRole('button', { name: /^Yes, drop / })).toHaveLength(2);
     expect(within(region).queryByRole('button', { name: /all/i })).not.toBeInTheDocument();
   });
@@ -237,7 +234,6 @@ describe('drop decision prompts', () => {
     expect(region).toHaveTextContent(
       'the SIS is unreachable — nothing was changed in Mrsad, so you can try again.',
     );
-    // Still answerable: the drop is retried, not abandoned.
     expect(within(region).getByRole('button', { name: /Yes, drop/ })).toBeEnabled();
   });
 

@@ -1,17 +1,3 @@
-"""Per-session live state for attendance (plan §9.2).
-
-The inference workers are stateless — they turn bytes into vectors and nothing else. Everything
-that has to remember something across frames lives here, in the API process:
-
-* the `AttendanceTracker` (who is partway to K confirmations, who is already marked);
-* the roster and each student's own section, so a mark lands under the right one;
-* the suggestions an instructor has not answered yet.
-
-This state is deliberately **not** persisted. Losing it to a restart costs a few seconds of
-re-counting while the students are still sitting there; persisting it would mean writing
-half-formed AI guesses to the database, which is precisely what D3 says not to do.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -23,7 +9,7 @@ from mrsad_ml import AttendanceTracker, Thresholds
 
 @dataclass
 class Suggestion:
-    """A borderline match waiting for a human. Never becomes attendance on its own."""
+    """A borderline match waiting for a human."""
 
     student_id: uuid.UUID
     name: str
@@ -31,8 +17,6 @@ class Suggestion:
     first_seen: datetime
     last_seen: datetime
     sightings: int = 1
-    #: Set when the face was this student's confirmed twin's too, too close to tell apart
-    #: (TWIN_REVIEW_MARGIN): the instructor is shown both and decides.
     twin: TwinCandidate | None = None
 
 
@@ -51,12 +35,9 @@ class LiveSession:
     university_id: uuid.UUID
     section_ids: frozenset[uuid.UUID]
     tracker: AttendanceTracker
-    #: student_id -> the section they are enrolled in for THIS session (spec §4.4).
     sections_by_student: dict[uuid.UUID, uuid.UUID]
     names: dict[uuid.UUID, str]
     suggestions: dict[uuid.UUID, Suggestion] = field(default_factory=dict)
-    #: Students whose suggestion the instructor dismissed in this session
-    #: (SUGGESTION_DISMISS_FOR_SESSION): the camera does not suggest them again.
     dismissed: set[uuid.UUID] = field(default_factory=set)
     cameras: int = 0
     frames_processed: int = 0
@@ -90,7 +71,6 @@ class LiveSession:
             return suggestion
         existing.last_seen = now
         existing.sightings += 1
-        # Keep the strongest look at this person: it is what the instructor is shown.
         existing.similarity = max(existing.similarity, similarity)
         if twin_candidate is not None:
             existing.twin = twin_candidate
@@ -124,7 +104,6 @@ class LiveSessionRegistry:
     ) -> LiveSession:
         live = self._sessions.get(session_id)
         if live is not None:
-            # Reopened (a second camera, or a page reload): keep the counts already accumulated.
             live.sections_by_student = sections_by_student
             live.names = names
             return live

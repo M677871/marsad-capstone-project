@@ -1,9 +1,3 @@
-"""The workspace's exports: the same views, through the same checks, without paging.
-
-A file holds what the caller has on screen (the same filters, sort and visible columns), with
-nothing a view would not show them.
-"""
-
 import uuid
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
@@ -23,7 +17,6 @@ from app.features.reporting.workspace.services.table_paging import TableQuery
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 FileFormat = Literal["csv", "xlsx"]
-#: Comma-separated column keys: the columns the caller has visible, so a file matches the screen.
 Columns = Annotated[str | None, Query(max_length=2000)]
 
 
@@ -36,7 +29,6 @@ FILE_RESPONSE: dict[int | str, dict[str, Any]] = {
 
 
 def _everything(query: TableQuery) -> TableQuery:
-    """The same view without paging: what an export contains."""
     return TableQuery(1, None, query.sort, query.descending, query.search)
 
 
@@ -50,7 +42,6 @@ def _file(content: bytes, media_type: str, name: str) -> Response:
         media_type=media_type,
         headers={
             "Content-Disposition": f'attachment; filename="{name}"',
-            # A report names people: never leave a copy in a shared cache.
             "Cache-Control": "no-store",
         },
     )
@@ -58,9 +49,6 @@ def _file(content: bytes, media_type: str, name: str) -> Response:
 
 def _formatter(principal: Principal) -> export.Formatter:
     return export.Formatter(ZoneInfo(principal.university.timezone))
-
-
-# -- exports: the same views, through the same checks, without paging ----------------------------
 
 
 @router.get("/export/students", response_class=Response, responses=FILE_RESPONSE)

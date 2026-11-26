@@ -1,12 +1,3 @@
-"""The attendance camera: one session's frames, one at a time (spec §4.4, plan §7.3).
-
-`/ws/camera` (features/realtime) authenticates the socket and binds it to a session. These two
-functions open that session's live state and run its loop: receive a JPEG, embed the faces, mark
-or suggest, ack. The client sends the next frame only after the ack.
-
-Moved here from `ws/routes.py` in refactor Step 4a, unchanged.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -60,7 +51,7 @@ async def stream_frames(
     hub: EventHub,
     model_version: str,
 ) -> None:
-    """One frame at a time: receive, process, ack. The client waits for the ack."""
+    """One frame at a time: receive, process, ack."""
     while True:
         try:
             message = await websocket.receive()
@@ -74,7 +65,7 @@ async def stream_frames(
             text = message.get("text")
             if text and _is_close_request(text):
                 return
-            continue  # ignore anything that is not a frame
+            continue
 
         if len(payload) > MAX_FRAME_BYTES:
             await websocket.send_json(

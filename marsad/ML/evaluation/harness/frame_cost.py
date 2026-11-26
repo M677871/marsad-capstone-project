@@ -1,20 +1,3 @@
-"""What one frame costs on this CPU, stage by stage, and the memory the models hold.
-
-The frames (all from LFW photographs, as `latency.py` builds them):
-
-* `lecture-480`: one face on 640x480 (the 2026-10-14 harness's lecture frame);
-* `lecture-720`: one face on 1280x720, **the size the live page asks the webcam for**
-  (`useCamera`, 1280x720 ideal), so the cost the live loop actually pays;
-* `hall-4`, `hall-9`, `hall-16`: faces in rows on 1280x720, a room camera.
-
-Stages are timed on their own (median and 95th percentile after warm-up) with torch held to the
-platform's thread count (`INFERENCE_TORCH_THREADS`, 2), and the request paths are their sums:
-attendance = detect + embed; exam monitoring = detect + YOLO. The live page sends the next frame
-400 ms after each acknowledgement, so the frames per second it gets is 1 / (0.4 s + attendance).
-
-Memory is the process's resident set after the models are loaded, and its peak over the run.
-"""
-
 from __future__ import annotations
 
 import statistics
@@ -30,7 +13,6 @@ from PIL import Image
 from harness.latency import hall_frame, lecture_frame
 from harness.lfw import lfw_dir
 
-#: The live page waits this long after each acknowledgement before sending the next frame.
 CLIENT_PAUSE_SECONDS = 0.4
 
 
@@ -78,7 +60,7 @@ def resident_mib() -> float:
 
 def peak_mib() -> float | None:
     info = psutil.Process().memory_info()
-    peak = getattr(info, "peak_wset", None)  # Windows; elsewhere not reported
+    peak = getattr(info, "peak_wset", None)
     return peak / 2**20 if peak is not None else None
 
 
@@ -91,8 +73,6 @@ def measure(
     warmup: int = 3,
     runs: int = 15,
 ) -> dict[str, object]:
-    """`detect(frame)` returns the faces; `embed(frame, faces)` embeds them (the variant under
-    test may need the frame); `objects(frame)` runs YOLO."""
     torch.set_num_threads(threads)
     out: dict[str, object] = {"torch_threads": threads, "runs": runs, "warmup": warmup, "frames": {}}
     for name, frame in frames().items():

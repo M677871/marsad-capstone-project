@@ -1,16 +1,3 @@
-"""What each workspace view returns, and the few pure rules for reading a record.
-
-Nothing here touches the database. The rules worth keeping in one place:
-
-* **Who marked a record, and whether it was overridden — two different facts.** `marked_by` is
-  `"ai"` or `"instructor:<sis user id>"` (D3). An instructor appears there both when they
-  corrected a mark and when Finalize recorded somebody nobody had seen as absent. Only the first
-  is an *override*, and the record says so itself: `review_status = overridden`. Finalize's
-  absences are `confirmed`.
-* **Threshold status** compares the official count (`final_absence_counts`) with the course's
-  thresholds, `>=` exactly as §4.6 does (D-AUTO-7).
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -30,7 +17,6 @@ class Thresholds:
     warning: int
     drop: int
     re_ask: int
-    #: True when nobody configured this course and the spec's defaults apply.
     is_default: bool
 
 
@@ -54,15 +40,11 @@ def rate(attended: int, occasions: int) -> float | None:
     return round(attended / occasions, 4) if occasions else None
 
 
-# -- shared pieces ----------------------------------------------------------------------------
-
-
 @dataclass
 class Cell:
     """One student's record in one session, as the matrix and the timelines show it."""
 
     status: AttendanceStatus
-    #: An instructor changed this record (review_status = overridden).
     overridden: bool
     review_status: str
     marked_by: Literal["ai", "instructor"]
@@ -79,16 +61,12 @@ class EventEntry:
     event_type: str
     timestamp: datetime
     ended_at: datetime | None
-    #: None for an instructor's own flag: a person's judgement has no model confidence.
     confidence: float | None
     review_status: str
     camera_id: str
     camera_label: str | None
     reviewed_by_name: str | None
     reviewed_at: datetime | None
-
-
-# -- students -----------------------------------------------------------------------------------
 
 
 @dataclass
@@ -100,16 +78,12 @@ class StudentRow:
     section_name: str
     enrollment_status: str
     dropped_at: datetime | None
-    #: Present records in finalized sessions of this course this semester.
     sessions_attended: int
-    #: The official count: `absence_automation.final_absence_counts`, lectures and exams.
     absences: int
-    #: Settled lecture and exam records — the denominator of the rate (D-REP-3).
     occasions: int
     attendance_rate: float | None
     threshold_status: ThresholdStatus
     warning_sent_at: datetime | None
-    #: The most recent drop prompt, if one was ever raised.
     drop_prompt_status: str | None
     drop_prompt_raised_at: datetime | None
     drop_decided_at: datetime | None
@@ -118,15 +92,11 @@ class StudentRow:
     exam_absences: int
     flags: int
     flags_unreviewed: int
-    #: The last time this student was recorded present (finalized sessions and settled exams).
     last_seen: datetime | None
 
     @property
     def search_text(self) -> str:
         return f"{self.name} {self.student_number} {self.section_name}"
-
-
-# -- overview -----------------------------------------------------------------------------------
 
 
 @dataclass
@@ -136,7 +106,6 @@ class Overview:
     sessions_finalized: int
     sessions_unfinalized: int
     exams: int
-    #: Present records ÷ settled records in the finalized sessions this view covers.
     attendance_rate: float | None
     records_settled: int
     at_or_above_warning: int
@@ -145,9 +114,6 @@ class Overview:
     failed_drop_decisions: int
     events_awaiting_review: int
     thresholds: Thresholds
-
-
-# -- matrix -------------------------------------------------------------------------------------
 
 
 @dataclass
@@ -166,13 +132,8 @@ class SessionColumn:
 @dataclass
 class MatrixRow:
     student: StudentRow
-    #: One entry per column, in column order; None where there is no record.
     cells: list[Cell | None]
-    #: Per column: was this student's section part of that session at all.
     in_session: list[bool]
-
-
-# -- student detail ------------------------------------------------------------------------------
 
 
 @dataclass
@@ -241,9 +202,6 @@ class StudentDetail:
     overrides: list[OverrideEntry]
 
 
-# -- exams --------------------------------------------------------------------------------------
-
-
 @dataclass
 class ExamRow:
     exam_id: uuid.UUID
@@ -259,7 +217,6 @@ class ExamRow:
     flagged_students: int
     events: int
     events_unreviewed: int
-    #: Still running: the register is not settled, so the lists are not final (D-REP-7).
     provisional: bool
 
     @property
@@ -273,12 +230,9 @@ class ExamStudentRow:
     student_number: str
     name: str
     section_name: str
-    #: present | absent | pending (the grace window has not closed).
     result: str
     arrival: datetime | None
     confidence: float | None
-    #: Seat zones live only in memory while an exam runs and are never stored, so a report
-    #: cannot show one. Kept as an explicit null rather than left out, so the gap is visible.
     seat_zone: str | None
     cameras: list[str]
     flag_count: int
@@ -298,9 +252,6 @@ class ExamStudents:
     exam: ExamRow
     groups: dict[str, int]
     unattributed: list[EventEntry]
-
-
-# -- sessions -----------------------------------------------------------------------------------
 
 
 @dataclass

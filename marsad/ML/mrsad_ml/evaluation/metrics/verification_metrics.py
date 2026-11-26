@@ -1,7 +1,3 @@
-"""Verification: every genuine pair against every impostor pair; TAR at fixed FARs, the EER, and
-what the platform's two thresholds mean on the data.
-"""
-
 from __future__ import annotations
 
 import math
@@ -20,7 +16,6 @@ def _pair_scores(
     upper = np.triu_indices(len(index), k=1)
     scores = matrix[upper]
     same = names[upper[0]] == names[upper[1]]
-    # Genuine pairs come from the people (strangers have one photo each, so none of their own).
     genuine = scores[same & people[upper[0]]]
     impostor = scores[~same]
     return genuine.astype(np.float64), impostor.astype(np.float64)
@@ -29,9 +24,7 @@ def _pair_scores(
 def _tar_at_far(
     genuine: np.ndarray, impostor_sorted: np.ndarray, far: float
 ) -> tuple[float, float]:
-    """The lowest threshold whose false-accept rate is at most `far`, and the TAR there."""
     allowed = math.floor(far * impostor_sorted.size)
-    # Scores strictly above the threshold are accepts; pick it so `allowed` impostors exceed it.
     threshold = float(impostor_sorted[-allowed - 1]) if allowed < impostor_sorted.size else -1.0
     return float(np.mean(genuine > threshold)), threshold
 
@@ -80,7 +73,6 @@ def verification(
         "eer_threshold": t_eer,
         "genuine_mean": float(genuine.mean()),
         "impostor_mean": float(impostor.mean()),
-        # What the platform's own thresholds mean on this data.
         "tar_at_accept": float(np.mean(genuine >= accept)),
         "far_at_accept": float(np.mean(impostor >= accept)),
         "tar_at_review": float(np.mean(genuine >= review)),

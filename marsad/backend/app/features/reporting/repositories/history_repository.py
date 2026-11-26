@@ -1,5 +1,3 @@
-"""What the historical dashboard reads (spec §4.7 D)."""
-
 from __future__ import annotations
 
 import uuid

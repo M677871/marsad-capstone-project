@@ -1,6 +1,3 @@
-// Data access for the platform admin console: the universities Mrsad serves. Reads are query
-// hooks; a write is a plain call the page makes with its own `request`, inside its own mutation.
-
 import { useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '../../../shared/auth/context.js';

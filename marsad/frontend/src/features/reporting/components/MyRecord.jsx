@@ -2,10 +2,6 @@ import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui
 import { useMyRecords } from '../services/reporting.service.js';
 import { percent, when } from '../utils/present.js';
 
-/**
- * A student's own record (spec §4.1). `/api/me/records` takes no student id, so the only record
- * it can return is the caller's own; the course-wide workspace is never requested.
- */
 export default function MyRecord() {
   const records = useMyRecords();
 

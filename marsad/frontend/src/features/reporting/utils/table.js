@@ -1,13 +1,9 @@
-// Table state for the server-side tables: sorting, paging, search, visible columns. The server
-// does the work; this only decides what to ask it for and how to describe the result.
-
 export const PAGE_SIZES = [25, 50, 100];
 
 export function initialTable({ sort = null, dir = 'asc', pageSize = 25 } = {}) {
   return { sort, dir, page: 1, pageSize, search: '', hidden: [] };
 }
 
-/** Clicking a column: sort by it ascending, then descending, then back to the default order. */
 export function nextSort(state, key) {
   if (state.sort !== key) return { ...state, sort: key, dir: 'asc', page: 1 };
   if (state.dir === 'asc') return { ...state, dir: 'desc', page: 1 };
@@ -38,12 +34,10 @@ export function toggleColumn(state, key) {
   return { ...state, hidden };
 }
 
-/** Columns still shown. A column marked `required` (the name) can never be hidden. */
 export function visibleColumns(columns, hidden) {
   return columns.filter((column) => column.required || !hidden.includes(column.key));
 }
 
-/** What the API is asked for: one page, in the chosen order, matching the search. */
 export function tableQuery(state) {
   const query = { page: state.page, page_size: state.pageSize, q: state.search.trim() };
   if (state.sort) {
@@ -53,7 +47,6 @@ export function tableQuery(state) {
   return query;
 }
 
-/** What an export is asked for: the same view without paging, only the visible columns. */
 export function exportQuery(state, columns) {
   const query = { q: state.search.trim(), columns: visibleColumns(columns, state.hidden).map((c) => c.key) };
   if (state.sort) {

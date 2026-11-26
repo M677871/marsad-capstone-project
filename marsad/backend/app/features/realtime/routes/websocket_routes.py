@@ -1,22 +1,3 @@
-"""WebSocket endpoints (plan §7.3, D-RT-1).
-
-Two sockets:
-
-* **`/ws/camera`** — a camera streams JPEG frames and gets an ack per frame. It serves both
-  live attendance and exam proctoring: the `bind` message says which, and a paired room camera
-  authenticates with its exam code instead of a user token.
-* **`/ws/events`** — instructors and directors receive live marks, suggestions and proctoring
-  events.
-
-**Authentication is the first message, never the URL.** Browsers cannot set headers on a
-WebSocket handshake, and a token in the query string ends up in access logs and
-`document.referrer` — the same reason the SIS login puts its token in the fragment (§6.2).
-
-**Back-pressure:** the server acks each frame and the client sends the next one only after the
-ack. At most one frame is in flight per camera, so a slow CPU slows the capture rate instead of
-growing an unbounded queue of stale frames. Attendance does not benefit from old frames.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -69,7 +50,6 @@ async def events_socket(websocket: WebSocket) -> None:
         async with sessionmaker() as session:
             principal = await _authenticate(websocket, session)
             if principal.role is Role.STUDENT:
-                # Attendance events are about other people; a student has nothing to receive.
                 raise RefusedError(
                     "forbidden", "Only instructors and directors receive live events"
                 )
@@ -78,7 +58,6 @@ async def events_socket(websocket: WebSocket) -> None:
         await _close(websocket, refusal)
         return
     except WebSocketDisconnect:
-        # Gone before saying who it was: an ordinary close, not an error (Phase 10 log audit).
         return
 
     async with hub.subscribe(
@@ -115,7 +94,7 @@ async def camera_socket(websocket: WebSocket) -> None:
         await _close(websocket, refusal)
         return
     except WebSocketDisconnect:
-        return  # gone before it was bound: an ordinary close
+        return
 
     try:
         await websocket.send_json(
@@ -152,15 +131,11 @@ async def camera_socket(websocket: WebSocket) -> None:
                 clips=clips,
             )
     except WebSocketDisconnect:
-        # The page closed with a frame still in flight — every "End session" click does. The
-        # frame was processed; only its ack had nowhere to go (Phase 10 log audit).
         logger.debug("camera socket closed mid-frame")
     finally:
         if binding.kind == "attendance":
             binding.live.cameras = max(0, binding.live.cameras - 1)
         else:
-            # No more frames from this camera: its clips finish with what arrived, and its
-            # frame buffer is dropped from memory.
             clip_hooks.on_camera_closed(
                 clips, exam_id=binding.session_id, camera_id=binding.camera_id
             )
@@ -175,15 +150,6 @@ class _Binding:
 
 
 async def _authenticate_camera(websocket: WebSocket, session: AsyncSession) -> _Binding:
-    """First message authenticates, second binds.
-
-    Two credentials are accepted, and they are not equivalent:
-
-    * `{"type": "auth", "token": ...}` — an instructor or director, who may stream into any
-      session they could manage;
-    * `{"type": "camera_code", "code": ...}` — a paired room camera, which may stream into
-      exactly one exam and can do nothing else at all.
-    """
     app = websocket.app
     settings: Settings = app.state.settings
     registry: LiveSessionRegistry = app.state.live_sessions
@@ -200,8 +166,6 @@ async def _authenticate_camera(websocket: WebSocket, session: AsyncSession) -> _
         code = message.get("code")
         if not isinstance(code, str) or not code:
             raise RefusedError("bad_auth", "A pairing code is required")
-        # The same per-client cap as POST /api/exams/pair: this is the other way to spend a bcrypt
-        # check per live code without logging in.
         limiter: FailureRateLimiter = app.state.camera_pair_limiter
         client = websocket.client.host if websocket.client else "unknown"
         if not limiter.admit(client):
@@ -236,7 +200,6 @@ async def _authenticate_camera(websocket: WebSocket, session: AsyncSession) -> _
 async def _bind(
     websocket: WebSocket, session: AsyncSession, principal: Principal
 ) -> AttendanceSession | ExamSession:
-    """Second message: `{"type": "bind", "session_id": ..., "session_kind": attendance|exam}`."""
     try:
         message = await websocket.receive_json()
     except (ValueError, TypeError) as exc:

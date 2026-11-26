@@ -1,5 +1,3 @@
-"""The in-platform Yes/No question to the instructor."""
-
 import uuid
 from datetime import datetime
 
@@ -21,8 +19,6 @@ class DropDecisionPrompt(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
 
     __tablename__ = "drop_decision_prompts"
     __table_args__ = (
-        # At most one open prompt (pending, or awaiting retry after an SIS failure) per
-        # student + course + semester.
         Index(
             "uq_drop_decision_prompts_open",
             "student_id",

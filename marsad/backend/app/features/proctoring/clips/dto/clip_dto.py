@@ -1,5 +1,3 @@
-"""A clip as the API shows it, and the recording policy."""
-
 from __future__ import annotations
 
 import uuid
@@ -18,21 +16,15 @@ class ClipSummary(APIModel):
 
     id: uuid.UUID
     status: ClipStatus
-    #: False for an instructor of another section in a shared hall: the flag is visible to them,
-    #: the video of somebody else's student is not.
     can_watch: bool
     scope: ClipScope
     started_at: datetime | None
     ended_at: datetime | None
     duration_seconds: float | None
-    #: Where the flagged moment sits in the video, in seconds from its start (the marker).
     marker_seconds: float | None
-    #: When the retention purge deletes it (recomputed on every review).
     purge_after: datetime
     purged_at: datetime | None
-    #: Why it could not be made (status `failed`).
     failure_reason: str | None
-    #: Anything to know about a clip that was made, e.g. that it ended early.
     note: str | None
 
     @classmethod
@@ -58,8 +50,6 @@ class ClipResponse(ClipSummary):
     event_id: uuid.UUID
     exam_id: uuid.UUID
     size_bytes: int | None
-    #: The authenticated, Range-capable stream. Requires the same bearer token as every API
-    #: call; it is not a shareable link.
     stream_path: str
 
     @classmethod
@@ -78,12 +68,10 @@ class ClipPolicyResponse(APIModel):
     """What is recorded and for how long — shown on the exam start screen, never hard-coded."""
 
     enabled: bool
-    #: False when clips are on but ffmpeg is missing: every clip would fail, and the UI says so.
     encoder_available: bool
     scope: ClipScope
     pre_roll_seconds: float
     post_roll_seconds: float
     max_seconds: float
-    #: DEFAULTS awaiting the university's sign-off (docs/PROGRESS.md, evidence clips).
     retention_dismissed_days: int
     retention_kept_days: int

@@ -1,5 +1,3 @@
-"""One student's recent accepts inside the K-of-T window, oldest first."""
-
 from __future__ import annotations
 
 from collections import deque

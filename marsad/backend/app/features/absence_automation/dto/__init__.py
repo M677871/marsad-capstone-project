@@ -1,5 +1,3 @@
-"""Request and response models of absence automation."""
-
 from app.features.absence_automation.dto.automation_config_dto import (
     AutomationConfigResponse,
     AutomationConfigUpdate,

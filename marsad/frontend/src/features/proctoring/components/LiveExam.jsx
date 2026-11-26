@@ -86,7 +86,6 @@ export function LiveExam({ examId, onClosed }) {
     onError: setError,
   });
 
-  // "Flag incident": anything the model cannot detect, on a seat or a whole camera (with a clip).
   const flag = useFlagIncident(examId);
   const [flagged, setFlagged] = useState(null);
   const raiseFlag = (target, what) =>
@@ -223,7 +222,6 @@ export function LiveExam({ examId, onClosed }) {
                   <td key="time">{time(event.timestamp)}</td>,
                   <td key="student">{event.student_name ?? <em>not identified</em>}</td>,
                   <td key="what">{EVENT_LABEL[event.event_type] ?? event.event_type}</td>,
-                  // An instructor's own flag has no model confidence to show.
                   <td key="confidence">
                     {event.confidence != null ? event.confidence.toFixed(2) : '—'}
                   </td>,

@@ -1,5 +1,3 @@
-"""The shared tables the SIS sync fills: universities, people, courses, sections, schedules."""
-
 from app.core.reference.models.academic import (
     Course,
     CourseSection,

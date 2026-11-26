@@ -1,8 +1,3 @@
-"""The matcher's role: a face's scored roster (best photo per student) to accept, review or reject.
-
-Implemented by `ThresholdMatcher` (rules/threshold_matcher.py).
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterable

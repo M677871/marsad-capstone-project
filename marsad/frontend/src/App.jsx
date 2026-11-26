@@ -22,14 +22,11 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      {/* Old sign-in addresses (the SIS redirect, the admin form) land on the one form. */}
       <Route path="/auth/callback" element={<Navigate to="/" replace />} />
-      {/* Outside the shell: a paired room camera has no session and needs no navigation. */}
       <Route path="/camera" element={<CameraStation />} />
       <Route path="/admin/login" element={<Navigate to="/" replace />} />
       <Route path="/admin" element={<AdminConsole />} />
 
-      {/* University-facing app: header with the live logo and the five nav items, plus footer */}
       <Route element={<Shell />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/attendance" element={<Attendance />} />

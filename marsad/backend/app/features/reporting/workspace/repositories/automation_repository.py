@@ -1,5 +1,3 @@
-"""Absence automation's rows (spec §4.6), as the workspace reads them."""
-
 from __future__ import annotations
 
 import uuid

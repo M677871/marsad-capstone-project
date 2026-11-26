@@ -1,5 +1,3 @@
-"""Who is on a session's roster: enrolled, now, in any of its sections (read live, never frozen)."""
-
 from __future__ import annotations
 
 import uuid
@@ -39,12 +37,7 @@ async def enrolled(
 async def roster_section_for(
     session: AsyncSession, attendance: AttendanceSession, student_id: uuid.UUID
 ) -> uuid.UUID | None:
-    """The student's OWN section within this session.
-
-    Combined sessions (spec §4.4) cover several sections at once, but every attendance row is
-    recorded under the section the student is actually enrolled in — that is what the reports
-    and the absence counts are grouped by.
-    """
+    """The student's OWN section within this session."""
     section_id: uuid.UUID | None = await session.scalar(
         select(SectionEnrollment.section_id).where(
             SectionEnrollment.section_id.in_(attendance.section_ids),

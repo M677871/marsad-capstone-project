@@ -1,5 +1,3 @@
-"""Attendance records: what the model marked and what an instructor set, and the audit row."""
-
 from __future__ import annotations
 
 import uuid

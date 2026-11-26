@@ -198,8 +198,6 @@ describe('during the grace window', () => {
     expect(api.calls.some((call) => call.path.endsWith('/close-grace'))).toBe(true);
   });
 
-  // Changed with evidence clips: "No video or image is stored" stopped being true, so the page
-  // now says exactly what is kept — and this pins that, rather than the old promise.
   it('says that only a clip around each flag is kept, and that nothing is a judgement', async () => {
     await openExam(running());
     const statement = screen.getByText(/Frames are analysed and discarded/);
@@ -234,7 +232,6 @@ describe('reviewing proctoring events', () => {
     expect(table).toHaveTextContent('Phone');
     expect(within(table).getByRole('button', { name: 'Confirm' })).toBeInTheDocument();
     expect(within(table).getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
-    // Never the language of an accusation.
     expect(table).not.toHaveTextContent(/cheat|violation|caught/i);
   });
 
@@ -316,7 +313,6 @@ describe('after the exam has ended', () => {
     await user.click(within(list).getByRole('button', { name: 'Review flags' }));
 
     await screen.findByRole('region', { name: 'Exam' });
-    // Nothing to stream into any more — only the decisions are left.
     expect(screen.queryByRole('button', { name: 'Start camera' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Dismiss' }));
     const patch = calls.find((call) => call.method === 'PATCH');
@@ -387,7 +383,6 @@ describe('the paired camera page', () => {
 
     expect(await screen.findByText('Back of hall')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Start streaming' })).toBeInTheDocument();
-    // Codes are typed in whatever case; the API gets the canonical one.
     expect(calls.find((c) => c.method === 'POST').body).toEqual({ code: 'ABCD2345' });
     expect(screen.queryByText('Sara Nassar')).not.toBeInTheDocument();
   });

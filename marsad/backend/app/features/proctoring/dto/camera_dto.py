@@ -1,5 +1,3 @@
-"""Paired room cameras: issuing, listing and redeeming a pairing code."""
-
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -39,11 +37,7 @@ class PairCameraRequest(APIModel):
 
 
 class PairedCameraResponse(APIModel):
-    """What a paired camera is told: enough to stream, and nothing else.
-
-    Deliberately not the roster, the events or the student names — a tablet propped on a desk is
-    not a login, and anyone holding the code should not thereby see who is in the room.
-    """
+    """What a paired camera is told: enough to stream, and nothing else."""
 
     exam_id: uuid.UUID
     label: str

@@ -1,14 +1,3 @@
-"""The proctoring pipeline: one exam frame in, its faces, people and phones out.
-
-Faces and objects come from the same decoded image, so a frame is decoded once. During
-pre-attendance the faces are embedded (who has arrived); during monitoring they are only
-detected, because the checks need to know a face is there, not whose it is.
-
-The pipeline composes a `RecognitionPipeline` and an `ObjectDetector`; it decides nothing. What a
-seat's state means is `rules/seat_checks.py`, and when it becomes an event
-`tracking/proctoring_watcher.py`.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

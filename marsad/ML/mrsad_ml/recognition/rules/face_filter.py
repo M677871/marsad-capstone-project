@@ -1,10 +1,3 @@
-"""Which of MTCNN's detections count as faces: sure enough, and large enough on both sides.
-
-The values compared are MTCNN's own (float32 numpy scalars and box rows) and are not converted
-first: NumPy compares a float32 with a Python float in float32, so a probability stored as
-0.89999997 clears a 0.9 minimum, as it always has (the characterization tests pin it).
-"""
-
 from __future__ import annotations
 
 from typing import Any

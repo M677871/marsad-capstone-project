@@ -1,5 +1,3 @@
-"""The outcome of a sync with the SIS."""
-
 from enum import StrEnum
 
 

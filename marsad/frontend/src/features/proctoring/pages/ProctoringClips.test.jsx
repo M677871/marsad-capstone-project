@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { BRANDING, INSTRUCTOR_ME, mockApi, renderApp, sisSession } from '../../../test/utils.jsx';
 
-// Evidence clips and "Flag incident" on the live Proctoring page.
-
 const EXAM_ID = 'exam-1';
 
 const EXAM = {
@@ -116,7 +114,6 @@ async function openExam(state, extra) {
   return { api, user };
 }
 
-/** Serve the clip stream (binary, ranged) on top of mockApi's JSON routes. */
 function serveClip(bytes = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112])) {
   const previous = globalThis.fetch.getMockImplementation();
   const requests = [];
@@ -167,13 +164,11 @@ describe('a flag’s clip on the live page', () => {
     expect(within(panel).getByRole('button', { name: 'Jump to the flagged moment (0:05)' })).toBeInTheDocument();
     expect(panel).toHaveTextContent(/The student's seat, cropped\. Kept until .*2026\. Shown only inside Mrsad\./);
 
-    // The token travels in a header; the URL carries nothing that would let it be replayed.
     expect(requests).toHaveLength(1);
     expect(requests[0].headers.Authorization).toMatch(/^Bearer /);
     expect(requests[0].headers.Range).toBe('bytes=0-2097151');
     expect(requests[0].url).toMatch(/\/api\/exams\/exam-1\/events\/ev-1\/clip\/stream$/);
 
-    // One decision per flag, and it is now beside the video.
     expect(screen.getAllByRole('button', { name: 'Confirm' })).toHaveLength(1);
     await user.click(within(panel).getByRole('button', { name: 'Confirm' }));
     const patch = api.calls.find((call) => call.method === 'PATCH');

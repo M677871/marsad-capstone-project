@@ -1,13 +1,3 @@
-"""Token verification for the two — deliberately incompatible — kinds of caller (spec §4.2).
-
-* University-scoped users (director / instructor / student) present an **SIS-issued RS256 JWT**.
-  Mrsad verifies it with the SIS public key and never stores their credentials.
-* The **Platform Admin** presents a Mrsad-issued HS256 JWT (`iss=mrsad`, scope platform_admin).
-
-Each verifier accepts only its own token type: an admin token can never reach university data
-and an SIS token can never reach platform administration.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -31,11 +21,6 @@ _WWW_AUTHENTICATE = {"WWW-Authenticate": "Bearer"}
 
 def _unauthorized(code: str, message: str) -> APIError:
     return APIError(401, code, message, headers=_WWW_AUTHENTICATE)
-
-
-# --------------------------------------------------------------------------------------------
-# SIS tokens
-# --------------------------------------------------------------------------------------------
 
 
 class _SISClaimsModel(BaseModel):
@@ -93,7 +78,6 @@ async def verify_sis_token(
         try:
             payload = _decode_sis(token, public_key, issuer, audience)
         except jwt.InvalidSignatureError:
-            # The SIS may have rotated its keypair: refetch once (rate-limited) and retry.
             refreshed = await sis_client.get_public_key(force_refresh=True)
             if refreshed == public_key:
                 raise
@@ -113,11 +97,6 @@ async def verify_sis_token(
         university_id=claims.university_id,
         expires_at=datetime.fromtimestamp(claims.exp, UTC),
     )
-
-
-# --------------------------------------------------------------------------------------------
-# Platform Admin tokens
-# --------------------------------------------------------------------------------------------
 
 
 def issue_admin_token(admin_id: uuid.UUID, *, secret: str, ttl_seconds: int) -> str:

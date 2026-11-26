@@ -81,10 +81,7 @@ describe('Help', () => {
 
   it('never claims more than the platform does', async () => {
     await openHelpAs(DIRECTOR_ME);
-    // Nothing unbuilt is described, and nothing is left as a placeholder.
     expect(document.body).not.toHaveTextContent(/not available yet|coming soon|later phase/i);
-    // Changed with evidence clips: lectures still store nothing, but exams now keep a clip of each
-    // flagged moment. The page must say exactly that — no more reassuring than the truth.
     expect(topic('Privacy')).toHaveTextContent(/Lectures store no video or image/);
     expect(topic('Privacy')).toHaveTextContent(/a short clip of that moment is kept/);
     expect(topic('Privacy')).toHaveTextContent(/never emailed or sent by WhatsApp/);

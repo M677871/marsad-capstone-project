@@ -1,14 +1,3 @@
-"""Persistence, gap tolerance and cooldown: when a seat's condition becomes a proctoring event.
-
-The rules it applies, and why, are in `rules/seat_conditions.py`.
-
-`clear_after` is an option (`WatcherConfig.clear_after`, off). Without it a condition only ends
-after `gap_tolerance` seconds with no sighting, because a frame that says nothing about a seat
-cannot be told from a dropped frame. With it, the caller also says which (seat, condition) pairs
-the frame *checked* (`rules/seat_checks.seat_keys`), and a condition that was checked and found
-clear for `clear_after` seconds ends at once.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -24,19 +13,12 @@ from mrsad_ml.proctoring.tracking.watched_condition import WatchedCondition
 
 
 class ProctoringWatcher:
-    """Per exam session: what is currently true, for how long, and what has been reported.
-
-    Lives in the API process alongside the seat map. Not persisted — a restart loses the
-    part-formed conditions, which is the right trade: a half-observed condition is not evidence,
-    and re-observing takes seconds.
-    """
+    """Per exam session: what is currently true, for how long, and what has been reported."""
 
     def __init__(
         self,
         durations: Durations | None = None,
         *,
-        # A gap longer than this means the condition stopped rather than a frame being dropped.
-        # At 2-7 fps a two-second gap is ordinary; five seconds is not.
         gap_tolerance: float = WatcherConfig.gap_tolerance,
         clear_after: float | None = WatcherConfig.clear_after,
     ) -> None:
@@ -45,7 +27,6 @@ class ProctoringWatcher:
         self.clear_after = timedelta(seconds=clear_after) if clear_after is not None else None
         self._watching: dict[tuple[uuid.UUID | None, EventType], WatchedCondition] = {}
         self._quiet_until: dict[tuple[uuid.UUID | None, EventType], datetime] = {}
-        #: When each watched condition was first checked and found clear, since it was last seen.
         self._clear_since: dict[tuple[uuid.UUID | None, EventType], datetime] = {}
 
     def observe(
@@ -55,11 +36,7 @@ class ProctoringWatcher:
         now: datetime,
         evaluated: Collection[tuple[uuid.UUID | None, EventType]] | None = None,
     ) -> FrameOutcome:
-        """Feed one frame's findings; get back what opened and what closed.
-
-        `evaluated` (optional) is every (student, condition) this frame checked; only
-        `clear_after` uses it.
-        """
+        """Feed one frame's findings; get back what opened and what closed."""
         opened: list[EventOpened] = []
         closed: list[EventClosed] = []
         present = {(item.student_id, item.event_type) for item in observations}
@@ -73,7 +50,6 @@ class ProctoringWatcher:
 
             condition = self._watching.get(key)
             if condition is None or now - condition.last_seen > self.gap_tolerance:
-                # Either new, or the condition lapsed and this is a fresh occurrence.
                 self._watching[key] = WatchedCondition(
                     started_at=now, last_seen=now, best_confidence=item.confidence
                 )
@@ -95,8 +71,6 @@ class ProctoringWatcher:
                     )
                 )
 
-        # Anything being watched that this frame did not see, and that has been quiet longer
-        # than the tolerance, has stopped.
         for key, condition in list(self._watching.items()):
             if key in present:
                 continue
@@ -124,7 +98,6 @@ class ProctoringWatcher:
         evaluated: Collection[tuple[uuid.UUID | None, EventType]] | None,
         now: datetime,
     ) -> bool:
-        """With `clear_after` on: has the frame's check found the condition clear long enough?"""
         if self.clear_after is None or evaluated is None or key not in evaluated:
             return False
         since = self._clear_since.setdefault(key, now)

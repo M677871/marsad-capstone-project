@@ -1,11 +1,3 @@
-"""Reports (spec §4.7). Four pulled views, and a student's own record.
-
-Every endpoint here is a **GET that changes nothing**. That is not an accident of the design —
-§4.7 exists to draw a line against §4.5 and §4.6, whose whole job is to push messages out. A
-report is read when somebody chooses to read it, and reading one sends no email, queues no
-WhatsApp and writes no row.
-"""
-
 import uuid
 from datetime import date
 from typing import Annotated
@@ -34,7 +26,6 @@ from app.features.reporting.services import report_service as reporting_service
 from app.features.reporting.workspace import router as workspace_router
 
 router = APIRouter(tags=["reports"])
-# The report workspace (Overview, Matrix, Students, Exams, Sessions, exports): workspace/.
 router.include_router(workspace_router)
 
 
@@ -42,11 +33,7 @@ router.include_router(workspace_router)
 async def post_exam_report(
     exam_id: uuid.UUID, principal: TeachingUser, session: DBSession
 ) -> ExamReportResponse:
-    """Spec §4.7 A: present, absent, and flagged for review, for one exam.
-
-    Readable the moment the exam ends and permanently afterwards, because it is a query — there
-    is no generated document that could go missing or go stale.
-    """
+    """Spec §4.7 A: present, absent, and flagged for review, for one exam."""
     report = await reporting_service.exam_report(session, principal, exam_id)
     return ExamReportResponse.model_validate(report)
 
@@ -76,11 +63,7 @@ async def semester_summary(
     course_id: Annotated[uuid.UUID, Query()],
     semester_id: Annotated[uuid.UUID, Query()],
 ) -> SemesterSummaryResponse:
-    """Spec §4.7 C: every student with at least one absence, with their total and rate.
-
-    The total is `final_absence_count`, the same function §4.6 uses to decide on a warning
-    letter, so this report and that letter can never disagree.
-    """
+    """Spec §4.7 C: every student with at least one absence, with their total and rate."""
     summary = await reporting_service.semester_summary(
         session, principal, course_id=course_id, semester_id=semester_id
     )
@@ -131,12 +114,7 @@ async def course_history(
 
 @router.get("/me/records", response_model=StudentRecordsResponse)
 async def my_records(principal: UniversityUser, session: DBSession) -> StudentRecordsResponse:
-    """A student's own attendance and exam record (spec §4.1).
-
-    There is no student id in the path. The only record this can return is the one belonging to
-    the token that asked for it, so "students see only their own records" is a property of the
-    endpoint's shape rather than a check that could be forgotten.
-    """
+    """A student's own attendance and exam record (spec §4.1)."""
     records = await reporting_service.student_records(session, principal)
     return StudentRecordsResponse(
         courses=[

@@ -1,16 +1,3 @@
-"""Evidence clips on the local filesystem: `ClipStorage` for one machine.
-
-Files live under `CLIP_STORAGE_DIR` (default `marsad/backend/var/clips`, git-ignored) as
-`<2 hex>/<32 hex>.mp4`. The key is 128 random bits from `secrets`: it says nothing about the
-exam, the student or the time, and cannot be guessed — though nothing is served by key alone
-anyway; every byte goes through the authenticated stream endpoint.
-
-A key that is not exactly that shape is refused before it touches the filesystem, so a stored
-key can never become a path outside the folder.
-
-Moving to S3 or MinIO is a second `ClipStorage` with the same five methods (ports.py).
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -45,7 +32,7 @@ class LocalClipStorage:
         target = self._path(key)
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
-            os.replace(source, target)  # same filesystem: atomic, never a half-written clip
+            os.replace(source, target)
         except OSError:
             shutil.move(str(source), str(target))
         return target.stat().st_size
@@ -68,7 +55,7 @@ class LocalClipStorage:
         path = self._path(key)
         path.unlink(missing_ok=True)
         with contextlib.suppress(OSError):
-            path.parent.rmdir()  # only succeeds when the shard folder is now empty
+            path.parent.rmdir()
 
 
 def _chunks(handle: BinaryIO, start: int, end: int) -> Iterator[bytes]:

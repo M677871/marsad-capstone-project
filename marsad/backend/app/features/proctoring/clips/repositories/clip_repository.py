@@ -1,5 +1,3 @@
-"""Evidence-clip rows and their access log. The video itself is in clip_file_storage."""
-
 from __future__ import annotations
 
 import uuid

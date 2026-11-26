@@ -1,12 +1,3 @@
-"""Biometric enrollment endpoints (spec §4.3, plan §7.2) — Director only.
-
-Enrollment is a deliberate administrative act: it attaches a person's face to a student record,
-so it is restricted to directors and every refusal says exactly which photo failed and why.
-
-The uploaded photos never leave memory. They are read from the multipart request, passed to the
-inference pool, and dropped. No path here writes an image to disk, to the database, or to a log.
-"""
-
 import uuid
 
 from fastapi import APIRouter, File, Form, Request, UploadFile
@@ -27,10 +18,6 @@ router = APIRouter(tags=["enrollment"])
 
 
 async def _read_photos(uploads: list[UploadFile], max_bytes: int) -> list[bytes]:
-    """Read the uploads into memory, rejecting anything that is not a plausible photo.
-
-    The size cap is enforced on the bytes actually read, not on a client-supplied header.
-    """
     problems: list[PhotoProblem] = []
     photos: list[bytes] = []
     for index, upload in enumerate(uploads):
@@ -86,11 +73,7 @@ async def create_face_enrollment(
         None, description="Required with confirm_distinct_from: why they are different people"
     ),
 ) -> EnrollmentResponse:
-    """Enroll (or re-enroll) a student from photos held only in memory.
-
-    Refused with 409 `duplicate_face` when the photos already belong to another student, and
-    `possible_duplicate_face` when they are close enough to ask (ARCHITECTURE.md §5.9).
-    """
+    """Enroll (or re-enroll) a student from photos held only in memory."""
     student = await require_enrollable_student(session, principal, student_id)
     payloads = await _read_photos(photos, settings.enroll_max_photo_bytes)
 
@@ -123,12 +106,7 @@ async def verify_face_enrollment(
     request: Request,
     photo: UploadFile = File(..., description="One fresh capture of the enrolled student"),
 ) -> VerificationResponse:
-    """Check a fresh capture against the enrolled students.
-
-    This is the honest version of "did enrollment work": the capture is matched against the
-    **whole university**, not just this student, so a capture that looks more like somebody else
-    is reported as such instead of being quietly confirmed.
-    """
+    """Check a fresh capture against the enrolled students."""
     student = await require_enrollable_student(session, principal, student_id)
     payloads = await _read_photos([photo], settings.enroll_max_photo_bytes)
 
@@ -148,8 +126,6 @@ async def verify_face_enrollment(
     runner_up = candidates[1] if len(candidates) > 1 else None
     return VerificationResponse(
         outcome=decision.outcome,
-        # Deliberately the matcher's decision, not the nearest row: with one student enrolled,
-        # the nearest row is always that student even when nothing was actually recognised.
         is_expected_student=decision.student_id == student.id,
         best=(
             VerificationMatch(

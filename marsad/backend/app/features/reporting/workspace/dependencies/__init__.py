@@ -1,5 +1,3 @@
-"""The query parameters the workspace routes share."""
-
 from app.features.reporting.workspace.dependencies.workspace_dependencies import (
     Enrollment,
     Filters,

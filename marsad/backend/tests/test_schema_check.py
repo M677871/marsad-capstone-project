@@ -1,9 +1,3 @@
-"""The API will not start on a database its migrations have not reached, and says what to run.
-
-On 2026-10-07 a development database one migration behind made the API die at startup with a
-long traceback about a missing table. These pin the plain refusal that replaced it.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -44,7 +38,7 @@ def test_a_migration_this_code_does_not_know_only_warns(caplog: pytest.LogCaptur
 
 
 async def test_the_migrated_test_database_passes(engine: AsyncEngine) -> None:
-    await ensure_schema_current(engine)  # conftest migrated it to head
+    await ensure_schema_current(engine)
 
 
 async def test_the_api_will_not_start_on_a_database_behind_its_migrations(

@@ -1,15 +1,3 @@
-// Characterization tests for the per-feature api.js modules (refactor item: per-feature api.js).
-//
-// Written before those modules existed, against the pages that each called the API inline. They
-// pass against that old code and then run unmodified against the api.js modules. Each one drives
-// a real page and pins what its data access does, on the wire and in the query cache:
-//
-//  - every request, in order: method, path and query string, the token it carried (the paired
-//    room camera carries none), and its JSON body or multipart fields;
-//  - what each write refreshes afterwards, which is what its cache invalidation decides, and
-//    that nothing else follows;
-//  - every query a page holds, by key, with its enabled flag and refresh settings, including the
-//    ones a role switches off.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -30,9 +18,6 @@ import {
   sisSession,
 } from '../test/utils.jsx';
 
-// -- harness -------------------------------------------------------------------------------------
-
-/** renderApp from test/utils.jsx, keeping hold of the query client so its cache can be read. */
 function renderPage(path, session) {
   if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -48,7 +33,6 @@ function renderPage(path, session) {
   return client;
 }
 
-/** One request as a line: method, path and query, its token, then its JSON body or its form. */
 function line({ method, path, search, headers, body, form }) {
   const parts = [`${method} ${path}${search}`, headers.Authorization ?? 'no token'];
   if (body !== undefined) parts.push(JSON.stringify(body));
@@ -56,7 +40,6 @@ function line({ method, path, search, headers, body, form }) {
   return parts.join(' | ');
 }
 
-/** Every query in the cache, in cache order, with the settings of each component watching it. */
 function cached(client) {
   return client
     .getQueryCache()
@@ -78,7 +61,6 @@ function cached(client) {
 
 const same = (text) => text;
 
-/** Waits for exactly these requests after the first `from`, then checks that nothing follows. */
 async function expectCalls(api, from, expected, normalize = same) {
   const made = () => api.calls.slice(from).map(line).map(normalize);
   await waitFor(() => expect(made()).toEqual(expected));
@@ -89,8 +71,6 @@ async function expectCalls(api, from, expected, normalize = same) {
 function expectCached(client, expected, normalize = same) {
   expect(cached(client).map(normalize)).toEqual(expected);
 }
-
-// -- fixtures ------------------------------------------------------------------------------------
 
 const COURSE = { id: 'c-1', course_code: 'CSIS222', course_name: 'Data Structures' };
 
@@ -173,7 +153,7 @@ const ADHOC = {
   id: 'a-1',
   course: COURSE,
   section: { id: 's-1', section_name: 'A', room: 'B201' },
-  instructor: { id: 'i-1', name: 'Dr. Ahmad Khalil' },
+  instructor: { id: 'i-1', name: 'Dr. Charbel Fakhri' },
   date: '2026-09-26',
   start_time: '10:00',
   end_time: '11:30',
@@ -363,8 +343,6 @@ const MY_RECORDS = {
   sessions: [],
   exams: [],
 };
-
-// -- the pages -----------------------------------------------------------------------------------
 
 describe('the admin console', () => {
   it('lists, syncs, deactivates and onboards universities with the admin token', async () => {
@@ -946,7 +924,6 @@ describe('proctoring', () => {
 
 describe('reports', () => {
   it('reads the semester summary and the daily digest for the chosen course and day', async () => {
-    // The digest opens on today's date (UTC), so the day is written as TODAY in what is pinned.
     const today = new Date().toISOString().slice(0, 10);
     const dated = (text) => text.replaceAll(today, 'TODAY');
     const api = mockApi({

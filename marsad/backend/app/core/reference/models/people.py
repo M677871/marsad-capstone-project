@@ -1,8 +1,3 @@
-"""Students and instructors, synced read-mostly from the SIS (spec §4.9).
-
-No passwords or credentials are ever stored for these roles.
-"""
-
 import uuid
 from datetime import datetime
 

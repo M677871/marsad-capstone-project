@@ -1,15 +1,3 @@
-"""Evidence clip endpoints: the policy, a clip's metadata, its stream, and "Flag incident".
-
-Every endpoint takes the same SIS bearer token as the rest of the API (`TeachingUser`: students
-are refused before anything else runs) and checks the clip's own access rule on the server
-(service.load_watchable). **There is no public URL and no long-lived link**: the stream is
-`GET .../clip/stream` with the caller's `Authorization` header, answered with HTTP ranges so a
-player can seek, and every request that serves bytes is written to the access log.
-
-The UI fetches the clip with its token in a header — never in the URL, the same rule as the
-WebSockets (D-ATT-3) — and plays it from a local `blob:` URL that dies with the page.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -95,7 +83,7 @@ async def clip_stream(
     request: Request,
     now: Now,
 ) -> StreamingResponse:
-    """The video itself, with HTTP Range support so a player can seek. Every request is logged."""
+    """The video itself, with HTTP Range support so a player can seek."""
     _exam, _event, clip = await service.load_watchable(session, principal, exam_id, event_id)
     if clip.status is ClipStatus.EXPIRED:
         raise APIError(
@@ -133,8 +121,6 @@ async def clip_stream(
     headers = {
         "Accept-Ranges": "bytes",
         "Content-Length": str(served.length),
-        # Evidence is never cached by a browser or anything in between (the security headers
-        # say no-store too; stated here so the stream is safe even without them).
         "Cache-Control": "no-store, private",
     }
     if requested is not None:

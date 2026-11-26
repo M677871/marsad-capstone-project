@@ -1,5 +1,3 @@
-"""The sections the caller can see: GET /api/sections."""
-
 import uuid
 
 from app.core.dto import APIModel, CourseSummary, InstructorSummary, SemesterSummary

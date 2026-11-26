@@ -1,23 +1,12 @@
-// What an evidence clip looks like to the person reviewing a flag — pure functions, so the
-// wording and the arithmetic are tested without a browser.
-//
-// A clip is evidence for a human decision, never a verdict: every state below says plainly what
-// exists and what does not, including when the video cannot be shown.
-
 const DATE = { day: 'numeric', month: 'short', year: 'numeric' };
 
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, DATE) : '');
 
-/** "0:05", "1:02": a position in a clip, as a video player shows it. */
 export function secondsLabel(seconds) {
   const whole = Math.max(0, Math.round(seconds ?? 0));
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/**
- * The one thing to show about a flag's clip, and whether it can be played.
- * `kind` is one of: none, withheld, processing, failed, expired, ready.
- */
 export function clipView(clip) {
   if (!clip) return { kind: 'none', text: 'No clip was recorded for this flag.' };
   if (!clip.can_watch) {
@@ -49,33 +38,25 @@ export function clipView(clip) {
   }
 }
 
-/** Where the flagged moment sits on the clip's timeline, as a percentage of its length. */
 export function markerPercent(clip) {
   const duration = clip?.duration_seconds;
   if (!duration || clip.marker_seconds == null) return null;
   return Math.min(100, Math.max(0, (clip.marker_seconds / duration) * 100));
 }
 
-/** "Kept until 13 Dec 2026": when the retention purge deletes it (it changes with the review). */
 export function keptUntil(clip) {
   return clip?.purge_after ? `Kept until ${day(clip.purge_after)}` : '';
 }
 
-/** The authenticated stream for one flag's clip. Not a shareable link: it needs the token. */
 export function streamPath(examId, eventId) {
   return `/api/exams/${examId}/events/${eventId}/clip/stream`;
 }
 
-/** The total size from `Content-Range: bytes 0-99/12345`, or null when the server sent none. */
 export function totalFromContentRange(header) {
   const match = /\/(\d+)\s*$/.exec(header ?? '');
   return match ? Number(match[1]) : null;
 }
 
-/**
- * The recording notice for the exam start screen, from the server's policy — never from
- * numbers written into the page. Says what is kept and for how long; claims nothing more.
- */
 export function recordingNotice(policy) {
   if (!policy) {
     return [

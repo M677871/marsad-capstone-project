@@ -11,7 +11,6 @@ import { exportQuery, initialTable } from '../utils/table.js';
 const STATUS_TONE = { finalized: 'success', ended: 'warning', active: 'neutral' };
 const STATUS_TEXT = { finalized: 'finalized', ended: 'ended, not finalized', active: 'in progress' };
 
-/** One row per attendance session; open one for its full per-student table. */
 export default function SessionsTab({ filters, table, openSession, onOpenSession }) {
   const { token } = useAuth();
   const [state, setState] = table;

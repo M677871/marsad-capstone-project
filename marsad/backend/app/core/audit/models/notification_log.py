@@ -1,5 +1,3 @@
-"""Every notification attempt: one row per (recipient, channel)."""
-
 import uuid
 from datetime import datetime
 
@@ -16,8 +14,7 @@ from app.core.enums import (
 
 
 class NotificationLog(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
-    """One row per (recipient, channel) attempt. `dedupe_key` enforces exactly-once delivery;
-    a missing credential or recipient address is recorded as `failed`, never as `sent`."""
+    """One row per (recipient, channel) attempt."""
 
     __tablename__ = "notifications_log"
     __table_args__ = (

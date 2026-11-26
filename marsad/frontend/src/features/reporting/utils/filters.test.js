@@ -40,7 +40,6 @@ describe('workspace filters in the URL', () => {
     expect(next.get('course')).toBe('c2');
     expect(next.has('section')).toBe(false);
     expect(next.has('student')).toBe(false);
-    // Unrelated choices survive: the tab and the dates are not the course's.
     expect(next.get('tab')).toBe('students');
     expect(next.get('from')).toBe('2026-09-01');
   });

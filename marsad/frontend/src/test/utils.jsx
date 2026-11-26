@@ -13,7 +13,7 @@ export const INSTRUCTOR_ME = {
   sis_user_id: 'USR-I1',
   token_expires_at: '2026-12-31T00:00:00Z',
   university: { id: 'uni-1', sis_university_id: 'U1', name: 'Demo University', timezone: 'Asia/Beirut' },
-  profile: { type: 'instructor', id: 'i-1', sis_instructor_id: 'I1', name: 'Dr. Ahmad Khalil', email: 'a@u.example' },
+  profile: { type: 'instructor', id: 'i-1', sis_instructor_id: 'I1', name: 'Dr. Charbel Fakhri', email: 'a@u.example' },
 };
 
 export const DIRECTOR_ME = {
@@ -21,7 +21,7 @@ export const DIRECTOR_ME = {
   sis_user_id: 'USR-DIR',
   token_expires_at: '2026-12-31T00:00:00Z',
   university: { id: 'uni-1', sis_university_id: 'U1', name: 'Demo University', timezone: 'Asia/Beirut' },
-  profile: { type: 'director', id: null, name: 'Dana Director', email: 'dir@u.example' },
+  profile: { type: 'director', id: null, name: 'Amine Bitar', email: 'dir@u.example' },
 };
 
 export const STUDENT_ME = {
@@ -47,7 +47,7 @@ export const SESSION = {
     { id: 's-1', section_name: 'A', room: 'B201' },
     { id: 's-2', section_name: 'B', room: 'B202' },
   ],
-  instructor: { id: 'i-1', name: 'Dr. Ahmad Khalil' },
+  instructor: { id: 'i-1', name: 'Dr. Charbel Fakhri' },
   rooms: ['B201', 'B202'],
   date: '2026-09-21',
   start_time: '08:00',
@@ -58,13 +58,11 @@ export const SESSION = {
   adhoc_session_id: null,
 };
 
-/** Replaces fetch with an in-memory Mrsad API. Routes map "METHOD /path" to [status, json]. */
 export function mockApi(routes) {
   const calls = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
     const url = new URL(input);
     const method = init.method ?? 'GET';
-    // Enrollment posts multipart FormData; everything else posts JSON.
     const isForm = typeof FormData !== 'undefined' && init.body instanceof FormData;
     const body = init.body && !isForm ? JSON.parse(init.body) : undefined;
     const form = isForm ? init.body : undefined;

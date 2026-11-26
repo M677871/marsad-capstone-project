@@ -1,21 +1,3 @@
-"""Person and phone detection with YOLO (plan §10, D-ML-4).
-
-Stock pretrained Ultralytics weights (`yolo11n.pt`), nothing fine-tuned. The spec asks for
-off-the-shelf object detection and that is what this is — the only model this project trains is
-the face embedder, and that happens offline in Colab.
-
-Two COCO classes matter:
-
-* **0, person** — how many bodies are in a seat, and where.
-* **67, cell phone** — the one object the spec names.
-
-Everything else the model finds is discarded before it leaves this module. A proctoring system
-that also reported laptops, bottles and handbags would bury the three things that matter.
-
-**Licence:** Ultralytics is AGPL-3.0. Acceptable for this academic project and recorded as
-D-ML-4; it is worth knowing before anyone ships this commercially.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
@@ -34,16 +16,12 @@ from mrsad_ml.proctoring.rules.detection_classes import people_and_phones
 
 
 class YoloObjectDetector:
-    """Wraps a stock YOLO model. One instance per inference worker process.
-
-    Implements `contracts.ObjectDetector`.
-    """
+    """Wraps a stock YOLO model."""
 
     def __init__(
         self,
         weights: str | Path = ObjectDetectorConfig.weights,
         *,
-        # The defaults live in config, with why phones get a lower bar.
         person_confidence: float = ObjectDetectorConfig.person_confidence,
         phone_confidence: float = ObjectDetectorConfig.phone_confidence,
         image_size: int = ObjectDetectorConfig.image_size,
@@ -70,10 +48,8 @@ class YoloObjectDetector:
         )
 
     def detect(self, image: Image.Image) -> SceneDetections:
-        """People and phones in one frame. Everything else is dropped."""
+        """People and phones in one frame."""
         frame = np.asarray(image.convert("RGB"))
-        # `verbose=False` because Ultralytics otherwise prints a line per frame, which at 5 fps
-        # is a log nobody can read.
         results = self._model.predict(
             frame,
             imgsz=self.image_size,
@@ -94,10 +70,7 @@ class YoloObjectDetector:
 
 
 def _detections(results: Iterable[Any]) -> Iterator[tuple[int, float, Box]]:
-    """Ultralytics' results as (class id, confidence, box), in its order, as Python numbers."""
     for result in results:
-        # `boxes` is None when the model found nothing at all, which is the common case for
-        # an empty corner of a room.
         boxes = getattr(result, "boxes", None)
         if boxes is None:
             continue

@@ -1,9 +1,3 @@
-"""Where one student is sitting, in one camera's frame (decision D1).
-
-A zone is anchored when recognition places a student in a person box; later recognitions
-re-confirm it, smoothed so a small movement nudges the zone instead of teleporting it.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -23,8 +17,6 @@ class SeatZone:
     box: Box
     first_seen: datetime
     last_confirmed: datetime
-    #: How many times recognition has re-confirmed this seat. A zone confirmed repeatedly is
-    #: worth more than one anchored on a single lucky frame.
     confirmations: int = 1
 
     def smooth_towards(self, box: Box, weight: float = SeatConfig.smoothing) -> None:

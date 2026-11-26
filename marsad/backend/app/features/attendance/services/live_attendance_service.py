@@ -1,14 +1,3 @@
-"""One camera frame, end to end (plan §9.2 step 3-4).
-
-    JPEG bytes -> detect + embed (worker process) -> pgvector search per face
-              -> accept/review/reject -> K-of-T -> attendance row + event
-
-Everything here runs in the API process; only detection and embedding are handed to the pool.
-The order matters: the database write happens **before** the event is published, so a client
-that reacts to `attendance.marked` by re-reading the session always sees the row it was told
-about.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -39,7 +28,6 @@ class FrameResult:
     faces: int
     marked: list[uuid.UUID]
     suggested: list[uuid.UUID]
-    #: Faces that matched nobody on the roster — usually the instructor, or someone passing by.
     unmatched: int
 
 
@@ -66,13 +54,10 @@ async def process_frame(
             university_id=live.university_id,
             model_version=model_version,
             embedding=embedding,
-            # Only this session's roster: a student cannot be marked present in a class they are
-            # not enrolled in, however much they look like somebody who is.
             student_ids=live.roster_ids(),
             limit=DECISION_CANDIDATES,
             combine=settings.match_combine,
         )
-        # Confirmed twins too close to tell apart go to the instructor, never to a mark.
         decision, twin = await guard_confirmed_twins(
             session, decide(candidates, thresholds), candidates, margin=settings.twin_review_margin
         )
@@ -84,7 +69,6 @@ async def process_frame(
             thresholds=thresholds,
             enabled=settings.match_two_photo_agreement,
         )
-        # Below the auto-mark level an accept is a suggestion for the instructor (R-LEVEL).
         decision = require_auto_mark_level(decision, settings.match_auto_mark_level)
         sighting = live.tracker.observe_decision(decision, now=now)
 
@@ -93,7 +77,7 @@ async def process_frame(
                 marked.append(sighting.student_id)
         elif sighting.outcome == "suggested" and sighting.student_id is not None:
             if sighting.student_id in live.dismissed:
-                continue  # the instructor dismissed it for this session
+                continue
             _publish_suggestion(
                 live,
                 sighting,
@@ -124,7 +108,7 @@ async def _record_mark(
     student_id = sighting.student_id
     assert student_id is not None  # noqa: S101 - guarded by the caller
     section_id = live.sections_by_student.get(student_id)
-    if section_id is None:  # dropped between opening the session and this frame
+    if section_id is None:
         logger.info("ignoring a mark for %s, who is no longer on the roster", student_id)
         live.tracker.mark_externally(student_id)
         return False
@@ -137,7 +121,7 @@ async def _record_mark(
         confidence=sighting.confidence or sighting.similarity,
         now=now,
     )
-    if record is None:  # an instructor marked them while the camera was counting
+    if record is None:
         live.tracker.mark_externally(student_id)
         return False
 
@@ -183,7 +167,6 @@ def _publish_suggestion(
         "at": now.isoformat(),
     }
     if suggestion.twin is not None:
-        # Only on a confirmed twin's suggestion, so every other payload is exactly as before.
         payload["twin"] = {
             "student_id": str(suggestion.twin.student_id),
             "name": suggestion.twin.name,

@@ -1,5 +1,3 @@
-"""A course's thresholds (spec §4.6)."""
-
 import uuid
 
 from sqlalchemy import CheckConstraint, ForeignKey, String, text

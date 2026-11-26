@@ -1,9 +1,3 @@
-"""University branding (name + logo URL), always sourced live from the SIS (spec §7, principle 8).
-
-A short TTL cache avoids an SIS round-trip on every page load. If the SIS is briefly
-unreachable, the last value fetched from the SIS is served rather than failing the header.
-"""
-
 import logging
 import time
 from collections.abc import Callable
@@ -11,7 +5,6 @@ from dataclasses import dataclass
 
 from app.core.sis_client import SISDirectory, SISUnavailableError, SISUniversity
 
-# The logger keeps the name it had before this module moved (identity/branding.py).
 logger = logging.getLogger("app.features.identity.branding")
 
 

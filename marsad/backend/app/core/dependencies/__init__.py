@@ -1,5 +1,3 @@
-"""FastAPI dependencies: app-scoped services and the two separate authentication guards."""
-
 from app.core.dependencies.guards import (
     DirectorUser,
     PlatformAdminUser,

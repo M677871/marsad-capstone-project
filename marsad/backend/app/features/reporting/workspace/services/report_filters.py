@@ -1,15 +1,3 @@
-"""The filters every workspace view shares, and the scope they resolve to.
-
-A view is always Semester → Course, optionally narrowed to one section and to a date range.
-Resolving it is also where access is decided, on the server, for every endpoint:
-
-* the course must be one the caller can already open elsewhere (`course_in_scope`: 404 for a
-  course in another university or one they do not teach);
-* the sections are only ever the caller's own visible ones (`visible_sections`, the single RBAC
-  query). A section filter can narrow that set, never widen it: asking for somebody else's
-  section is a 404 like any other thing that is not yours.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -39,11 +27,7 @@ class ReportFilters:
 class ReportScope:
     course: Course
     semester: Semester
-    #: The caller's visible sections of this course in this semester, narrowed by the section
-    #: filter, ordered by name. Rows are scoped to these.
     sections: list[CourseSection]
-    #: Every section of this course in this semester, visible or not. Counts that §4.6 acted on
-    #: are course-wide (D-REP-6), so they look across all of them.
     course_section_ids: set[uuid.UUID]
     date_from: date | None
     date_to: date | None

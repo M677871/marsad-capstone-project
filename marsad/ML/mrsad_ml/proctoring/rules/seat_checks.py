@@ -1,24 +1,3 @@
-"""The per-seat checks of spec §4.5, applied to one frame's detections.
-
-The API (`features/proctoring/services/live_proctoring_service.py`) and the evaluation harness run
-this one implementation: what the harness scores is what an exam runs. The backend keeps
-everything that touches the database or the event hub.
-
-For each seat zone the camera knows about:
-
-* who is in it — the person boxes overlapping the zone;
-* whether a face is visible — a detected face lying inside one of those people;
-* whether a phone overlaps it.
-
-`observations_for_seat` (seat_conditions.py) turns that into the conditions that apply. A phone
-that touches no seat is still reported, with no student: somebody is in the room who should not
-be.
-
-`exclusive` is an option (`SeatConfig.exclusive`, off): each person box counts in the one seat it
-overlaps most. `seat_keys` names every (seat, condition) a frame checked, which the watcher's
-optional `clear_after` needs to tell "checked and clear" from "not checked".
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -35,7 +14,6 @@ if TYPE_CHECKING:
     from mrsad_ml.proctoring.tracking.seat_map import SeatMap
 
 
-#: (box, confidence) as the object detector reports a person or a phone.
 Scored = tuple[Box, float]
 
 
@@ -87,8 +65,6 @@ def seat_observations(
             )
         )
 
-    # A phone or an extra person that belongs to no seat still matters: an invigilator wants to
-    # know somebody is in the room who should not be. Stored with student_id NULL.
     for box, confidence in phones:
         if not seats.zones_touching(box):
             observations.append(Observation(None, PHONE_DETECTED, confidence, box))

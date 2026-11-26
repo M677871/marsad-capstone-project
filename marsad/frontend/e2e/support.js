@@ -1,9 +1,7 @@
-// Small helpers shared by the end-to-end specs. They talk to the real services only.
 import { expect } from '@playwright/test';
 
 import { env } from './env.js';
 
-/** POST /auth/login on the SIS itself, as a service would. Returns `{ token, user }`. */
 export async function sisLogin(request, email) {
   const response = await request.post(`${env.sisApi}/auth/login`, {
     data: { email, password: env.password },
@@ -14,8 +12,6 @@ export async function sisLogin(request, email) {
 
 export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 
-/** A university user signs in on the one sign-in page (2026-11-07). The SIS check now happens in
- * Mrsad's backend: the browser never leaves Mrsad, and lands on the dashboard as before. */
 export async function signInWithSis(page, email) {
   await page.goto('/');
   await signInOnForm(page, email, env.password);
@@ -24,7 +20,6 @@ export async function signInWithSis(page, email) {
   expect(page.url()).not.toContain('token');
 }
 
-/** Fills and sends the one sign-in form. */
 export async function signInOnForm(page, identifier, password) {
   await page.getByLabel('Username or email').fill(identifier);
   await page.getByLabel('Password').fill(password);
@@ -34,13 +29,11 @@ export async function signInOnForm(page, identifier, password) {
 export const nav = (page, name) =>
   page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name }).click();
 
-/** Opens a page that lives in the user menu rather than the five-item nav. */
 export async function openMenuPage(page, name) {
   await page.locator('.user-trigger').click();
   await page.getByRole('link', { name }).click();
 }
 
-/** Every message Mailpit has received, as `{ to: [addresses], subject }`. */
 export async function mailbox(request) {
   const response = await request.get(`${env.mailpit}/api/v1/messages?limit=500`);
   expect(response.status(), 'Mailpit API').toBe(200);
@@ -51,7 +44,6 @@ export async function mailbox(request) {
   }));
 }
 
-/** Waits until Mailpit holds a message to `address` whose subject matches `subject`. */
 export async function expectMail(request, address, subject) {
   await expect
     .poll(

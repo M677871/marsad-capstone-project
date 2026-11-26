@@ -1,5 +1,3 @@
-"""Reading the notifications log (spec §4.6). Read-only: nothing here writes or sends."""
-
 import uuid
 from collections.abc import Sequence
 
@@ -21,12 +19,9 @@ async def visible_logs(
     status: NotificationStatus | None,
     limit: int,
 ) -> Sequence[NotificationLog]:
-    """The newest attempts the caller may read: an instructor's own courses, a director's
-    university."""
     statement = select(NotificationLog).order_by(NotificationLog.created_at.desc()).limit(limit)
 
     if principal.role is not Role.DIRECTOR:
-        # An instructor sees notices about their own courses only.
         courses = select(visible_sections(principal).subquery().c.course_id)
         statement = statement.where(NotificationLog.related_course_id.in_(courses))
     else:

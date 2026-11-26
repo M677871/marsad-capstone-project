@@ -1,11 +1,7 @@
-// Data access for a flag's evidence clip in the reports: the clip's details, and the
-// instructor's decision on the flag. The video itself comes from shared/api/clips.js.
-
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '../../../shared/auth/context.js';
 
-/** One flag's clip, asked for only when someone opens it (the report's event rows). */
 export function useClip(examId, eventId, enabled) {
   const { request } = useAuth();
   return useQuery({
@@ -16,10 +12,6 @@ export function useClip(examId, eventId, enabled) {
   });
 }
 
-/**
- * Confirm or dismiss a flag. Whatever shows flags — the live exam, the reports — is reloaded,
- * because the decision also moves the clip's retention date.
- */
 export function useReviewFlag(examId) {
   const { request } = useAuth();
   const queryClient = useQueryClient();

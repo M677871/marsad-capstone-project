@@ -1,17 +1,3 @@
-"""Every face against one roster, summarised by the numbers the platform's decision reads.
-
-The platform decides a face from four numbers (backend `process_frame`): the best student's score
-`s1` (`max` over their photos, the pgvector search), the runner-up's `s2` (the margin), and, with
-MATCH_TWO_PHOTO_AGREEMENT, the mean of the best student's two best photos (`agree`). Computing them
-once per (roster, face) lets a threshold sweep decide hundreds of thousands of faces at every
-setting in a few array operations instead of re-scoring.
-
-`decide_arrays` is the vectorised twin of `mrsad_ml.decide` followed by
-`mrsad_ml.require_agreement` (and, when given, an auto-mark level). `check_against_platform` pins
-it to those functions on every face of a roster set, so the sweep is the platform's rule, not a
-re-implementation that drifted.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -28,16 +14,15 @@ from mrsad_ml import DECISION_CANDIDATES, Candidate, Thresholds, decide, require
 class FaceScores:
     """One row per (roster, face) shown to it; faces with no detection are left out."""
 
-    kind: np.ndarray  # 0 genuine (a roster student's own photo), 1 unknown (nobody on the roster)
-    cluster: list[str]  # whose face it is (the bootstrap resamples whole people)
+    kind: np.ndarray
+    cluster: list[str]
     roster: np.ndarray
     image: np.ndarray
-    s1: np.ndarray  # best student's score
-    s2: np.ndarray  # runner-up's score
-    agree: np.ndarray  # mean of the best student's two best photo scores
-    best: np.ndarray  # position of the best student in the roster
-    correct: np.ndarray  # genuine: the best student is the right one (False for unknown)
-    #: the student ids of each roster, for the reference check
+    s1: np.ndarray
+    s2: np.ndarray
+    agree: np.ndarray
+    best: np.ndarray
+    correct: np.ndarray
     ids: list[list[uuid.UUID]]
 
     def mask(self, kind: str) -> np.ndarray:
@@ -52,8 +37,6 @@ def face_scores(
     *,
     unknown: Sequence[np.ndarray] | None = None,
 ) -> FaceScores:
-    """Score every roster's genuine queries (its students' other photos) and unknown faces
-    (`rosters.unknown`, or `unknown` per roster) with `max`, as the platform does."""
     kind: list[int] = []
     cluster: list[str] = []
     roster_ids: list[int] = []
@@ -115,13 +98,7 @@ def decide_arrays(
     level: float | None = None,
     level_on: str = "s1",
 ) -> tuple[np.ndarray, np.ndarray]:
-    """(accepted, sent to review) for every face, by the platform's rule.
-
-    `decide`: accept when s1 >= accept and s1 - s2 >= margin; otherwise review when s1 >= review.
-    `require_agreement`: below review on `agree` -> reject; an accept below accept on `agree` ->
-    review. `level` (an auto-mark level, the experiment): an accept whose `level_on` score ("s1"
-    or "agree") is below it becomes a review.
-    """
+    """(accepted, sent to review) for every face, by the platform's rule."""
     clear = (s1 - s2) >= margin
     accepted = (s1 >= accept) & clear
     reviewed = ~accepted & (s1 >= review)
@@ -147,8 +124,6 @@ def check_against_platform(
     *,
     roster_limit: int = 40,
 ) -> dict[str, int]:
-    """`decide_arrays` against `decide` + `require_agreement` on every face of the first rosters:
-    the number of faces compared and the number whose outcome differs (must be 0)."""
     compared = differ = 0
     for r, picks in enumerate(rosters.rosters[:roster_limit]):
         students = [rosters.students[p] for p in picks]

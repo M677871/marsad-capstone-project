@@ -1,11 +1,3 @@
-"""Reading the team's fine-tuned checkpoint (`ML/finetuned_facenet_arcface_final.pth`).
-
-It is a bare `InceptionResnetV1` backbone `state_dict` that still carries the VGGFace2 `logits.*`
-classifier keys; the v2 notebook saves a training checkpoint dict that holds one instead. Only the
-`logits.*` keys are dropped (D-ML-1): the backbone is built with no classifier, and every other key
-must then match exactly.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,13 +7,9 @@ from torch import Tensor
 
 from mrsad_ml.core.errors.ml_errors import ModelUnavailableError
 
-# Keys the fine-tuned checkpoint carries from its VGGFace2 ancestry. The backbone is built with
-# `classify=False`, so it has no `logits` layer to load them into. This is the ONLY prefix that
-# may be dropped.
 _DROPPABLE_PREFIX = "logits."
 
 
-# The v2 notebook saves a training checkpoint dict rather than a bare state_dict.
 _STATE_DICT_KEYS = ("backbone_state_dict", "state_dict", "model_state_dict")
 
 

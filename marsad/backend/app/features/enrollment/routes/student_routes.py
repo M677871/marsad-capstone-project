@@ -1,5 +1,3 @@
-"""The director's list of students with their enrollment state, searchable (spec §4.3)."""
-
 import uuid
 
 from fastapi import APIRouter, Query, Request
@@ -40,11 +38,7 @@ async def list_students(
     limit: int | None = Query(None, ge=1, le=MAX_PAGE, description="Page size (default: all)"),
     offset: int = Query(0, ge=0),
 ) -> EnrolledStudentsResponse:
-    """Every student in the director's university, with their enrollment state.
-
-    With no parameters this is the whole list, by name. `q`, the filters and `limit`/`offset`
-    narrow it and page it; `total` counts every match.
-    """
+    """Every student in the director's university, with their enrollment state."""
     pool = get_inference_pool(request)
     current = pool.model_info.model_version if pool.model_info else None
 

@@ -1,5 +1,3 @@
-"""The live sessions registry on app.state (in-process: a single worker, D-RT-1)."""
-
 from fastapi import Request
 
 from app.features.attendance.services.live_session_registry import LiveSessionRegistry

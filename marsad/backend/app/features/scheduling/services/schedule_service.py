@@ -1,13 +1,3 @@
-"""Session auto-detection and "today" for the dashboard (spec §4.11).
-
-The governing rule: an instructor never picks a course manually — the system works out what is
-happening right now from the synced schedule plus any ad-hoc sessions.
-
-All functions take `now` explicitly so callers (and tests with a frozen clock) control time.
-Schedule rows hold local wall-clock times; they are interpreted in the tenant university's IANA
-timezone and converted to UTC instants.
-"""
-
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
@@ -78,11 +68,7 @@ def local_date(now: datetime, tz: ZoneInfo) -> date:
 
 
 def to_instant(day: date, moment: time, tz: ZoneInfo) -> datetime:
-    """Local wall-clock time on a date → a UTC instant.
-
-    On a DST boundary Python resolves ambiguous/non-existent times with fold=0; universities do
-    not schedule classes at 02:00, so this is not worth more machinery.
-    """
+    """Local wall-clock time on a date → a UTC instant."""
     return datetime.combine(day, moment, tzinfo=tz).astimezone(UTC)
 
 
@@ -97,8 +83,6 @@ async def sessions_on(
         session, principal, weekday=weekday, day=day
     )
 
-    # Sections of the SAME course meeting at the same time with the same instructor are one
-    # combined session (spec §4.4); attendance is still recorded per section later.
     combined: dict[tuple[uuid.UUID, time, time, uuid.UUID | None], _CombinedSlot] = {}
     for slot, section, course, instructor in scheduled:
         key = (course.id, slot.start_time, slot.end_time, section.instructor_id)
@@ -160,10 +144,7 @@ async def sessions_on(
 async def todays_sessions(
     session: AsyncSession, principal: Principal, *, now: datetime
 ) -> list[ScheduledSession]:
-    """Today's sessions that have not finished yet.
-
-    A session disappears from the dashboard the moment it ends (spec §4.11 D).
-    """
+    """Today's sessions that have not finished yet."""
     day = local_date(now, tenant_timezone(principal))
     return [s for s in await sessions_on(session, principal, day=day) if s.ends_at > now]
 
@@ -171,11 +152,7 @@ async def todays_sessions(
 async def current_session(
     session: AsyncSession, principal: Principal, *, now: datetime
 ) -> tuple[ScheduledSession | None, int]:
-    """The session happening right now, plus how many other sessions also overlap `now`.
-
-    Returns (None, 0) when nothing is scheduled — the Attendance page then offers no course
-    picker at all (spec §4.11 C).
-    """
+    """The session happening right now, plus how many other sessions also overlap `now`."""
     day = local_date(now, tenant_timezone(principal))
     live = [
         s for s in await sessions_on(session, principal, day=day) if s.starts_at <= now < s.ends_at

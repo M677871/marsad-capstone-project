@@ -1,18 +1,3 @@
-"""Turning a workspace view into a CSV or Excel file.
-
-An export is the view the caller is looking at, filters, search and sort included, without
-paging. It is produced by the same service functions as the view, so it passes the same access
-checks — there is no export path that could see more than the screen.
-
-Two things a file must not do that a web page cannot:
-
-* **run a formula.** A spreadsheet treats text starting with `=`, `+`, `-` or `@` as a formula,
-  and a name or a reason typed into the SIS could start with one. Such text gets a leading `'`,
-  and Excel cells are always written as text, never as formulas;
-* **change meaning with the reader's timezone.** Times are written in the university's own
-  timezone, the one the schedule is kept in.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -84,9 +69,6 @@ def cell_text(cell: Cell | None, *, draft: bool) -> str:
     if cell.overridden:
         text += " (overridden)"
     return f"{text} (draft)" if draft else text
-
-
-# -- the columns of each view, keyed the way the UI names them -----------------------------------
 
 
 def student_columns(f: Formatter) -> list[Column[StudentRow]]:
@@ -213,12 +195,8 @@ def _marked_by(cell: Cell | None) -> str:
     return f"Instructor ({cell.marked_by_name})" if cell.marked_by_name else "Instructor"
 
 
-# -- rendering ------------------------------------------------------------------------------------
-
-
 def choose[RowT](columns: list[Column[RowT]], keys: Sequence[str] | None) -> list[Column[RowT]]:
-    """Only the columns the caller has visible, in the table's own order. A matrix's session
-    columns go with the matrix whichever visibility the identity columns have."""
+    """Only the columns the caller has visible, in the table's own order."""
     if not keys:
         return columns
     wanted = set(keys)
@@ -241,7 +219,6 @@ def _csv(headers: list[str], values: list[list[object]]) -> bytes:
     writer = csv.writer(buffer, lineterminator="\r\n")
     writer.writerow(headers)
     writer.writerows(values)
-    # The byte-order mark makes Excel read the file as UTF-8 (names are often not ASCII).
     return ("﻿" + buffer.getvalue()).encode("utf-8")
 
 
@@ -259,7 +236,6 @@ def _xlsx(title: str, headers: list[str], values: list[list[object]]) -> bytes:
             elif isinstance(value, int | float):
                 sheet.write_number(row_number, column, value)
             else:
-                # Always text: a value that looks like a formula must never become one.
                 sheet.write_string(row_number, column, str(value))
     sheet.freeze_panes(1, 0)
     sheet.autofit()

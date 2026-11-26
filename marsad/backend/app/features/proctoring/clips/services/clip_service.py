@@ -1,19 +1,3 @@
-"""The database side of evidence clips: rows, who may watch, retention, the purge, the access log.
-
-**Who may watch a clip** (enforced here, on the server, for the metadata and the stream alike):
-
-* a **director** of the exam's university;
-* an **instructor assigned to the flagged student's own section** in that exam — in a hall shared
-  by several sections, another section's instructor sees that a flag exists (they may be the
-  invigilator) but not the video of somebody else's student;
-* for a flag tied to no student (an unattributed detection, a whole-camera flag), an instructor
-  of any of the exam's sections;
-* **never a student.** Proctoring evidence is not shown to the people in it (spec §4.5 gives
-  students no access to proctoring at all); the route guard refuses them before this runs.
-
-Another university's exam is not found at all (404), the same as everywhere else.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -55,9 +39,6 @@ RESTARTED = (
 STOPPED = "The API was stopped before this clip was finished, so this moment was not kept."
 
 
-# -- creating and finishing ----------------------------------------------------------------------
-
-
 def scope_of(recording: Recording) -> ClipScope:
     """What the clip is meant to show; a crop that proves impossible becomes FULL at finish."""
     return ClipScope.ZONE if recording.zone is not None else ClipScope.FULL
@@ -71,11 +52,7 @@ def new_clip_row(
     scope: ClipScope,
     retention: Retention,
 ) -> ProctoringClip:
-    """The row an event gets the moment its clip starts recording: status `processing`.
-
-    The event has only just been created, so it is unreviewed by definition — and its review
-    columns are deliberately not read here: on a freshly flushed row they may not be loaded.
-    """
+    """The row an event gets the moment its clip starts recording: status `processing`."""
     return ProctoringClip(
         event_id=event.id,
         exam_session_id=event.exam_session_id,
@@ -112,7 +89,6 @@ async def finish(
             if moment is not None
             else 0.0
         )
-        # A clip that ended early is still evidence, but the reviewer must be told.
         row.note = job.note
     await clip_repository.flush(session)
     return rows
@@ -133,9 +109,6 @@ async def fail_abandoned(
     *,
     reason: str = RESTARTED,
 ) -> int:
-    """Rows left `processing` that nothing will ever finish: at startup (all), at shutdown (the
-    recordings still open or queued). Saying "failed" is the honest state; "processing" would
-    wait for ever."""
     if recording_ids is not None and not recording_ids:
         return 0
     rows = await clip_repository.abandoned_for_update(session, recording_ids)
@@ -144,9 +117,6 @@ async def fail_abandoned(
         row.failure_reason = reason
     await clip_repository.flush(session)
     return len(rows)
-
-
-# -- retention -----------------------------------------------------------------------------------
 
 
 async def apply_review(
@@ -170,17 +140,11 @@ async def apply_review(
 class PurgeResult:
     clips: int
     files: int
-    #: Files that could not be deleted this time (e.g. open elsewhere); retried next run.
     deferred: int
 
 
 async def purge_due(session: AsyncSession, storage: ClipStorage, *, now: datetime) -> PurgeResult:
-    """Delete the evidence whose retention has run out, then record that it is gone.
-
-    A file shared by several events is deleted only when none of them still needs it. The file
-    goes first and the rows second: if deleting fails, the rows stay `ready` and the next run
-    tries again, so nothing is ever marked deleted while the video still exists.
-    """
+    """Delete the evidence whose retention has run out, then record that it is gone."""
     due = await clip_repository.due_for_purge(session, now=now)
     if not due:
         return PurgeResult(clips=0, files=0, deferred=0)
@@ -208,9 +172,6 @@ async def purge_due(session: AsyncSession, storage: ClipStorage, *, now: datetim
             "clip purge: %d file(s) could not be deleted and will be retried", len(failed)
         )
     return PurgeResult(clips=expired, files=len(deleted), deferred=len(failed))
-
-
-# -- who may watch ---------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -291,7 +252,7 @@ async def load_watchable(
     session: AsyncSession, principal: Principal, exam_id: uuid.UUID, event_id: uuid.UUID
 ) -> tuple[ExamSession, ProctoringEvent, ProctoringClip]:
     """The exam, event and clip, if this caller may watch it; otherwise the right refusal."""
-    exam = await exam_service.load_for(session, principal, exam_id)  # 404 across universities
+    exam = await exam_service.load_for(session, principal, exam_id)
     event = await event_repository.in_exam(session, exam, event_id)
     if event is None:
         raise APIError(404, "event_not_found", "No such proctoring event in this exam")

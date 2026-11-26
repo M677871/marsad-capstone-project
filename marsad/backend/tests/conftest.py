@@ -1,5 +1,3 @@
-"""Test fixtures. Tests run against the REAL pgvector `*_test` database (never the dev DB)."""
-
 import os
 import subprocess
 import sys
@@ -40,7 +38,6 @@ def _load_test_env() -> dict[str, str]:
     values = {key: value for key, value in dotenv_values(ENV_TEST_FILE).items() if value}
     database = values.get("DATABASE_URL", "").rsplit("/", 1)[-1].split("?")[0]
     if not database.endswith("_test"):
-        # Safety net: every test deletes all rows in the database it runs against.
         pytest.exit(f"Refusing to run tests against '{database}': DATABASE_URL must be *_test.", 2)
     return values
 
@@ -49,7 +46,7 @@ TEST_ENV = _load_test_env()
 
 
 def make_settings(**overrides: Any) -> Settings:
-    """Settings for tests: the test DB plus a fake SIS unless overridden. Never reads .env."""
+    """Settings for tests: the test DB plus a fake SIS unless overridden."""
     values: dict[str, Any] = {
         "environment": "test",
         "database_url": TEST_ENV["DATABASE_URL"],
@@ -136,9 +133,6 @@ class Api:
 async def build_api(
     settings: Settings, sis: FakeSIS, *, now: datetime | None = None, pooled: bool = True
 ) -> AsyncIterator[Api]:
-    # A frozen clock where one is given: "what is happening now" is the question this platform
-    # is built around, so testing it against the wall clock would make the suite depend on the
-    # day of the week.
     clock = (lambda: now) if now is not None else utc_now
     app = create_app(
         settings,

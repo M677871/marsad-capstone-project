@@ -1,5 +1,3 @@
-"""Exams, their registers and their proctoring events, as the workspace reads them."""
-
 from __future__ import annotations
 
 import uuid
@@ -22,8 +20,6 @@ if TYPE_CHECKING:
 async def exams_in_scope(
     session: AsyncSession, scope: ReportScope, *, use_dates: bool = True, course_wide: bool = False
 ) -> list[ExamSession]:
-    """Exams covering one of the scope's sections (or, `course_wide`, any section of the course
-    this semester), oldest first."""
     statement = select(ExamSession).where(ExamSession.university_id == scope.course.university_id)
     if use_dates and scope.starts_at:
         statement = statement.where(ExamSession.start_time >= scope.starts_at)
@@ -64,8 +60,6 @@ async def exam_events(
     student_ids: Collection[uuid.UUID] | None = None,
     include_unattributed: bool = True,
 ) -> list[ProctoringEvent]:
-    """Events of these exams, oldest first: for the given students (or anyone), plus — unless
-    told otherwise — the ones the camera could tie to no seat (D-REP-5)."""
     if not exam_ids:
         return []
     statement = select(ProctoringEvent).where(ProctoringEvent.exam_session_id.in_(exam_ids))
@@ -115,8 +109,6 @@ async def exam_history(
 async def exam_absence_counts(
     session: AsyncSession, scope: ReportScope, student_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, int]:
-    """Exams each student missed: settled exam results, a breakdown shown beside the official
-    count, never a substitute for it."""
     rows = await session.execute(
         select(ExamPreAttendance.student_id, func.count(ExamPreAttendance.id))
         .where(

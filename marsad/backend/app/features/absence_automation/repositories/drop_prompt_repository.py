@@ -1,5 +1,3 @@
-"""Reading drop decision prompts, scoped to the sections the caller can see."""
-
 import uuid
 
 from sqlalchemy import select

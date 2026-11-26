@@ -1,11 +1,3 @@
-"""Proctoring events and their review (spec §4.5): an instructor's decision, never the model's.
-
-Every event a camera raised in an exam, and the one act that moves it out of `unreviewed`: a
-person confirming or dismissing it.
-
-Split out of `service.py` in refactor item R2, unchanged; `service.py` re-exports both functions.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -43,10 +35,7 @@ async def review_event(
     review_status: ProctoringReviewStatus,
     now: datetime,
 ) -> ProctoringEvent:
-    """Only an instructor moves an event out of `unreviewed` (spec §4.5).
-
-    The system never declares that anybody cheated; it says "look at this", and a person decides.
-    """
+    """Only an instructor moves an event out of `unreviewed` (spec §4.5)."""
     event = await event_repository.in_exam(session, exam, event_id)
     if event is None:
         raise APIError(404, "event_not_found", "No such proctoring event in this exam")

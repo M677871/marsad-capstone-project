@@ -1,16 +1,3 @@
-"""Scripted proctoring scenarios from fixture frames: behaviour checks, not accuracy.
-
-**There is still no labelled proctoring footage.** These scenarios are built from the fixture
-stills the golden check uses (`_cleanup_trash/golden/inputs/`, INPUTS.json: LFW public-figure
-photographs, a CC0 phone photograph; no student photo), repeated at 2 frames a second. Each frame
-goes through the real MTCNN and YOLO, then the platform's own seat checks and watcher. Because the
-same still repeats, the detectors never flicker the way they do on video, so what this measures is
-how the platform's TIMING rules respond (persistence, gaps, cooldown, empty seats, isolated
-detections), never how often the detectors are right. Every number from it is marked limited.
-
-Each scenario is (name, script, expected events); a script is (seconds, frame file) steps.
-"""
-
 from __future__ import annotations
 
 import json
@@ -20,17 +7,15 @@ from pathlib import Path
 FPS = 2
 ANCHOR_SECONDS = 10
 
-#: The fixture frames (1280x720): student A at a desk, and the same scene changed.
 NORMAL = "frame_a.jpg"
 PHONE = "frame_a_phone.jpg"
 SECOND = "frame_a_second_person.jpg"
-HIDDEN = "frame_a_face_hidden.jpg"  # holds the phone photograph in front of the face
+HIDDEN = "frame_a_face_hidden.jpg"
 EMPTY = "frame_empty.jpg"
 PHONE_NO_SEAT = "frame_phone_no_seat.jpg"
 
 
 def _flicker(total: int, every: float, frame: str) -> list[tuple[float, str]]:
-    """`frame` in one isolated frame every `every` seconds, NORMAL in between, for `total` s."""
     steps: list[tuple[float, str]] = []
     elapsed = 0.0
     while elapsed < total:
@@ -40,7 +25,6 @@ def _flicker(total: int, every: float, frame: str) -> list[tuple[float, str]]:
     return steps
 
 
-#: name -> (what it stands for, script, expected events as (type, start, end) after the anchor).
 SCENARIOS: dict[str, tuple[str, list[tuple[float, str]], list[tuple[str, float, float]]]] = {
     "steady": ("a student writing quietly for two minutes", [(130, NORMAL)], []),
     "phone_held": (
@@ -77,9 +61,6 @@ SCENARIOS: dict[str, tuple[str, list[tuple[float, str]], list[tuple[str, float, 
 
 
 def build(inputs: Path, out_dir: Path, names: list[str] | None = None) -> Path:
-    """Write each scenario's frames (copies of the fixture stills) and a manifest the harness
-    reads; returns the manifest path. Every clip is labelled `split: "test"`: nothing is tuned on
-    these."""
     if out_dir.exists():
         shutil.rmtree(out_dir)
     clips = []

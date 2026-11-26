@@ -1,11 +1,3 @@
-"""Management commands.
-
-    python -m app.cli create-platform-admin --email admin@example.org
-        Prompts for the password (hidden). Use --password-stdin for non-interactive setup.
-
-There are no default credentials anywhere: the first Platform Admin is created with this command.
-"""
-
 import argparse
 import asyncio
 import getpass

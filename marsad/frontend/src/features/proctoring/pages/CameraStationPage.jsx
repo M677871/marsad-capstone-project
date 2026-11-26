@@ -5,16 +5,6 @@ import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 import { pairCamera } from '../services/proctoring.service.js';
 import { Streaming } from '../components/Streaming.jsx';
 
-/**
- * An extra room camera for one exam (spec §4.5, decision D1).
- *
- * Deliberately outside the signed-in app: this runs on a tablet propped at the back of a hall,
- * which has no SIS account and should not have one. The pairing code is the whole credential,
- * and it buys exactly one thing — the right to stream frames into one exam.
- *
- * So this page shows no roster, no names and no events. Whoever walks past the tablet learns
- * nothing about who is in the room or what has been flagged.
- */
 export default function CameraStation() {
   const [code, setCode] = useState('');
   const [paired, setPaired] = useState(null);

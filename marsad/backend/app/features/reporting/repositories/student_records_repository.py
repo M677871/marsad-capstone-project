@@ -1,5 +1,3 @@
-"""What a student's own record reads (spec §4.1: students see only themselves)."""
-
 from __future__ import annotations
 
 import uuid

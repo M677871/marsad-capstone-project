@@ -16,10 +16,6 @@ import {
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
-/**
- * Onboarding a university (spec §4.1): the admin registers a university that exists in the SIS
- * and sets the timezone its schedules are read in. Branding stays in the SIS.
- */
 export default function AdminConsole() {
   const { status, request, signOut } = useAuth();
   const queryClient = useQueryClient();
@@ -52,7 +48,6 @@ export default function AdminConsole() {
     onError: setError,
   });
 
-  // Signing out (or arriving without a session) lands on the home page, which offers both logins.
   if (status !== 'admin') return <Navigate to="/" replace />;
 
   return (

@@ -1,5 +1,3 @@
-"""Reading and setting a course's absence automation thresholds (spec §4.6)."""
-
 import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession

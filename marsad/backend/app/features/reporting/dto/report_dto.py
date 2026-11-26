@@ -1,5 +1,3 @@
-"""Report payloads (spec §4.7). Every one is a view of records, never a stored document."""
-
 import uuid
 from datetime import date, datetime
 
@@ -19,7 +17,6 @@ class ExamAttendeeResponse(APIModel):
     student_number: str
     section_id: uuid.UUID
     course_id: uuid.UUID
-    #: Present students carry the moment the camera first saw them (spec §4.7 A).
     first_detected_at: datetime | None
     confidence: float | None
 
@@ -28,7 +25,6 @@ class FlaggedEventResponse(APIModel):
     id: uuid.UUID
     event_type: ProctoringEventType
     timestamp: datetime
-    #: None for an instructor's own flag: a person's judgement has no model confidence.
     confidence: float | None
     review_status: ProctoringReviewStatus
     camera_id: str
@@ -57,9 +53,7 @@ class ExamReportResponse(APIModel):
     present: list[ExamAttendeeResponse]
     absent: list[ExamAttendeeResponse]
     flagged: list[FlaggedStudentResponse]
-    #: Events the pipeline could not tie to a seat. Kept visible rather than dropped.
     unattributed: list[FlaggedEventResponse]
-    #: True while the exam is still running: readable, but the register is not settled yet.
     provisional: bool
 
 
@@ -78,8 +72,6 @@ class DailyDigestResponse(APIModel):
     date: date
     absences: list[DigestAbsenceResponse]
     sessions_finalized: int
-    #: Absences do not exist until Finalize, so an empty digest with sessions still open means
-    #: "not finished", not "nobody was absent". The UI says which.
     sessions_awaiting_finalization: int
 
 
@@ -89,14 +81,12 @@ class SemesterRowResponse(APIModel):
     student_number: str
     absences: int
     occasions: int
-    #: 0.0 to 1.0, or null when this student has no settled record to divide by.
     attendance_rate: float | None
 
 
 class SemesterSummaryResponse(APIModel):
     course: CourseSummary
     semester: SemesterSummary
-    #: Only students with at least one absence, per spec §4.7 C.
     rows: list[SemesterRowResponse]
     students_considered: int
 
@@ -163,7 +153,7 @@ class StudentExamRowResponse(APIModel):
 
 
 class StudentRecordsResponse(APIModel):
-    """A student's own record. Contains no other student, by construction."""
+    """A student's own record."""
 
     courses: list[StudentCourseRecordResponse]
     sessions: list[StudentAttendanceRowResponse]

@@ -1,5 +1,3 @@
-"""One attendance session: a class meeting, from start to Finalize (spec §4.4, D3)."""
-
 import uuid
 from datetime import date, datetime
 
@@ -49,7 +47,6 @@ class AttendanceSession(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
     adhoc_session_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("adhoc_attendance_sessions.id", ondelete="RESTRICT")
     )
-    # The university-local calendar date the session belongs to (daily digests group by it).
     session_date: Mapped[date]
     start_time: Mapped[datetime]
     end_time: Mapped[datetime]

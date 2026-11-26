@@ -1,19 +1,3 @@
-"""Recording and sending notifications (plan §9.5).
-
-The order is deliberate and is the whole design:
-
-1. **Write the log row first**, inside the caller's transaction, with `status=pending` and a
-   `dedupe_key`. The unique constraint on that key is what makes "exactly once" true even if two
-   requests race or a retry arrives.
-2. **Commit.**
-3. **Send afterwards**, and update the row to `sent` or `failed` with the reason.
-
-Doing it this way means a crash between steps leaves a `pending` row — visible, and obviously
-unfinished — rather than a message that was sent with no record, or a record of a message that
-was never sent. The one thing that must never happen is a row saying `sent` when nothing left
-the building.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -71,13 +55,7 @@ def dedupe_key(
     recipient_id: uuid.UUID,
     scope: str,
 ) -> str:
-    """Identifies one notice uniquely, so it cannot be sent twice.
-
-    `scope` is whatever makes this occurrence distinct — for a warning letter, the student,
-    course and semester; for a drop reminder, the prompt it answers. It deliberately does NOT
-    include a timestamp: the point is that re-running the same decision produces the same key
-    and the second insert is refused by the database.
-    """
+    """Identifies one notice uniquely, so it cannot be sent twice."""
     return f"{type_.value}:{channel.value}:{recipient_id}:{scope}"
 
 
@@ -91,11 +69,7 @@ async def queue(
     course_id: uuid.UUID | None = None,
     student_id: uuid.UUID | None = None,
 ) -> list[Queued]:
-    """Write one `pending` row per channel. Returns only the rows this call actually created.
-
-    A duplicate (same dedupe key) is silently not re-created — that is the "exactly once"
-    guarantee doing its job, not an error.
-    """
+    """Write one `pending` row per channel."""
     created: list[Queued] = []
     for channel in (NotificationChannel.EMAIL, NotificationChannel.WHATSAPP):
         key = dedupe_key(type_=type_, channel=channel, recipient_id=recipient.id, scope=scope)
@@ -121,7 +95,6 @@ async def queue(
         try:
             await session.flush()
         except IntegrityError:
-            # Another transaction inserted the same key between the check and the flush.
             await session.rollback()
             continue
         created.append(Queued(log_id=row.id, channel=channel, recipient=recipient, message=message))
@@ -135,11 +108,7 @@ async def deliver(
     *,
     now: datetime | None = None,
 ) -> list[NotificationStatus]:
-    """Attempt each queued notification and record what actually happened.
-
-    Runs after the caller has committed, so a delivery failure never rolls back the decision
-    that produced it: an absence is still an absence even if the warning letter bounces.
-    """
+    """Attempt each queued notification and record what actually happened."""
     outcomes: list[NotificationStatus] = []
     for item in queued:
         channel = channels.by_name(item.channel.value)
@@ -148,12 +117,8 @@ async def deliver(
             await channel.send(
                 to=item.recipient.address_for(item.channel) or "", message=item.message
             )
-        # The full reason goes into the notifications_log row, which is access-controlled and is
-        # where an instructor looks. The application log gets only the row id and the KIND of
-        # failure: a mail server's or Twilio's refusal quotes the recipient's address or number
-        # back, and that must not end up in stdout.
         except NotConfiguredError as exc:
-            error = str(exc)  # names the missing settings — never anything about a person
+            error = str(exc)
             logger.warning("notification %s not sent: %s", item.log_id, error)
         except DeliveryError as exc:
             error = str(exc)
@@ -162,7 +127,7 @@ async def deliver(
                 item.log_id,
                 item.channel.value,
             )
-        except Exception as exc:  # a bug in a channel must not lose the audit row
+        except Exception as exc:
             error = f"unexpected {type(exc).__name__}: {exc}"
             logger.error(
                 "notification %s raised %s unexpectedly; the details are on its log row",
@@ -191,14 +156,7 @@ async def commit_and_deliver(
     channels: Channels,
     background: BackgroundTasks | None = None,
 ) -> None:
-    """Commit the caller's transaction, then deliver what it queued: steps 2 and 3 above.
-
-    Every place that decides something people are told about ends with this, so the order
-    cannot drift between them (refactor R1; D-EXAM-3 was a letter queued and never sent).
-    Delivery starts only once the commit has succeeded, and not at all if it fails. A request
-    passes its `background` tasks, so delivery runs after the response has gone; the ticker
-    has no response to wait for, passes none, and waits for delivery here.
-    """
+    """Commit the caller's transaction, then deliver what it queued: steps 2 and 3 above."""
     await session.commit()
     if not queued:
         return

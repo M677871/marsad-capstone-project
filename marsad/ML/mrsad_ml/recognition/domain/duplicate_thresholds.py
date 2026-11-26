@@ -1,5 +1,3 @@
-"""The similarities that separate the duplicate tiers, checked for a coherent order."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,8 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class DuplicateThresholds:
-    """Cosine similarities. `accept` and `review` are the matcher's own MATCH_ACCEPT and
-    MATCH_REVIEW, unless the backend sets the tiers apart (DUPLICATE_*_SIMILARITY)."""
+    """Cosine similarities."""
 
     same_image: float
     accept: float

@@ -1,11 +1,3 @@
-"""Attendance with confirmed twins (TWIN_REVIEW_MARGIN, ARCHITECTURE.md §5.9).
-
-Two students a director confirmed are different people, with faces 0.80 alike — the way the
-stock model sees identical twins. When a frame's best two candidates are that pair and the face
-leads by less than the margin, nobody is marked: the instructor gets a suggestion that names
-both. Real `mrsad_test` database and the real frame pipeline; synthetic vectors.
-"""
-
 import math
 import uuid
 from collections.abc import AsyncIterator
@@ -34,7 +26,6 @@ def plane(cos_a: float, sin_a: float) -> list[float]:
     return vector
 
 
-#: Twin A's face is axis 6; twin B's is at 0.80 to it, in the same plane.
 TWIN_A = plane(1.0, 0.0)
 TWIN_B = plane(TWINS, math.sqrt(1 - TWINS**2))
 
@@ -43,7 +34,7 @@ def face_leading_a_by(gap: float) -> tuple[list[float], float, float]:
     """A face in the twins' plane, closer to A than to B by exactly `gap`; with both scores."""
     sine_b = math.sqrt(1 - TWINS**2)
     low, high = 0.0, math.pi / 2
-    for _ in range(60):  # bisect: A's lead shrinks as the face turns towards B
+    for _ in range(60):
         middle = (low + high) / 2
         lead = math.cos(middle) - (TWINS * math.cos(middle) + sine_b * math.sin(middle))
         if lead > gap:
@@ -130,7 +121,6 @@ async def live_session(api: Api) -> uuid.UUID:
 async def test_confirmed_twins_too_close_to_tell_apart_go_to_the_instructor(taking: Api) -> None:
     a, b = await twins(taking, confirmed=True)
     session_id = await live_session(taking)
-    # A leads B by 0.07: enough for the ordinary 0.05 margin, not for the twins' 0.10.
     face, score_a, score_b = face_leading_a_by(0.07)
 
     results = await frames(taking, session_id, face, count=5)
@@ -154,7 +144,7 @@ async def test_confirmed_twins_too_close_to_tell_apart_go_to_the_instructor(taki
 async def test_a_clear_lead_still_marks_a_twin(taking: Api) -> None:
     a, _b = await twins(taking, confirmed=True)
     session_id = await live_session(taking)
-    face, _, _ = face_leading_a_by(0.15)  # beyond the twins' margin
+    face, _, _ = face_leading_a_by(0.15)
     results = await frames(taking, session_id, face, count=3)
     assert [r.marked for r in results] == [[], [], [a]]
 
@@ -189,7 +179,6 @@ async def test_an_ordinary_suggestion_carries_no_twin(taking: Api) -> None:
         publish(event)
 
     hub.publish = recording
-    # 0.42 to A and 0.336 to B: a plain review, nothing to do with the twins' margin.
     face = [0.0] * DIMENSIONS
     face[6], face[30] = 0.42, math.sqrt(1 - 0.42**2)
     await frames(taking, session_id, face, count=1)

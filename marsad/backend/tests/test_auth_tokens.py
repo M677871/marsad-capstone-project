@@ -1,5 +1,3 @@
-"""Token verification: SIS RS256 tokens and Platform Admin HS256 tokens never interchange."""
-
 import base64
 import hashlib
 import hmac
@@ -80,8 +78,6 @@ def _b64url(data: bytes) -> str:
 async def test_algorithm_confusion_hs256_signed_with_public_key_is_rejected(
     fake_sis: FakeSIS,
 ) -> None:
-    # PyJWT refuses to *create* this token, so an attacker would hand-craft it: HMAC-SHA256
-    # keyed with the (public!) RSA key, hoping the verifier treats the PEM as a shared secret.
     now = int(datetime.now(UTC).timestamp())
     header = _b64url(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
     payload = _b64url(
@@ -110,7 +106,7 @@ async def test_algorithm_confusion_hs256_signed_with_public_key_is_rejected(
 
 async def test_rotated_sis_key_is_picked_up_after_one_refetch(fake_sis: FakeSIS) -> None:
     client = client_for(fake_sis)
-    await verify(fake_sis.student_token(), client)  # caches the original key
+    await verify(fake_sis.student_token(), client)
     fake_sis.rotate_keys()
     claims = await verify(fake_sis.student_token(), client)
     assert claims.user_id == "USR-ST1"  # type: ignore[attr-defined]
@@ -162,11 +158,9 @@ def test_admin_token_rejects_wrong_secret_expiry_and_scope() -> None:
 
 
 async def test_the_two_token_types_never_interchange(fake_sis: FakeSIS) -> None:
-    # An SIS token is refused by the admin verifier...
     with pytest.raises(APIError) as sis_as_admin:
         verify_admin_token(fake_sis.director_token(), secret=ADMIN_SECRET)
     assert sis_as_admin.value.status_code == 401
-    # ...and an admin token is refused by the SIS verifier.
     client = client_for(fake_sis)
     admin_token = issue_admin_token(uuid.uuid4(), secret=ADMIN_SECRET, ttl_seconds=60)
     with pytest.raises(APIError) as admin_as_sis:

@@ -1,10 +1,3 @@
-"""Evidence clips: the pure rules, on a frozen clock (no database, no ffmpeg).
-
-Every time below is an explicit instant, so each rule is pinned to the second: where a clip
-starts and ends, when overlapping events share one, where the hard cap cuts, which frames a
-constant-rate video shows, what a buffer forgets, and when evidence is deleted.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -62,12 +55,7 @@ def moment(began: float, cleared: float | None = None, kind: str = "phone_detect
     )
 
 
-# -- the window ------------------------------------------------------------------------------------
-
-
 def test_a_clip_starts_a_pre_roll_before_the_condition_began_not_when_it_was_confirmed() -> None:
-    # The phone appeared at 100 s; the 3 s threshold confirmed it at 103 s. The clip is about
-    # what happened from the start, so it begins 5 s before 100 s, not before 103 s.
     window = window_for([moment(100)], POLICY)
     assert window.start == at(95)
 
@@ -88,14 +76,13 @@ def test_while_the_condition_lasts_the_clip_has_no_end_only_its_cap() -> None:
 
 
 def test_the_hard_cap_cuts_a_condition_that_goes_on_and_on() -> None:
-    # Held for a minute: the clip still stops 45 s after it started.
     window = window_for([moment(100, cleared=160)], POLICY)
     assert window.start == at(95)
     assert window.end == at(140), "start + 45 s, not the clear + 5 s at 165 s"
 
 
 def test_a_moment_that_clears_at_once_still_gets_its_pre_and_post_roll() -> None:
-    window = window_for([moment(100, cleared=100)], POLICY)  # an instructor's flag
+    window = window_for([moment(100, cleared=100)], POLICY)
     assert (window.start, window.end) == (at(95), at(105))
 
 
@@ -108,20 +95,18 @@ def test_overlapping_events_of_one_student_share_one_clip() -> None:
 
 
 def test_a_later_event_that_no_longer_overlaps_gets_its_own_clip() -> None:
-    cleared = moment(100, cleared=104)  # its clip runs to 109 s
+    cleared = moment(100, cleared=104)
     assert not can_join([cleared], moment(115), POLICY), "115 - 5 = 110 s, after 109 s"
     assert can_join([cleared], moment(113), POLICY), "113 - 5 = 108 s, before 109 s"
 
 
 def test_an_event_that_would_be_cut_off_by_the_cap_gets_its_own_clip() -> None:
-    long = moment(100)  # ongoing: this recording is capped at 95 + 45 = 140 s
+    long = moment(100)
     assert can_join([long], moment(134), POLICY), "134 + 5 = 139 s still fits under 140 s"
     assert not can_join([long], moment(136), POLICY), "136 + 5 = 141 s would be cut"
 
 
 def test_a_longer_threshold_that_began_earlier_pulls_the_shared_clip_back() -> None:
-    # Face-not-visible needs 25 s, so it is created long after it began — possibly after a phone
-    # in the same seat already opened a clip. The shared clip starts at the earlier beginning.
     phone = moment(120)
     face = moment(100, kind="face_not_visible")
     assert can_join([phone], face, POLICY)
@@ -133,14 +118,9 @@ def test_the_buffer_reaches_back_far_enough_for_the_longest_threshold() -> None:
     assert horizon == timedelta(seconds=5 + 25 + 3)
 
 
-# -- a constant frame rate from real timestamps ---------------------------------------------------
-
-
 def test_frames_arriving_irregularly_are_held_on_a_constant_rate() -> None:
     received = [at(0), at(0.45), at(1.3), at(1.35), at(2.0)]
     plan = plan_frames(received, start=at(0), end=at(2.0), fps=5)
-    # Instants 0, .2, .4, .6, .8, 1.0, 1.2, 1.4, 1.6, 1.8: each shows the latest frame received
-    # at or before it. 1.35 replaces 1.3 by 1.4; 2.0 has not arrived by 1.8.
     assert plan.indices == (0, 0, 0, 1, 1, 1, 1, 3, 3, 3)
     assert plan.duration_seconds == pytest.approx(2.0)
     assert plan.start == at(0)
@@ -170,12 +150,8 @@ def test_the_marker_sits_at_the_moment_the_condition_began() -> None:
     assert marker_seconds(at(90), at(95), 22.0) == 0.0, "never before the first frame"
 
 
-# -- spatial scope ---------------------------------------------------------------------------------
-
-
 def test_a_zone_crop_adds_a_generous_margin_in_even_pixels() -> None:
     crop = crop_for((400, 200, 560, 560), frame_width=1280, frame_height=720, margin=0.5)
-    # 160 x 360 seat, plus half of each on every side: 320..640 x 20..740 -> clamped to 720.
     assert crop == Crop(x=320, y=20, width=320, height=700)
     assert crop.width % 2 == 0
     assert crop.height % 2 == 0
@@ -200,9 +176,6 @@ def test_a_jpeg_says_its_size_without_being_decoded() -> None:
     assert jpeg_dimensions(room_jpeg("alice")) == (960, 640)
     assert jpeg_dimensions(b"room:alice") is None
     assert jpeg_dimensions(b"\xff\xd8\xff") is None
-
-
-# -- the frame buffer ------------------------------------------------------------------------------
 
 
 def frame(seconds: float, size: int = 10) -> Frame:
@@ -250,9 +223,6 @@ def test_buffers_are_per_camera_and_dropped_when_the_camera_leaves() -> None:
     assert buffers.cameras(exam) == ["back"]
 
 
-# -- the recorder ----------------------------------------------------------------------------------
-
-
 class Recorded:
     def __init__(self) -> None:
         self.jobs: list[ClipJob] = []
@@ -279,7 +249,7 @@ def feed(rec: ClipRecorder, exam: uuid.UUID, start: float, stop: float, step: fl
 def test_a_phone_clip_runs_from_pre_roll_to_post_roll() -> None:
     rec, jobs, exam = recorder()
     student = uuid.uuid4()
-    feed(rec, exam, 80, 103)  # the camera has been streaming; the phone appears at 100 s
+    feed(rec, exam, 80, 103)
     event_id = uuid.uuid4()
     rec.event_opened(
         exam_id=exam,
@@ -440,8 +410,6 @@ def test_a_full_frame_policy_never_crops() -> None:
     assert jobs.jobs[0].scope is ClipScope.FULL
 
 
-# -- retention -------------------------------------------------------------------------------------
-
 RETENTION = Retention(dismissed=timedelta(days=7), kept=timedelta(days=90))
 
 
@@ -471,9 +439,6 @@ def test_a_confirmed_flags_clip_is_kept_ninety_days_from_the_confirmation() -> N
     ) == reviewed + timedelta(days=90)
 
 
-# -- HTTP ranges -----------------------------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     ("header", "expected"),
     [
@@ -483,9 +448,9 @@ def test_a_confirmed_flags_clip_is_kept_ninety_days_from_the_confirmation() -> N
         ("bytes=-200", ByteRange(800, 999)),
         ("bytes=900-5000", ByteRange(900, 999)),
         ("bytes=0-0", ByteRange(0, 0)),
-        ("bytes=0-1,5-9", None),  # several ranges: the whole file instead
-        ("items=0-9", None),  # another unit: ignored
-        ("bytes=50-10", None),  # backwards: ignored
+        ("bytes=0-1,5-9", None),
+        ("items=0-9", None),
+        ("bytes=50-10", None),
     ],
 )
 def test_one_range_is_served_and_everything_odd_falls_back_to_the_whole_file(

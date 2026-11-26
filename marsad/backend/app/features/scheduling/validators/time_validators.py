@@ -1,5 +1,3 @@
-"""The "HH:MM" times of an extra session. Pure: no database, no clock."""
-
 from datetime import time
 
 TIME_PATTERN = r"^([01]\d|2[0-3]):[0-5]\d$"

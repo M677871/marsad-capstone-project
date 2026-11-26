@@ -1,8 +1,3 @@
-"""Which of the object detector's boxes count: people and phones at or above their own
-confidences (phones get a lower bar: config/object_detector_config.py says why). Every other
-class is dropped here, so a proctoring frame never carries laptops, bottles or handbags.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterable

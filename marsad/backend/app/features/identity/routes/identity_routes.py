@@ -1,5 +1,3 @@
-"""Who am I, my university's branding, and the sections I can see."""
-
 import uuid
 from typing import Annotated
 
@@ -34,7 +32,6 @@ async def get_me(principal: UniversityUser, sis_client: SIS) -> MeResponse:
     elif principal.instructor is not None:
         profile = InstructorProfile.model_validate(principal.instructor)
     else:
-        # Directors have no synced row; their display name comes from the SIS userinfo endpoint.
         try:
             info = await sis_client.get_userinfo(principal.token)
         except SISUnavailableError as exc:

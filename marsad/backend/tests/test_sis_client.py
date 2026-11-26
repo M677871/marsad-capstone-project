@@ -1,5 +1,3 @@
-"""sis_client unit tests: headers, caching, error mapping, and contract validation."""
-
 import httpx
 import pytest
 import respx
@@ -70,10 +68,10 @@ async def test_public_key_is_cached_and_refetch_is_rate_limited(fake_sis: FakeSI
     first = await client.get_public_key()
     assert "BEGIN PUBLIC KEY" in first
     await client.get_public_key()
-    assert fake_sis.public_key_calls == 1  # cached
+    assert fake_sis.public_key_calls == 1
 
     fake_sis.rotate_keys()
-    assert await client.get_public_key(force_refresh=True) == first  # too soon to refetch
+    assert await client.get_public_key(force_refresh=True) == first
     assert fake_sis.public_key_calls == 1
 
     clock.now += 11
@@ -81,7 +79,7 @@ async def test_public_key_is_cached_and_refetch_is_rate_limited(fake_sis: FakeSI
     assert rotated == fake_sis.public_key != first
     assert fake_sis.public_key_calls == 2
 
-    clock.now += 61  # TTL expired
+    clock.now += 61
     await client.get_public_key()
     assert fake_sis.public_key_calls == 3
     await client.aclose()
@@ -107,7 +105,7 @@ async def test_cached_public_key_survives_an_sis_outage(fake_sis: FakeSIS) -> No
     [
         (httpx.Response(503, text="down"), SISUnavailableError),
         (httpx.Response(200, text="<html>not json</html>"), SISContractError),
-        (httpx.Response(200, json={"id": "U1"}), SISContractError),  # missing required fields
+        (httpx.Response(200, json={"id": "U1"}), SISContractError),
         (
             httpx.Response(404, json={"error": {"code": "not_found", "message": "nope"}}),
             SISResponseError,
@@ -137,7 +135,6 @@ async def test_timeouts_and_connection_errors_are_unavailable() -> None:
 
 async def test_drop_sends_service_key_and_acting_user_token_with_escaped_ids() -> None:
     router = respx.Router(base_url=FAKE_SIS_URL)
-    # Match on the raw URL: respx compares decoded paths, where %2F would look like a slash.
     route = router.delete(url__startswith=f"{FAKE_SIS_URL}/sections/").mock(
         return_value=httpx.Response(200, json={"success": True})
     )

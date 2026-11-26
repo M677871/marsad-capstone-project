@@ -76,8 +76,6 @@ const COURSE_HISTORY = {
   ],
 };
 
-// The report workspace's endpoints (the Exams tab reads the post-exam report from
-// /api/reports/exams/:id/students, one row per student, grouped server-side).
 const OVERVIEW = {
   students: 5,
   dropped_students: 0,
@@ -161,7 +159,6 @@ const EXAM_REGISTER = [
   },
 ];
 
-/** The post-exam report endpoint, answering each group the way the server does. */
 function examStudents({ provisional = false, flagged = true, unattributed = [] } = {}) {
   return ({ url }) => {
     const group = url.searchParams.get('group') ?? 'all';
@@ -260,7 +257,6 @@ describe('reports', () => {
 
     const alert = await screen.findByText(/have not been finalized/);
     expect(alert).toBeInTheDocument();
-    // The important part: an empty list is not presented as "nobody was absent".
     expect(screen.queryByText('Nobody was absent that day.')).not.toBeInTheDocument();
   });
 

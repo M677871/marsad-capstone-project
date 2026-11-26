@@ -1,19 +1,3 @@
-"""Exam sessions: start, pre-attendance, the grace window, and ending (spec §4.5, plan §9.3).
-
-An exam has two halves and they behave differently:
-
-* **pre-attendance** — the same recognition pipeline as live attendance, running against the
-  combined roster. Students arriving late are still recognised, which is what the grace window
-  is for.
-* **monitoring** — the grace window has closed, the register is settled, and the cameras switch
-  to watching for the three conditions in §4.5.
-
-One exam can cover several sections and even several courses sharing a hall. Everything here is
-careful to resolve things **per student** rather than per exam: a combined exam's roster spans
-courses, and an absence notice has to reach *that student's own* instructor, not whoever happens
-to be in the room.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -67,11 +51,7 @@ class GraceResult:
 
 
 async def exam_roster(session: AsyncSession, exam: ExamSession) -> list[RosterEntry]:
-    """Everyone enrolled in any section this exam covers.
-
-    Read live rather than frozen at start: a student who dropped this morning should not be
-    marked absent from an exam they are no longer enrolled in.
-    """
+    """Everyone enrolled in any section this exam covers."""
     rows = await reference_repository.roster(session, exam)
     return [RosterEntry(*row) for row in rows]
 
@@ -85,7 +65,7 @@ async def start_exam(
     grace_minutes: int,
     now: datetime,
 ) -> ExamSession:
-    """Begin an exam over one or more sections. Pre-attendance starts immediately."""
+    """Begin an exam over one or more sections."""
     if not section_ids:
         raise APIError(422, "no_sections", "An exam needs at least one section")
 
@@ -96,7 +76,7 @@ async def start_exam(
 
     exam = ExamSession(
         university_id=principal.university.id,
-        course_section_ids=list(dict.fromkeys(section_ids)),  # de-duplicated, order kept
+        course_section_ids=list(dict.fromkeys(section_ids)),
         created_by=principal.sis_user_id,
         start_time=now,
         scheduled_end=now + timedelta(minutes=duration_minutes),
@@ -106,14 +86,8 @@ async def start_exam(
     exam_repository.add(session, exam)
     await exam_repository.flush(session)
 
-    # A row per student from the start, all `pending`: the register exists before anyone is
-    # recognised, so "who has not arrived" is answerable at any moment during the grace window.
     roster = await exam_roster(session, exam)
 
-    # One student cannot sit two of these papers at once, and the data must not pretend they
-    # can. Silently keeping one section would send their absence notice to the wrong
-    # instructor and count it against the wrong course — precisely what spec 4.5 asks to be
-    # resolved correctly per student. So this is refused, naming who clashes.
     seen: dict[uuid.UUID, str] = {}
     clashing: list[str] = []
     for entry in roster:
@@ -148,18 +122,12 @@ async def record_recognition(
     confidence: float,
     now: datetime,
 ) -> ExamPreAttendance | None:
-    """The first recognition of a student sets their arrival time; later ones are ignored.
-
-    Returns the row only when this was the first sighting, so the caller knows whether to
-    announce an arrival.
-    """
+    """The first recognition of a student sets their arrival time; later ones are ignored."""
     row = await pre_attendance_repository.for_student(session, exam, student_id)
     if row is None or row.first_detected_at is not None:
         return None
     row.first_detected_at = now
     row.confidence = confidence
-    # Still `pending`: nobody is "present" until the grace window closes and the register is
-    # settled. Until then this is an arrival, not a verdict.
     await exam_repository.flush(session)
     return row
 
@@ -167,12 +135,7 @@ async def record_recognition(
 async def close_grace_window(
     session: AsyncSession, exam: ExamSession, *, now: datetime
 ) -> GraceResult:
-    """Settle the register (spec §4.5 step 4): recognised students present, everyone else absent.
-
-    This is the moment an exam absence starts to exist — the equivalent of Finalize for a
-    lecture, except that the clock does it rather than a person, because the spec says the grace
-    window is what decides.
-    """
+    """Settle the register (spec §4.5 step 4): recognised students present, everyone else absent."""
     if exam.status is not ExamStatus.PRE_ATTENDANCE:
         raise APIError(409, "grace_already_closed", "Pre-attendance is already settled")
 
@@ -199,12 +162,10 @@ async def close_grace_window(
 
 
 async def end_exam(session: AsyncSession, exam: ExamSession, *, now: datetime) -> ExamSession:
-    """Stop monitoring. The post-exam report is available immediately afterwards."""
+    """Stop monitoring."""
     if exam.status is ExamStatus.ENDED:
         raise APIError(409, "already_ended", "That exam has already ended")
     if exam.status is ExamStatus.PRE_ATTENDANCE:
-        # Ending during the grace window still has to settle the register, or the students who
-        # never arrived would sit in `pending` for ever and never be told.
         await close_grace_window(session, exam, now=now)
     exam.status = ExamStatus.ENDED
     exam.ended_at = now
@@ -245,11 +206,7 @@ async def active_exams_for(session: AsyncSession, principal: Principal) -> list[
 async def ended_exams_awaiting_review(
     session: AsyncSession, principal: Principal
 ) -> list[tuple[ExamSession, int]]:
-    """Ended exams this caller can see that still hold unreviewed events, with how many.
-
-    An exam leaves the running list the moment it ends, but its flags do not review themselves:
-    without this, one left unreviewed at the end would have no page to be reviewed on.
-    """
+    """Ended exams this caller can see that still hold unreviewed events, with how many."""
     rows = [
         (exam, int(count))
         for exam, count in await exam_repository.ended_with_unreviewed(session, principal)
@@ -261,7 +218,6 @@ async def ended_exams_awaiting_review(
 async def _visible_to(
     session: AsyncSession, principal: Principal, exams: list[ExamSession]
 ) -> list[ExamSession]:
-    """A director sees every exam; an instructor, those that include one of their sections."""
     if principal.role is Role.DIRECTOR:
         return exams
     visible = await reference_repository.visible_section_ids(session, principal)

@@ -1,18 +1,8 @@
-# Face recognition inference dependencies (Phase 5). Installed separately from requirements.txt
-# because torch comes from the PyTorch CPU wheel index, not PyPI:
-#
-#     pip install -r requirements-ml.txt
-#     pip install --no-deps -r requirements-nodeps.txt
-#     pip install -e ../ML
-#
-# CPU only: the spec targets ordinary classroom hardware, and the machine this was built on has
-# a Quadro M1000M, which is not worth a CUDA build.
 --index-url https://download.pytorch.org/whl/cpu
 --extra-index-url https://pypi.org/simple
 torch==2.14.0+cpu
 torchvision==0.29.0+cpu
 numpy==2.5.2
 pillow==12.3.0
-# facenet-pytorch imports these directly (it fetches MTCNN weights that ship in the package)
 requests==2.34.2
 tqdm==4.70.1

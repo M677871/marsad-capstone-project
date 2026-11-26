@@ -17,12 +17,6 @@ const GROUPS = [
   ['flagged', 'Flagged for Review'],
 ];
 
-/**
- * The post-exam report (spec §4.7 A). By default it reads as the spec's three lists — Present,
- * Absent, Flagged for Review — each its own server-paged table; "All students" turns it into one
- * table of the whole register, filterable by those groups, with each student's events expandable.
- * A flag is always something to look at, never a conclusion.
- */
 export default function ExamReport({ examId, filters, onClose }) {
   const [view, setView] = useState('groups');
   const header = useExamStudents(examId, { ...initialTable(), pageSize: 1 }, {
@@ -132,7 +126,6 @@ function exportFor(token, examId, filters, group, state, columns) {
     });
 }
 
-/** The spec's three lists, each its own table. */
 function Groups({ examId, filters, groups }) {
   const { token } = useAuth();
   const present = useGroupTable(examId, filters, 'present');
@@ -210,8 +203,6 @@ function Groups({ examId, filters, groups }) {
   );
 }
 
-/** Each event as the spec words it: what was seen, when, how confident, and its review status —
- * and its evidence clip, with the decision beside the video. */
 function EventLines({ examId, events }) {
   return (
     <ul className="event-lines">
@@ -231,7 +222,6 @@ function EventLines({ examId, events }) {
   );
 }
 
-/** The clip of one flag in this report, and the decision beside it for those who make it. */
 function ReviewableClip({ examId, event }) {
   const { me } = useAuth();
   const review = useReviewFlag(examId);
@@ -246,7 +236,6 @@ function ReviewableClip({ examId, event }) {
   );
 }
 
-/** The whole register as one table, filterable by group, events expandable per student. */
 function Register({ examId, filters }) {
   const { token } = useAuth();
   const [group, setGroup] = useState('all');

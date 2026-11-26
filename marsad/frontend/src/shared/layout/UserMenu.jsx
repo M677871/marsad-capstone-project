@@ -7,17 +7,6 @@ function initials(name) {
   return (parts[0][0] + (parts.at(-1)?.[0] ?? '')).toUpperCase();
 }
 
-/**
- * Who is signed in and, for roles that have any, the pages that live outside the five-item nav
- * (face enrollment, absence automation, notifications).
- *
- * Spec 7 fixes the nav at five items for every role, and D-UI-7 puts director tools in the user
- * menu rather than the nav. Keeping them here is also what keeps the header calm: three
- * always-visible links per role crowded out the things everybody uses.
- *
- * A student has nothing to put in a menu, so they get a plain identity rather than a button
- * that opens an empty box.
- */
 export function UserMenu({ name, links }) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef(null);
@@ -59,7 +48,6 @@ export function UserMenu({ name, links }) {
       className="user-menu"
       ref={wrapper}
       onBlur={(event) => {
-        // Tabbing out of the menu closes it, so it never lingers over the page.
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >

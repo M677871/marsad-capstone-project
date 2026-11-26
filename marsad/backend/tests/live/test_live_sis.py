@@ -1,11 +1,3 @@
-"""End-to-end integration against the REAL running mock SIS (SIS/backend_sis) and its dev seed.
-
-Requires: the SIS API running at SIS_BASE_URL with `npm run db:seed` data, SIS_SERVICE_KEY equal
-to the SIS's SERVICE_KEY, and LIVE_SIS_PASSWORD equal to its SEED_PASSWORD (all in .env.test).
-Skipped, with the reason shown, when the SIS is unreachable or credentials are missing.
-Only read endpoints of the SIS are used here; nothing in the SIS is modified.
-"""
-
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -58,7 +50,7 @@ class Live:
 @pytest.fixture
 async def live() -> AsyncIterator[Live]:
     settings = make_settings(sis_base_url=SIS_URL, sis_service_key=SERVICE_KEY)
-    app = create_app(settings, run_background_tasks=False)  # real HTTP to the real SIS
+    app = create_app(settings, run_background_tasks=False)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://mrsad.test") as client:
         api = Api(app=app, client=client, settings=settings, sis=None)  # type: ignore[arg-type]
@@ -129,10 +121,8 @@ async def test_onboarding_syncs_the_real_sis_roster(live: Live) -> None:
     assert sync["status"] == "ok", sync
     created = {name: counts["created"] for name, counts in sync["counts"].items()}
     assert created == await expected_counts(live.university_sis_id)
-    # The name is whatever the SIS currently says it is (directors can rename it).
     assert body["university"]["name"] == await sis_university_name(live.university_sis_id)  # type: ignore[index]
 
-    # A second sync against the unchanged SIS changes nothing.
     university_id = body["university"]["id"]  # type: ignore[index]
     again = await live.api.client.post(
         f"/api/admin/universities/{university_id}/sync", headers=bearer(live.admin)
@@ -146,11 +136,11 @@ async def test_onboarding_syncs_the_real_sis_roster(live: Live) -> None:
 async def test_real_sis_tokens_work_on_api_me(live: Live) -> None:
     await onboard(live)
 
-    instructor = await sis_login(f"ahmad.khalil@{DOMAIN}")
+    instructor = await sis_login(f"charbel.fakhri@{DOMAIN}")
     me = await live.api.client.get("/api/me", headers=bearer(instructor["token"]))
     assert me.status_code == 200, me.text
     assert me.json()["role"] == "instructor"
-    assert me.json()["profile"]["name"] == "Dr. Ahmad Khalil"
+    assert me.json()["profile"]["name"] == "Dr. Charbel Fakhri"
 
     student = await sis_login(f"sara.nassar@{DOMAIN}")
     me = await live.api.client.get("/api/me", headers=bearer(student["token"]))
@@ -161,7 +151,7 @@ async def test_real_sis_tokens_work_on_api_me(live: Live) -> None:
     director = await sis_login(f"director@{DOMAIN}")
     me = await live.api.client.get("/api/me", headers=bearer(director["token"]))
     assert me.status_code == 200, me.text
-    assert me.json()["profile"] == {"type": "director", "name": "Dana Haddad"}
+    assert me.json()["profile"] == {"type": "director", "name": "Amine Bitar"}
 
 
 async def test_tokens_are_refused_on_the_wrong_route_type(live: Live) -> None:
@@ -179,7 +169,7 @@ async def test_tokens_are_refused_on_the_wrong_route_type(live: Live) -> None:
 
 async def test_forged_token_is_rejected_against_the_real_public_key(live: Live) -> None:
     await onboard(live)
-    instructor = await sis_login(f"ahmad.khalil@{DOMAIN}")
+    instructor = await sis_login(f"charbel.fakhri@{DOMAIN}")
     claims = jwt.decode(instructor["token"], options={"verify_signature": False})
     now = datetime.now(UTC)
     forged = jwt.encode(
@@ -211,6 +201,6 @@ async def test_branding_and_section_scoping_from_real_data(live: Live) -> None:
         assert response.status_code == 200, response.text
         return [f"{s['course']['course_code']}-{s['section_name']}" for s in response.json()]
 
-    assert await sections(f"ahmad.khalil@{DOMAIN}") == ["CS401-A", "CSIS222-A", "CSIS222-B"]
-    assert await sections(f"rana.saab@{DOMAIN}") == ["CSIS290-A"]
+    assert await sections(f"charbel.fakhri@{DOMAIN}") == ["CS401-A", "CSIS222-A", "CSIS222-B"]
+    assert await sections(f"hamid.eldebs@{DOMAIN}") == ["CSIS290-A"]
     assert len(await sections(f"director@{DOMAIN}")) == 4

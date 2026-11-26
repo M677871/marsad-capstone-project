@@ -6,7 +6,6 @@ import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui
 import { NOTIFICATIONS_KEY } from '../../../shared/api/query-keys.js';
 import { DROP_PROMPTS_KEY, answerDropPrompt, useDropPrompts } from '../services/dashboard.service.js';
 
-/** Prompts grouped by course, each group and each prompt in the order the API returned them. */
 function byCourse(prompts) {
   const groups = new Map();
   for (const prompt of prompts) {
@@ -17,21 +16,6 @@ function byCourse(prompts) {
   return [...groups.values()];
 }
 
-/**
- * Drop decision prompts (spec §4.6).
- *
- * These are deliberately **in the platform only** — never emailed — because they are a decision
- * somebody has to actively make, not a notice to read later. They stay on the dashboard until
- * answered, which is why this renders nothing at all when there are none.
- *
- * A whole section can cross the threshold on the same day, so prompts are grouped under their
- * course. The decision itself stays per student, with no "drop all": each Yes removes a person
- * from a course at the registrar, and that is not something to do in bulk.
- *
- * "Yes" drops the student in the SIS first and only then in Mrsad. When the SIS refuses, the
- * prompt stays open with the error shown, because a student dropped here but still enrolled at
- * the registrar would be worse than not dropping them at all.
- */
 export default function DropPrompts() {
   const { me, request } = useAuth();
   const queryClient = useQueryClient();

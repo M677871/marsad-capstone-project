@@ -1,10 +1,3 @@
-"""The options added to mrsad_ml in the accuracy work (docs/ML_PIPELINE.md, Step 2).
-
-Every option is configuration, and every default is the platform's earlier behaviour, so most
-tests here check two things: the default changes nothing, and the option does what it says.
-No model is loaded.
-"""
-
 import math
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -54,12 +47,7 @@ def at(seconds: float) -> datetime:
     return T0 + timedelta(seconds=seconds)
 
 
-# -- the backend's defaults are the package's ----------------------------------------------
-
-
 def test_the_backend_defaults_are_the_packages_calibrated_ones() -> None:
-    """Two places hold the tuned numbers (the backend's Settings, read from the environment, and
-    mrsad_ml's config). This keeps them from drifting apart."""
     from app.core.config import Settings
 
     default = {name: field.default for name, field in Settings.model_fields.items()}
@@ -99,12 +87,9 @@ def test_the_backend_defaults_are_the_packages_calibrated_ones() -> None:
     )
 
 
-# -- scoring a student's several photos ----------------------------------------------------
-
-
 def test_a_student_scores_by_their_best_photo_their_average_or_their_centroid() -> None:
-    photos = np.eye(4)[:2]  # two orthogonal unit vectors
-    face = np.eye(4)[0]  # identical to the first photo
+    photos = np.eye(4)[:2]
+    face = np.eye(4)[0]
     assert student_score(photos, face, "max") == pytest.approx(1.0)
     assert student_score(photos, face, "mean") == pytest.approx(0.5)
     assert student_score(photos, face, "centroid") == pytest.approx(1 / math.sqrt(2))
@@ -115,20 +100,14 @@ def test_an_unknown_scoring_rule_is_refused() -> None:
         student_score(np.eye(4)[:2], np.eye(4)[0], "median")  # type: ignore[arg-type]
 
 
-# -- model_version for pipeline variants ---------------------------------------------------
-
-
 def test_a_variant_gets_its_own_model_version_that_fits_the_column() -> None:
     base = "a" * 64
     flipped = derived_version(base, "flip-tta-v1")
     assert len(flipped) == 64
     assert all(c in "0123456789abcdef" for c in flipped)
     assert flipped != base
-    assert flipped == derived_version(base, "flip-tta-v1")  # deterministic: workers agree
+    assert flipped == derived_version(base, "flip-tta-v1")
     assert flipped != derived_version(base, "five-point-v1:mtcnn")
-
-
-# -- the tracker ---------------------------------------------------------------------------
 
 
 def test_a_track_counts_the_frames_it_was_matched_in() -> None:
@@ -148,11 +127,8 @@ def test_confirmed_people_drops_a_person_seen_for_too_few_frames() -> None:
     tracks = tracker.update([box for box, _ in people], now=at(1))
 
     assert TrackerConfig.min_hits == 1
-    assert confirmed_people(people, tracks) == people  # the default keeps everybody
+    assert confirmed_people(people, tracks) == people
     assert confirmed_people(people, tracks, min_hits=2) == [sitting]
-
-
-# -- seat checks: exclusive assignment -----------------------------------------------------
 
 
 def two_seats() -> SeatMap:
@@ -165,7 +141,7 @@ def two_seats() -> SeatMap:
 def test_a_neighbour_leaning_in_is_a_second_person_unless_seats_are_exclusive() -> None:
     seats = two_seats()
     alice = ((0.0, 0.0, 100.0, 200.0), 0.9)
-    bob_leaning = ((60.0, 0.0, 160.0, 200.0), 0.9)  # 40% in Alice's seat, 60% in his own
+    bob_leaning = ((60.0, 0.0, 160.0, 200.0), 0.9)
     faces = [(30.0, 10.0, 70.0, 50.0), (90.0, 10.0, 130.0, 50.0)]
 
     shared = seat_observations(seats, faces=faces, people=[alice, bob_leaning], phones=[])
@@ -193,9 +169,6 @@ def test_seat_keys_names_every_check_of_every_seat() -> None:
     assert (BOB, FACE_NOT_VISIBLE) in keys
 
 
-# -- the watcher: ending a condition on clear evidence -------------------------------------
-
-
 def writing_with_a_glance_up(
     watcher: ProctoringWatcher, evaluated: set[tuple[uuid.UUID | None, EventType]] | None
 ) -> list[float]:
@@ -214,18 +187,16 @@ def writing_with_a_glance_up(
 def test_by_default_a_short_glance_up_keeps_the_face_clock_running() -> None:
     keys = {(ALICE, FACE_NOT_VISIBLE)}
     assert WatcherConfig.clear_after is None
-    # The 3-second glance is inside the 5-second gap tolerance: 25 s of "hidden" from t=0.
     assert writing_with_a_glance_up(ProctoringWatcher(Durations()), keys) == [25.0]
 
 
 def test_with_clear_after_a_glance_up_restarts_the_face_clock() -> None:
     keys = {(ALICE, FACE_NOT_VISIBLE)}
     watcher = ProctoringWatcher(Durations(), clear_after=2.0)
-    assert writing_with_a_glance_up(watcher, keys) == []  # restarted at 24 s: not 25 s yet
+    assert writing_with_a_glance_up(watcher, keys) == []
 
 
 def test_clear_after_needs_the_frame_to_have_checked_the_seat() -> None:
-    # A frame that did not check this seat (no `evaluated`) is no evidence it cleared.
     watcher = ProctoringWatcher(Durations(), clear_after=2.0)
     assert writing_with_a_glance_up(watcher, None) == [25.0]
 
@@ -242,9 +213,6 @@ def test_clear_after_closes_an_open_event() -> None:
     assert [(c.student_id, c.ended_at) for c in outcome.closed] == [(ALICE, at(4))]
 
 
-# -- object detector: minimum box sizes ----------------------------------------------------
-
-
 def test_small_boxes_are_dropped_only_when_a_minimum_is_set() -> None:
     scene = SceneDetections(
         people=(
@@ -259,8 +227,6 @@ def test_small_boxes_are_dropped_only_when_a_minimum_is_set() -> None:
     assert [d.box for d in trimmed.people] == [(0.0, 0.0, 120.0, 300.0)]
     assert trimmed.phones == ()
 
-
-# -- the enrollment quality gate -----------------------------------------------------------
 
 FRONTAL = ((40.0, 60.0), (80.0, 60.0), (60.0, 80.0), (45.0, 100.0), (75.0, 100.0))
 
@@ -336,13 +302,9 @@ def test_the_quality_gate_is_off_unless_enabled() -> None:
     assert QualityConfig().enabled is False
 
 
-# -- five-point alignment ------------------------------------------------------------------
-
-
 @pytest.mark.parametrize("template", ["mtcnn", "arcface"])
 def test_alignment_puts_each_landmark_on_its_template_point(template: str) -> None:
     target = ALIGNMENT_TEMPLATES[template]
-    # Draw five bright dots where a tilted, shifted, enlarged face would have its landmarks.
     angle, scale, shift = math.radians(20), 1.6, np.array([140.0, 90.0])
     rotation = np.array([[math.cos(angle), -math.sin(angle)], [math.sin(angle), math.cos(angle)]])
     landmarks = (target - 80.0) @ rotation.T * scale + shift + 80.0
@@ -354,4 +316,4 @@ def test_alignment_puts_each_landmark_on_its_template_point(template: str) -> No
     crop = align_face(image, tuple((float(x), float(y)) for x, y in landmarks), target)
     assert crop.shape == (3, 160, 160)
     for x, y in target:
-        assert float(crop[:, round(y), round(x)].mean()) > 200  # the dot landed on its point
+        assert float(crop[:, round(y), round(x)].mean()) > 200

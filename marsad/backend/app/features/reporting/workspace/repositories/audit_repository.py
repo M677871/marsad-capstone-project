@@ -1,5 +1,3 @@
-"""Who did what: the names behind audit columns, the notices sent, the manual actions."""
-
 from __future__ import annotations
 
 import uuid
@@ -19,8 +17,7 @@ if TYPE_CHECKING:
 async def actor_names(
     session: AsyncSession, university_id: uuid.UUID, sis_user_ids: Iterable[str | None]
 ) -> dict[str, str]:
-    """Names for the SIS user ids that appear in audit columns. Directors have no local row (the
-    SIS exposes no director list), so they are absent here and shown by role instead."""
+    """Names for the SIS user ids that appear in audit columns."""
     wanted = {user_id for user_id in sis_user_ids if user_id}
     if not wanted:
         return {}
@@ -35,8 +32,6 @@ async def actor_names(
 async def notifications_for(
     session: AsyncSession, scope: ReportScope, student_id: uuid.UUID
 ) -> list[NotificationLog]:
-    """Every notice about this student in this course this semester — theirs and the copy their
-    instructor received — newest last, failures included."""
     start, end = scope.semester_window
     rows = await session.scalars(
         select(NotificationLog)
@@ -58,8 +53,6 @@ async def overrides_for(
     session_ids: Collection[uuid.UUID],
     prompt_ids: Collection[uuid.UUID],
 ) -> list[ManualOverrideLog]:
-    """Manual actions about this student in this course: attendance overrides in its sessions,
-    and drop decisions on its prompts, oldest first."""
     rows = await session.scalars(
         select(ManualOverrideLog)
         .where(ManualOverrideLog.details["student_id"].as_string() == str(student_id))

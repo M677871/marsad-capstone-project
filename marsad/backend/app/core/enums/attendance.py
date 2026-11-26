@@ -1,5 +1,3 @@
-"""Attendance sessions and records."""
-
 from enum import StrEnum
 
 

@@ -1,5 +1,3 @@
-"""What the daily absence digest reads (spec §4.7 B)."""
-
 from __future__ import annotations
 
 import uuid

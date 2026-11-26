@@ -14,11 +14,6 @@ import {
 } from '../utils/present.js';
 import { EventTable } from './EventTable.jsx';
 
-/**
- * One student's whole record in this course: every session, the absence-automation history
- * (warning, drop prompts and decisions, every notice and whether it was really sent), each exam
- * with anything flagged for review, and every manual change.
- */
 export default function StudentDetail({ filters, studentId, onClose }) {
   const detail = useStudentDetail(filters, studentId);
   const data = detail.data;

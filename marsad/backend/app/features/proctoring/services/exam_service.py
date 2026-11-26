@@ -1,18 +1,3 @@
-"""The proctoring feature's service, as its callers reach it (`exam_service`).
-
-The work is split along the responsibilities the refactor audit named (R2):
-
-* `lifecycle.py`: starting an exam, its roster, arrivals, the grace window, ending it, and who
-  may manage or see it;
-* `events.py`: the events the cameras raised, and their review by an instructor;
-* here: room-camera pairing codes, the device credential (issue, redeem, list).
-
-The lifecycle and the events are re-exported below, so every caller keeps using
-`exam_service.<name>`. Pairing stays in this module because a test patches
-`app.features.proctoring.service.verify_password`, which only reaches code whose own module calls
-`verify_password`; moving it to its own module waits on the team's review of that patch string.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -61,13 +46,8 @@ from app.features.proctoring.services.exam_lifecycle_service import (
 )
 from app.features.proctoring.services.exam_lifecycle_service import start_exam as start_exam
 
-#: A pairing code an invigilator can read aloud and type on a tablet. Short on purpose, which is
-#: why it is shown once, scoped to one exam, expires, and is refused after repeated wrong guesses.
-CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no I/O/0/1
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 8
-
-
-# -- paired room cameras -------------------------------------------------------------------------
 
 
 def _hash_code(code: str) -> str:
@@ -83,7 +63,7 @@ async def issue_camera_code(
     valid_minutes: int,
     now: datetime,
 ) -> str:
-    """Mint a pairing code for an extra room camera. Returned once, stored only as a hash."""
+    """Mint a pairing code for an extra room camera."""
     code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
     camera_token_repository.add(
         session,
@@ -100,24 +80,14 @@ async def issue_camera_code(
 
 
 def _first_matching(code: str, hashes: list[str]) -> int | None:
-    """Index of the hash `code` matches, or None. CPU-bound: call it off the event loop."""
     return next((i for i, h in enumerate(hashes) if verify_password(code, h)), None)
 
 
 async def redeem_camera_code(
     session: AsyncSession, code: str, *, now: datetime
 ) -> tuple[ExamSession, CameraToken]:
-    """Exchange a pairing code for the exam it belongs to.
-
-    A camera code grants exactly one thing: the right to stream frames into one exam. It is not
-    a login — it reads nothing, and it cannot review, end or see the roster.
-    """
+    """Exchange a pairing code for the exam it belongs to."""
     candidates = await camera_token_repository.live(session, now=now)
-    # bcrypt hashes cannot be looked up by value, so each live code is checked. bcrypt is
-    # deliberately slow (~0.3 s per check at the default rounds) and this endpoint is reachable
-    # without logging in, so the checks run in a worker thread: done on the event loop, one
-    # wrong code froze every camera and socket in the API for 0.3 s x the number of live codes
-    # (measured in Phase 10). Failed attempts are also capped per client by the callers.
     hashes = [t.code_hash for t in candidates]
     index = await asyncio.to_thread(_first_matching, code, hashes)
     token = candidates[index] if index is not None else None

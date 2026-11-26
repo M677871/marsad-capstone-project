@@ -1,5 +1,3 @@
-"""Onboarding, listing and updating universities (tenants)."""
-
 import uuid
 from datetime import datetime
 

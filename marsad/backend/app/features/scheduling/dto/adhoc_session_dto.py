@@ -1,5 +1,3 @@
-"""Creating and listing extra sessions (spec §4.11 B)."""
-
 import uuid
 from datetime import date, datetime
 

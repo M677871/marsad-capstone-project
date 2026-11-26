@@ -1,11 +1,3 @@
-"""A dismissed suggestion stays dismissed for the session (SUGGESTION_DISMISS_FOR_SESSION).
-
-A picture on the wall that scores in the review band (or below the auto-mark level) is suggested on
-every frame. "Dismiss" used to take it off the list until the next frame. With the switch on it
-holds for the session; a face at or above the auto-mark level is still marked, and the instructor
-can still mark the student by hand. Real `mrsad_test` database; synthetic vectors.
-"""
-
 import math
 import uuid
 from collections.abc import AsyncIterator
@@ -41,7 +33,7 @@ def face(*parts: tuple[int, float]) -> list[float]:
 
 
 PHOTOS = [axis(6), axis(7), axis(8)]
-PICTURE = face((6, 0.54), (7, 0.54), (8, 0.54))  # accepted at 0.47, below a level of 0.62
+PICTURE = face((6, 0.54), (7, 0.54), (8, 0.54))
 THEMSELF = axis(6)
 
 

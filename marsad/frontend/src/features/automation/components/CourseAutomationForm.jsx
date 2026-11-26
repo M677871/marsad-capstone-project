@@ -14,8 +14,6 @@ export function CourseAutomationForm({ courseId }) {
 
   const config = useAutomationConfig(courseId);
 
-  // Derived rather than synced in an effect: `form` holds the director's unsaved edits, and
-  // until they touch anything the saved values (or the defaults) are what is shown.
   const values =
     form ??
     (config.data && {

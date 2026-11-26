@@ -8,18 +8,6 @@ const DUPLICATE_TITLES = {
   possible_match: 'These photos look a little like a student who is already enrolled',
 };
 
-/**
- * The API refused an enrollment because the face is close to another student's (409
- * duplicate_face / possible_duplicate_face). It says who, when the director may see that student,
- * and offers only what that tier allows:
- *
- * - the same photo: use a different photo — nothing else;
- * - likely the same person: use a different photo, or confirm they are different people (twins,
- *   say) with a written reason, which is recorded;
- * - a possible match: confirm this is a different person, or cancel.
- *
- * It is a question for a human, not a verdict: nothing here decides who anybody is.
- */
 export function DuplicateNotice({
   error,
   pending,

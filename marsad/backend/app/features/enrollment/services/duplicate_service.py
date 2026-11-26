@@ -1,27 +1,3 @@
-"""One face, one identity at enrollment (ARCHITECTURE.md §5.9).
-
-Before a student's new vectors are saved — in the same transaction as the save, holding the
-university's enrollment lock — each new photo is compared with every *other* student of the same
-university enrolled under the same model, and the closest are sorted into tiers
-(`mrsad_ml.duplicate_tier`, with the platform's own thresholds):
-
-1. `same_photo` — the identical file (its SHA-256 is already stored for another student) or a
-   similarity at or above DUPLICATE_SAME_IMAGE_SIMILARITY. Refused; nothing overrides it.
-2. `likely_same_person` — at or above MATCH_ACCEPT, the score at which attendance itself treats
-   two faces as one person. Refused, unless the director confirms the two are different people
-   (twins) with a written reason; that creates a `ConfirmedDistinctPair`.
-3. `possible_match` — at or above MATCH_REVIEW. Allowed once the director confirms "this is a
-   different person".
-
-A pair already confirmed distinct is not asked about again, except in tier 1. The student being
-enrolled is never compared with themselves, so re-enrolling is never flagged. Students of another
-university, and vectors of another model, are never compared at all.
-
-The decision is a suggestion to a human: every refusal says who matched (when the director may
-see that student) and what to do next, and every refusal, confirmation and override is written to
-`manual_override_log` — the students, the similarity, the reason; never a vector or an image.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -47,17 +23,15 @@ from app.features.enrollment.repositories import (
     student_repository,
 )
 
-#: A written reason is required for a twin override, and kept to something a person writes.
 MAX_REASON_LENGTH = 500
 
-#: Audit `action_type`s.
 BLOCKED = "face_enrollment_blocked"
 POSSIBLE_MATCH_CONFIRMED = "face_enrollment_possible_match_confirmed"
 DISTINCT_CONFIRMED = "face_enrollment_distinct_confirmed"
 
 
 def photo_sha256(payload: bytes) -> str:
-    """The SHA-256 of a photo's file bytes. A fingerprint of the file, never the image."""
+    """The SHA-256 of a photo's file bytes."""
     return hashlib.sha256(payload).hexdigest()
 
 
@@ -83,13 +57,9 @@ class DuplicateMatch:
     """Another student whose face is close to the new photos."""
 
     student_id: uuid.UUID
-    #: The best similarity between any new photo and any of their photos (1.0 for the same file
-    #: when their vectors belong to another model and cannot be compared).
     similarity: float
     tier: DuplicateTier
-    #: One of the new files is byte-for-byte one of theirs.
     same_file: bool
-    #: Which of the new photos (0-based) matched them at or above MATCH_REVIEW, or as files.
     photos: tuple[int, ...]
 
 
@@ -117,8 +87,6 @@ async def find_duplicates(
     best: dict[uuid.UUID, float] = {}
     photos: dict[uuid.UUID, set[int]] = {}
     for index, vector in enumerate(vectors):
-        # The recognition search itself: each student's best photo, any status, nobody below
-        # MATCH_REVIEW, the student being enrolled left out.
         for candidate in await embedding_repository.best_per_student(
             session,
             university_id=university_id,
@@ -170,8 +138,7 @@ async def resolve(
     confirm_distinct_from: Sequence[uuid.UUID],
     distinct_reason: str | None,
 ) -> Resolution:
-    """Apply the tiers and the director's confirmations. Raises the refusal, or returns what to
-    save with the enrollment (confirmed pairs, audit rows) in the same transaction."""
+    """Apply the tiers and the director's confirmations."""
     resolution = Resolution()
     if not matches:
         return resolution
@@ -206,7 +173,6 @@ async def resolve(
         if principal is None or not all(
             [await can_view_student(session, principal, m.student_id) for m in likely]
         ):
-            # Nobody may confirm a pair involving a student they cannot see.
             await _refuse(session, principal, student, likely, tier="likely_same_person")
         for match in likely:
             a, b = confirmed_pair_repository.canonical_pair(student.id, match.student_id)
@@ -234,9 +200,6 @@ async def resolve(
     return resolution
 
 
-# -- refusals ---------------------------------------------------------------------------------
-
-
 async def _refuse(
     session: AsyncSession,
     principal: Principal | None,
@@ -245,11 +208,6 @@ async def _refuse(
     *,
     tier: DuplicateTier,
 ) -> None:
-    """Record the blocked attempt, commit that record on its own, and refuse.
-
-    Nothing of the enrollment has been written at this point, so the commit holds only the audit
-    row (and releases the enrollment lock).
-    """
     visible = await _visible_matches(session, principal, matches)
     hidden = await _hidden_count(session, principal, matches)
     duplicate_repository.add_audit(session, _audit(principal, student, BLOCKED, matches, tier=tier))
@@ -301,7 +259,6 @@ def _possible_match_error(visible: list[dict[str, Any]], *, hidden: int) -> APIE
 async def _visible_matches(
     session: AsyncSession, principal: Principal | None, matches: Sequence[DuplicateMatch]
 ) -> list[dict[str, Any]]:
-    """Who matched, for the students this director may already see — nothing else of them."""
     if principal is None:
         return []
     shown = [m for m in matches if await can_view_student(session, principal, m.student_id)]
@@ -342,7 +299,6 @@ def _audit(
     tier: DuplicateTier | None = None,
     reason: str | None = None,
 ) -> ManualOverrideLog:
-    """One audit row: who, which student, who they matched and how closely. Never a vector."""
     return ManualOverrideLog(
         performed_by=principal.sis_user_id if principal else "unknown",
         performed_by_role=principal.role.value if principal else "unknown",

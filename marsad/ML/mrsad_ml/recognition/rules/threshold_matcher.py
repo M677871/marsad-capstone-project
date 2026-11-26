@@ -1,5 +1,3 @@
-"""`decide` with its thresholds bound: the `Matcher` contract, for callers that hold a matcher."""
-
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -11,10 +9,7 @@ from mrsad_ml.recognition.rules.match_rule import decide
 
 
 class ThresholdMatcher:
-    """`decide` with its thresholds bound, for callers that hold a matcher rather than settings.
-
-    Implements `contracts.Matcher`.
-    """
+    """`decide` with its thresholds bound, for callers that hold a matcher rather than settings."""
 
     def __init__(self, thresholds: Thresholds) -> None:
         self.thresholds = thresholds

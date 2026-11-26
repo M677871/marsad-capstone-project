@@ -1,10 +1,3 @@
-"""The enrollment photo quality gate, end to end without a model (docs/ML_PIPELINE.md, R-QUALITY).
-
-ENROLL_QUALITY_GATE is off by default. With it on, the inference worker measures the one face in
-each enrollment photo and judges it by mrsad_ml's calibrated thresholds, and enrollment refuses a
-poor photo the way it refuses a photo with no face: by index, with what to do about it.
-"""
-
 import io
 
 import pytest
@@ -85,11 +78,11 @@ def test_the_pipeline_measures_quality_only_when_asked() -> None:
     (measured,) = pipeline.faces(image, quality=True)
     assert measured.quality is not None
     assert measured.quality.brightness == pytest.approx(120, abs=2)
-    assert measured.embedding == plain.embedding  # measuring changes nothing else
+    assert measured.embedding == plain.embedding
 
 
 def test_with_the_gate_off_the_worker_never_judges(monkeypatch: pytest.MonkeyPatch) -> None:
-    worker(monkeypatch, textured(10), gate=False)  # a very dark face
+    worker(monkeypatch, textured(10), gate=False)
     (photo,) = inference._embed_photos([jpeg()])
     assert len(photo.faces) == 1
     assert photo.quality_reasons == ()

@@ -5,15 +5,6 @@ import { keptUntil, markerPercent, secondsLabel } from '../utils/clip-state.js';
 import '../styles/clips.css';
 import { useClipVideo } from '../hooks/useClipVideo.js';
 
-/**
- * Evidence clips in the review UI (the live exam and the exam report).
- *
- * The clip is evidence for a person's decision, so the decision buttons sit beside the video
- * (`actions`), and the timeline marks the flagged moment — where the condition began, or where
- * an instructor pressed "Flag incident". Nothing here calls anything "cheating".
- */
-
-/** The video itself, with the flagged moment marked on its timeline, and the decision beside it. */
 export function ClipPanel({ examId, eventId, clip, actions, label }) {
   const video = useClipVideo(examId, eventId);
   const player = useRef(null);

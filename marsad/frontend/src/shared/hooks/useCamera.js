@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-/**
- * Browser camera access for the enrollment page (spec §4.3: photos are captured in Mrsad's own
- * UI). Phase 6 reuses this for the live attendance stream.
- *
- * getUserMedia only works on localhost or HTTPS, and the user can refuse permission, so every
- * failure is reported as a readable message rather than leaving a dead black rectangle.
- */
 export function useCamera({ width = 1280, height = 720 } = {}) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const [state, setState] = useState('idle'); // idle | starting | live | error
+  const [state, setState] = useState('idle');
   const [error, setError] = useState(null);
 
   const stop = useCallback(() => {
@@ -51,7 +44,6 @@ export function useCamera({ width = 1280, height = 720 } = {}) {
     }
   }, [width, height]);
 
-  /** Grab the current video frame as a JPEG Blob. Returns null if the camera is not running. */
   const capture = useCallback(async () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return null;
@@ -62,7 +54,6 @@ export function useCamera({ width = 1280, height = 720 } = {}) {
     return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
   }, []);
 
-  // Releases the camera light when the page unmounts.
   useEffect(() => stop, [stop]);
 
   return { videoRef, state, error, start, stop, capture };

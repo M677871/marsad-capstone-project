@@ -1,5 +1,3 @@
-"""The reference rows proctoring reads: rosters, sections, courses, instructors, students."""
-
 from __future__ import annotations
 
 import uuid

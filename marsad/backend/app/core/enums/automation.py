@@ -1,5 +1,3 @@
-"""The drop decision prompt (spec §4.6)."""
-
 from enum import StrEnum
 
 

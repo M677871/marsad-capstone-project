@@ -1,5 +1,3 @@
-"""Starting an exam, and what an exam's pages show (spec §4.5)."""
-
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -48,7 +46,6 @@ class ExamSessionResponse(APIModel):
     start_time: datetime
     scheduled_end: datetime
     grace_minutes: int
-    #: When pre-attendance settles. After this, absences exist and monitoring begins.
     grace_closes_at: datetime
     pre_attendance_closed_at: datetime | None
     ended_at: datetime | None
@@ -56,12 +53,10 @@ class ExamSessionResponse(APIModel):
     present_count: int
     absent_count: int
     pending_count: int
-    #: True only while cameras should be streaming.
     accepting_frames: bool
 
 
 class ExamAwaitingReviewResponse(ExamSessionResponse):
-    #: Events nobody has confirmed or dismissed yet.
     unreviewed_count: int
 
 
@@ -71,7 +66,5 @@ class LiveExamResponse(APIModel):
     events: list[ProctoringEventResponse]
     cameras: list[str]
     frames_processed: int
-    #: Cameras streaming right now, with their names, for "Flag incident" on a whole camera.
     camera_feeds: list[CameraFeedResponse] = []
-    #: Students a streaming camera has placed in a seat, for "Flag incident" on a seat.
     seated_student_ids: list[uuid.UUID] = []

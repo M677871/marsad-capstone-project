@@ -1,5 +1,3 @@
-"""What the dashboard and attendance auto-detection return (spec §4.11)."""
-
 import uuid
 from datetime import date, datetime, time
 from typing import TYPE_CHECKING, Literal
@@ -63,7 +61,7 @@ class ScheduledSessionResponse(APIModel):
 
 
 class DashboardResponse(APIModel):
-    """Today only, and only what has not finished yet. An empty list means a genuinely empty day."""
+    """Today only, and only what has not finished yet."""
 
     date: date
     timezone: str

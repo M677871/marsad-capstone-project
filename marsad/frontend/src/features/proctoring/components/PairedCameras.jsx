@@ -5,7 +5,6 @@ import { useAuth } from '../../../shared/auth/context.js';
 import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { cameraCodesKey, issueCameraCode, useCameraCodes } from '../services/proctoring.service.js';
 
-/** Extra room cameras join with a short code (spec §4.5, D1). */
 export function PairedCameras({ examId }) {
   const { request } = useAuth();
   const queryClient = useQueryClient();

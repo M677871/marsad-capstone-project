@@ -1,29 +1,4 @@
-"""Enrollment quality gate: what it refuses, what it catches, and what that is worth.
-
-    cd marsad/ML
-    python evaluation/quality_benchmark.py --out ../docs/ml_pipeline_results.json
-
-The gate (`mrsad_ml/quality/`) refuses an enrollment photo that is too small, blurred, dark,
-overexposed, washed out, turned away or tilted, with a reason the director can act on. This is
-experiment R-QUALITY in docs/ML_PIPELINE.md. Three questions, on the recognition benchmark's LFW
-set and the platform's enrollment rule (three single-face photos, every pair >= 0.60):
-
-1. **Ordinary photos.** How the measurements are spread over every single-face photo in the set,
-   how many the gate would refuse, and whether the photos it refuses are worse photos (lower
-   similarity to the same person's other photos).
-2. **Degraded photos.** Each enrolled student's first enrollment photo is degraded six ways and
-   run through the platform's own detection and embedding. How often does the platform already
-   refuse it (no face, or the batch fails the consistency rule)? How often does the gate catch
-   the rest, and with which reason?
-3. **What it is worth.** Rosters enrolled with the degraded photo wherever the platform would
-   have accepted it ("no gate") and wherever the gate would also have let it through ("gate"),
-   against the same rosters enrolled from clean photos. A refused photo is retaken, so the clean
-   photo stands in for the retake.
-
-The degradations are synthetic (PIL, on the whole photograph), so (2) and (3) say what the gate
-can catch and what a bad photo costs, not how often classroom photos are bad. Detection, quality
-and vectors of the degraded photos are cached next to the benchmark's other caches.
-"""
+"""Enrollment quality gate: what it refuses, what it catches, and what that is worth."""
 
 from __future__ import annotations
 
@@ -56,7 +31,6 @@ ACCEPT, REVIEW, MARGIN = 0.47, 0.39, 0.05
 CONFIRM_K, CONFIRM_WINDOW = 3, 10.0
 ENROLL_PHOTOS, ENROLL_CONSISTENCY = 3, 0.60
 
-#: name -> what is done to the whole photograph.
 DEGRADATIONS: dict[str, Callable[[Image.Image], Image.Image]] = {
     "blurred": lambda image: image.filter(ImageFilter.GaussianBlur(radius=3)),
     "dark": lambda image: ImageEnhance.Brightness(image).enhance(0.2),
@@ -102,7 +76,6 @@ def degraded(
     embedder: FaceEmbedder,
     cache: Path,
 ) -> tuple[list[dict[str, object]], np.ndarray]:
-    """Per student: what detection found on the degraded first photo, and its vector (zero if none)."""
     json_path = cache / f"quality-{name}-{evalset.fingerprint}.json"
     npz_path = cache / f"quality-{name}-{evalset.fingerprint}.npz"
     if json_path.is_file() and npz_path.is_file():
@@ -182,7 +155,6 @@ def main() -> int:
     students = gallery.enrolled
     unknown_pool = [i for i, person in enumerate(evalset.enrollable) if not person and mask[i]]
 
-    # ---- 1. ordinary photos ------------------------------------------------------------------
     clean = clean_quality(evalset, found, detector, args.cache_dir)
     table = {m: np.asarray([getattr(q, m) for q in clean.values()], dtype=np.float64) for m in MEASURES}
     table["roll"] = np.abs(table["roll"])
@@ -190,7 +162,6 @@ def main() -> int:
     refused = {index for index, verdict in verdicts.items() if not verdict.ok}
     reasons = Counter(reason for verdict in verdicts.values() for reason in verdict.reasons)
 
-    # Are the refused photos worse? Their mean similarity to the same person's other photos.
     photos_of: dict[str, list[int]] = {}
     for index, name in enumerate(evalset.identities):
         if mask[index] and evalset.enrollable[index]:
@@ -222,7 +193,6 @@ def main() -> int:
     }
     print(json.dumps(ordinary, indent=1), file=sys.stderr)
 
-    # ---- 2 and 3. degraded photos --------------------------------------------------------------
     results: dict[str, object] = {}
     baseline_by_combine = {
         combine: roster_metrics(vectors, gallery, unknown_pool, evalset.identities, mask, combine, args.rosters)

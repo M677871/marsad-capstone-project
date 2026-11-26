@@ -1,5 +1,3 @@
-"""K-of-T: how many accepts, inside how long a window, mark a student present."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

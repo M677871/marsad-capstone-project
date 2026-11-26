@@ -1,5 +1,3 @@
-"""Liveness/readiness. Reports only components that exist; exposes no configuration or secrets."""
-
 from typing import Literal
 
 from fastapi import APIRouter, Request

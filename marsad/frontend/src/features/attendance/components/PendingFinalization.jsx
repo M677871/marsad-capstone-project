@@ -1,12 +1,6 @@
 import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { usePendingFinalization } from '../services/attendance.service.js';
 
-/**
- * Sessions that have ended but nobody has finalized (spec §4.11 D).
- *
- * They leave the dashboard the moment they end, so this is the only place they are visible —
- * and until one is finalized, its absences do not exist.
- */
 export function PendingFinalization({ onOpen, openId }) {
   const pending = usePendingFinalization();
 

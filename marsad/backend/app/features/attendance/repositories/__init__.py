@@ -1,5 +1,3 @@
-"""Every database access of live attendance."""
-
 from app.features.attendance.repositories import (
     attendance_repository,
     roster_repository,

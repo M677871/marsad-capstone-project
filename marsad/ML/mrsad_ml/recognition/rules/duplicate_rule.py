@@ -1,23 +1,3 @@
-"""One face, one identity: how close a new enrollment photo is to another student's face.
-
-Enrollment compares every new photo with every other student enrolled in the same university
-under the same model (the backend's pgvector search, each student's best photo) and puts the
-closest into tiers, using the platform's own thresholds:
-
-* `same_photo` — the identical file (its SHA-256), or similarity >= `same_image`: the same
-  photograph, or a copy of it. Two people never share a photograph, so nothing overrides it.
-* `likely_same_person` — similarity >= `accept` (MATCH_ACCEPT), the score at which attendance
-  itself treats two faces as one person. Blocked unless a director confirms the two are
-  different people (twins), with a reason.
-* `possible_match` — similarity >= `review` (MATCH_REVIEW). Allowed once the director confirms
-  "this is a different person".
-* `none` — below that: no friction.
-
-A tier is a suggestion to a human, never a verdict. The stock model cannot reliably tell
-identical twins apart, which is why the second tier has a human override and why attendance
-sends a confirmed pair's close calls to the instructor (rules/twin_rule.py).
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterable

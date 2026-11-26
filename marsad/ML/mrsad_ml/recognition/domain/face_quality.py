@@ -1,5 +1,3 @@
-"""An enrollment photo's face quality: the measurements, and the verdict with its reasons."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -19,7 +17,6 @@ class FaceQuality:
 @dataclass(frozen=True)
 class QualityVerdict:
     quality: FaceQuality
-    #: Empty when the face passes; otherwise the reason codes above, in check order.
     reasons: tuple[str, ...]
 
     @property

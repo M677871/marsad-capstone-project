@@ -1,7 +1,3 @@
-"""Spec §4.7 B: the daily absence digest. What it reads is in
-`repositories/daily_digest_repository.py`; the rules every report follows are in
-`report_service.py`."""
-
 from __future__ import annotations
 
 import uuid
@@ -16,8 +12,6 @@ from app.core.reference.models.academic import Course
 from app.features.reporting.repositories import daily_digest_repository
 from app.features.reporting.services.scope_service import course_in_scope
 
-# -- B. the daily absence digest (spec §4.7 B) ----------------------------------------------------
-
 
 @dataclass
 class DigestAbsence:
@@ -27,7 +21,6 @@ class DigestAbsence:
     section_id: uuid.UUID
     session_id: uuid.UUID
     start_time: object
-    #: What put this row here: the AI never writes an absence, so this is always a person.
     marked_by: str
 
 
@@ -37,9 +30,6 @@ class DailyDigest:
     day: date
     absences: list[DigestAbsence] = field(default_factory=list)
     sessions_finalized: int = 0
-    #: Sessions held that day that nobody has finalized yet. Absences do not exist until
-    #: Finalize (D3), so without this number an empty digest could equally mean "nobody was
-    #: absent" or "you have not finished taking attendance" (D-REP-4).
     sessions_awaiting_finalization: int = 0
 
 

@@ -1,5 +1,3 @@
-"""`best_per_student` in numpy: each roster student's score for one query, nearest first."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -19,8 +17,6 @@ def candidates_for(
     limit: int,
     combine: Combine = "max",
 ) -> list[Candidate]:
-    """`best_per_student`: each student's score (rules/student_scoring), nearest first,
-    `limit` kept."""
     scored = [
         Candidate(
             student.student_id, student_score(vectors[list(student.enrollment)], query, combine)

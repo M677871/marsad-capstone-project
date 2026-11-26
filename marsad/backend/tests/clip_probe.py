@@ -1,10 +1,3 @@
-"""Read an MP4 the way a player would, independently of the code that wrote it.
-
-Used by the evidence-clip tests: the file's own stream description (codec, pixel format, size,
-frame rate, duration), a checksum of every decoded frame (which proves each one decodes, and
-counts them), and the order of the top-level MP4 boxes (faststart puts `moov` before `mdat`).
-"""
-
 from __future__ import annotations
 
 import re
@@ -67,7 +60,7 @@ def moov_before_mdat(data: bytes) -> bool:
     while position + 8 <= len(data):
         size = int.from_bytes(data[position : position + 4], "big")
         kind = data[position + 4 : position + 8]
-        if size == 1:  # a 64-bit size follows
+        if size == 1:
             size = int.from_bytes(data[position + 8 : position + 16], "big")
         order.append(kind)
         if size < 8:

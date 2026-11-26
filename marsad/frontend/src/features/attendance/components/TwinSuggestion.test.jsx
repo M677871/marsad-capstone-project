@@ -4,9 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { BRANDING, INSTRUCTOR_ME, SESSION, mockApi, renderApp, sisSession } from '../../../test/utils.jsx';
 
-// A face too close to two confirmed twins to tell apart arrives as a suggestion that names both
-// (TWIN_REVIEW_MARGIN); the instructor decides. An ordinary suggestion shows no twin.
-
 const SESSION_ID = 'sess-1';
 
 const suggestion = (overrides = {}) => ({

@@ -1,20 +1,3 @@
-"""What happens to a student who misses an exam (spec §4.5 step 5, and §4.6).
-
-Two separate things, both required:
-
-1. **An exam-absence notice**, immediately, to **two recipients on two channels** — the student,
-   and *that student's own* instructor. In a combined exam hall spanning several courses, the
-   instructor is resolved per student, never "whoever is invigilating".
-2. **The §4.6 absence automation**, because spec §4.6 fires on "every single time a student is
-   marked absent in a course" and an exam absence is one of those (D-AUTO-2). A student who
-   misses an exam moves toward their warning letter and drop prompt like anyone else.
-
-Both reuse what Phase 7 already built. There is deliberately no second notification path here:
-the dedupe key, the `sent`/`failed` logging and the "never claim an unsent message was sent"
-guarantee all come from `notifications.service`, and a parallel implementation would be a
-parallel set of bugs.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -67,7 +50,6 @@ async def handle_absences(
             continue
 
         exam_date = _exam_date(exam, exam.start_time)
-        # Keyed to this exam and student, so re-closing or retrying can never send it twice.
         scope = f"{exam.id}:{student.id}"
 
         fallout.queued += await notifications.queue(
@@ -86,7 +68,6 @@ async def handle_absences(
             student_id=student.id,
         )
 
-        # The instructor of the student's OWN section (spec §4.5), not the exam's creator.
         instructor = await exam_service.instructor_for_section(session, row.section_id)
         if instructor is None:
             logger.warning(
@@ -121,9 +102,6 @@ async def handle_absences(
 
     await exam_repository.flush(session)
     fallout.automation = await run_automation_for(session, exam, absent, now=now)
-    # The warning letter §4.6 decided on is queued in the same `pending` state as the notice
-    # above, and it is delivered by the same caller. Leaving it out of `queued` would leave a
-    # row that says a letter is owed and no one who ever sends it.
     fallout.queued += [item for outcome in fallout.automation for item in outcome.queued]
     return fallout
 
@@ -135,12 +113,7 @@ async def run_automation_for(
     *,
     now: datetime,
 ) -> list[absence_automation.AutomationOutcome]:
-    """Feed each exam absence into the §4.6 state machine (D-AUTO-2).
-
-    `final_absence_count` already counts exam absences alongside lecture ones, so by the time
-    this runs the row written a moment ago is part of the total — the same thresholds, warning
-    letter and drop prompt apply as for any other absence.
-    """
+    """Feed each exam absence into the §4.6 state machine (D-AUTO-2)."""
     outcomes = []
     for row in absent:
         semester_id = await _semester_of(session, row.section_id)

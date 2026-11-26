@@ -1,11 +1,8 @@
 import { Card, ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useSections } from '../services/reporting.service.js';
 
-/** Semester → Course → Section, and a date range. Every change goes straight into the URL. */
 export default function FilterBar({ index, filters, onChange }) {
   const semesters = index.data?.semesters ?? [];
-  // Until the URL holds a choice, show the first semester and its first course: the workspace
-  // writes that same default into the URL straight away.
   const semester = semesters.find((s) => s.semester.id === filters.semester) ?? semesters[0];
   const courses = semester?.courses ?? [];
   const course = courses.find((c) => c.id === filters.course) ?? courses[0];

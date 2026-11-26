@@ -1,5 +1,3 @@
-"""One student's arrival in one exam: the exam's register."""
-
 import uuid
 from datetime import datetime
 
@@ -29,7 +27,6 @@ class ExamPreAttendance(UUIDPrimaryKeyMixin, Base):
     )
     student_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("students.id", ondelete="RESTRICT"))
     course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="RESTRICT"))
-    # The student's own section: exam-absence notices go to THAT section's instructor.
     section_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("course_sections.id", ondelete="RESTRICT")
     )

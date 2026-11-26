@@ -1,6 +1,5 @@
 import { useId, useRef } from 'react';
 
-/** An accessible tab strip: arrow keys move between tabs, and the panel is labelled by its tab. */
 export default function Tabs({ tabs, current, onSelect, children }) {
   const id = useId();
   const refs = useRef({});

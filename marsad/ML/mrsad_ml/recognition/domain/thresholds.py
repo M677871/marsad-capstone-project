@@ -1,5 +1,3 @@
-"""The decision's three numbers (accept, review, margin), checked for a coherent order."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -7,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Thresholds:
-    """Calibrated in Phase 5 from the aligned LFW evaluation (docs/ML_EVALUATION.md)."""
+    """Calibrated in Phase 5 from the aligned LFW evaluation (docs/ml.md)."""
 
     accept: float
     review: float

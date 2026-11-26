@@ -1,9 +1,3 @@
-"""The notifications log and channel status: read-only (spec §4.6).
-
-Nothing here sends anything. Notices are queued by the features whose decisions produce them and
-delivered by `app.core.notifications`; this module only shows what happened, failures included.
-"""
-
 import uuid
 from typing import Annotated
 
@@ -14,12 +8,7 @@ from app.core.enums import NotificationStatus
 from app.features.notifications.dto import ChannelStatusResponse, NotificationResponse
 from app.features.notifications.repositories import notification_log_repository
 
-# The tag stays "automation": these routes were published under it, and the API contract
-# (operation tags included) does not change in this refactor.
 router = APIRouter(tags=["automation"])
-
-
-# -- the notifications log ------------------------------------------------------------------------
 
 
 @router.get("/notifications", response_model=list[NotificationResponse])

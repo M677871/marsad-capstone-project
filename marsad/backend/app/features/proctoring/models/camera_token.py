@@ -1,5 +1,3 @@
-"""A room camera's pairing code, stored only as a hash."""
-
 import uuid
 from datetime import datetime
 

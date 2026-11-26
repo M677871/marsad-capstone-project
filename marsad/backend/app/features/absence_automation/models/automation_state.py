@@ -1,5 +1,3 @@
-"""Per student, course and semester: the state machine's memory (never the count)."""
-
 import uuid
 from datetime import datetime
 
@@ -14,8 +12,7 @@ from app.core.database import (
 
 
 class AbsenceAutomationState(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """Per student + course + semester automation state. The absence COUNT is never stored here;
-    it is always derived from final attendance records."""
+    """Per student + course + semester automation state."""
 
     __tablename__ = "absence_automation_state"
     __table_args__ = (UniqueConstraint("student_id", "course_id", "semester_id"),)

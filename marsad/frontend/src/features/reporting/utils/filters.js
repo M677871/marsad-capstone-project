@@ -1,6 +1,3 @@
-// The workspace's filters and navigation, kept in the URL so any view can be bookmarked and the
-// back button works: Semester → Course → Section, a date range, the tab, and what is open.
-
 export const TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'matrix', label: 'Attendance Matrix' },
@@ -10,7 +7,6 @@ export const TABS = [
 ];
 
 const FILTER_KEYS = ['semester', 'course', 'section', 'from', 'to'];
-// Choosing a broader filter invalidates the narrower ones below it.
 const RESETS = {
   semester: ['course', 'section', 'student', 'exam', 'session'],
   course: ['section', 'student', 'exam', 'session'],
@@ -18,7 +14,6 @@ const RESETS = {
 };
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The current filters, read from URL search params. Missing values are ''. */
 export function readFilters(params) {
   const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, params.get(key) ?? '']));
   for (const key of ['from', 'to']) {
@@ -32,10 +27,6 @@ export function readTab(params) {
   return TABS.some((t) => t.key === tab) ? tab : 'overview';
 }
 
-/**
- * New search params with `patch` applied. Empty values remove their key, and changing a filter
- * clears the ones that depended on it (a section belongs to a course, a student to a course).
- */
 export function withChanges(params, patch) {
   const next = new URLSearchParams(params);
   for (const [key, value] of Object.entries(patch)) {
@@ -50,7 +41,6 @@ export function withChanges(params, patch) {
   return next;
 }
 
-/** The query string the API expects for these filters (omitting what is unset). */
 export function apiFilters(filters) {
   const query = { semester_id: filters.semester, course_id: filters.course };
   if (filters.section) query.section_id = filters.section;

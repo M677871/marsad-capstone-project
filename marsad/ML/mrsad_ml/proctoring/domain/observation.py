@@ -1,5 +1,3 @@
-"""What one frame said about one seat: a student (or none), a condition and its confidence."""
-
 from __future__ import annotations
 
 import uuid
@@ -15,5 +13,4 @@ class Observation:
     student_id: uuid.UUID | None
     event_type: EventType
     confidence: float
-    #: Set when the detection could not be tied to a seat; stored on the event for the reviewer.
     camera_box: tuple[float, float, float, float] | None = None

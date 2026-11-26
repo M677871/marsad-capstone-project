@@ -1,10 +1,3 @@
-"""The report workspace (spec §4.7 D, extended): Overview, Attendance Matrix, Students, Exams,
-Sessions and their exports for one Semester → Course.
-
-What other code may use: the router, which the report routes mount first. Loaded on first use
-(core/surface.py).
-"""
-
 from typing import TYPE_CHECKING
 
 from app.core.surface import lazy_exports

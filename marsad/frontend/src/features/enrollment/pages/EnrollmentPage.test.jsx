@@ -52,7 +52,6 @@ const jpeg = (name) => new File([new Uint8Array([1, 2, 3])], name, { type: 'imag
 
 async function pickStudent(user, label = /Sara Nassar/) {
   const select = await screen.findByLabelText('Student');
-  // The list arrives from GET /api/students, so the option does not exist on first render.
   const option = await within(select).findByRole('option', { name: label });
   await user.selectOptions(select, option);
   return select;
@@ -62,8 +61,7 @@ describe('face enrollment', () => {
   it('is reachable from the user menu for a director only', async () => {
     mockApi({ ...base, 'GET /api/dashboard/today': [200, { sessions: [] }] });
     renderApp('/dashboard', { session: sisSession });
-    // The header keeps to the five nav items; a director's tools live in the user menu.
-    const trigger = await screen.findByRole('button', { name: /Dana Director/ });
+    const trigger = await screen.findByRole('button', { name: /Amine Bitar/ });
     expect(screen.queryByRole('link', { name: 'Face enrollment' })).not.toBeInTheDocument();
     await userEvent.setup().click(trigger);
     expect(await screen.findByRole('link', { name: 'Face enrollment' })).toBeInTheDocument();
@@ -127,7 +125,6 @@ describe('face enrollment', () => {
     const post = calls.find((call) => call.method === 'POST');
     expect(post.path).toBe('/api/students/st-1/face-enrollment');
     expect(post.form.getAll('photos')).toHaveLength(3);
-    // The browser must set the multipart boundary itself.
     expect(post.headers['Content-Type']).toBeUndefined();
   });
 
@@ -202,8 +199,6 @@ describe('face enrollment', () => {
   });
 
   it('warns up front when a checkpoint change left students unrecognisable', async () => {
-    // D-ML-12: after a model switch these students are not mis-recognised, they are simply not
-    // recognised — so the director has to be told rather than left to notice.
     mockApi({ ...base, 'GET /api/students': [200, { ...STUDENTS, stale_students: 2 }] });
     renderApp('/enrollment', { session: sisSession });
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -263,8 +258,6 @@ describe('face enrollment', () => {
     renderApp('/enrollment', { session: sisSession });
     const user = userEvent.setup();
     await pickStudent(user);
-    // jsdom has no navigator.mediaDevices, which is the same situation as a page served over
-    // plain HTTP from a non-localhost host.
     await user.click(screen.getByRole('button', { name: 'Start camera' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/camera/i);
   });

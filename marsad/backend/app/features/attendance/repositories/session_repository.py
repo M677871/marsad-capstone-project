@@ -1,5 +1,3 @@
-"""Attendance sessions: finding, listing, locking and saving them."""
-
 from __future__ import annotations
 
 import uuid
@@ -37,11 +35,7 @@ async def active_session_for(
 async def awaiting_finalization(
     session: AsyncSession, principal: Principal
 ) -> Sequence[AttendanceSession]:
-    """Ended sessions the caller still has to finalize.
-
-    Spec §4.11 D keeps these off the dashboard: they are over, so they are listed on the
-    Attendance page instead, where the instructor can review and finalize them.
-    """
+    """Ended sessions the caller still has to finalize."""
     statement = (
         select(AttendanceSession)
         .where(
@@ -66,7 +60,6 @@ async def overdue_for_update(
                 AttendanceSession.status == AttendanceSessionStatus.ACTIVE,
                 AttendanceSession.end_time <= now,
             )
-            # Two ticks, or a tick and the End button, must not both apply the transition.
             .with_for_update(skip_locked=True)
         )
     ).all()

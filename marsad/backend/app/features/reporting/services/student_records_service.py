@@ -1,7 +1,3 @@
-"""A student's own records (spec §4.1: students see only themselves). What it reads is in
-`repositories/student_records_repository.py`; the rules every report follows are in
-`report_service.py`."""
-
 from __future__ import annotations
 
 import uuid
@@ -16,8 +12,6 @@ from app.core.identity.services.principal import Principal
 from app.core.reference.models.academic import Course, Semester
 from app.features.absence_automation import state_machine as absence_automation
 from app.features.reporting.repositories import scope_repository, student_records_repository
-
-# -- the student's own records (spec §4.1: students see only themselves) --------------------------
 
 
 @dataclass
@@ -55,13 +49,7 @@ class StudentRecords:
 
 
 async def student_records(session: AsyncSession, principal: Principal) -> StudentRecords:
-    """A student's own attendance, exam and absence record — and nobody else's.
-
-    Scoped by `principal.student.id` taken from the verified token, never from a parameter, so
-    there is no id for a caller to change. Only final records appear: a draft session is the
-    instructor's working copy, and a student seeing a provisional "absent" that later became
-    present would be told something untrue about themselves.
-    """
+    """A student's own attendance, exam and absence record — and nobody else's."""
     if principal.role is not Role.STUDENT or principal.student is None:
         raise APIError(403, "not_a_student", "This view is a student's own record")
     student_id = principal.student.id

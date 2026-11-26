@@ -1,14 +1,3 @@
-"""Live attendance: start, watch, end, review, finalize (spec §4.4, plan §9.2, decision D3).
-
-The shape of this API follows the one rule that governs the whole feature: **what the model saw
-is a draft, and only Finalize turns it into a record with consequences.** So there is no
-endpoint that writes an absence directly, and every human correction goes through
-`manual_override_log`.
-
-There is also no endpoint that takes a course id. A session can only be started from the key of
-the session the system already detected (spec §4.11: no manual course picking).
-"""
-
 import uuid
 
 from fastapi import APIRouter, BackgroundTasks, Request, status
@@ -61,14 +50,7 @@ async def start(
     request: Request,
     now: Now,
 ) -> LiveSessionResponse:
-    """Start taking attendance for the session happening now.
-
-    Idempotent: starting an already-started session returns it rather than creating a second
-    one, because a page reload must not split a class in two.
-    """
-    # The auto-detected session, plus anything else happening today that has not finished.
-    # Detection picks ONE session (spec §4.11), but when two overlap the instructor must still
-    # be able to start the other one — the page told them it exists.
+    """Start taking attendance for the session happening now."""
     detected, _ = await current_session(session, principal, now=now)
     candidates = list(await todays_sessions(session, principal, now=now))
     if detected is not None and all(item.key != detected.key for item in candidates):
@@ -106,7 +88,7 @@ async def end(
     request: Request,
     now: Now,
 ) -> AttendanceSessionResponse:
-    """Stop the cameras. Nothing is decided yet — absences appear only at Finalize."""
+    """Stop the cameras."""
     attendance = await load_session(session, principal, session_id)
     await end_session(session, attendance, now=now)
     await session.commit()
@@ -152,16 +134,12 @@ async def finalize(
     background: BackgroundTasks,
     now: Now,
 ) -> FinalizeResponse:
-    """Write the absences and close the session (D3). This is where an absence starts to exist."""
+    """Write the absences and close the session (D3)."""
     attendance = await load_session(session, principal, session_id)
     absences = await finalize_session(session, attendance, principal, now=now)
 
-    # Spec §4.6 runs on every absence that becomes FINAL, which is exactly here — in the same
-    # transaction, so an absence and the decision it triggers cannot disagree.
     outcomes = await absence_automation.run_for_session(session, attendance, now=now)
 
-    # Only once it is committed: send the notices (after the response), and tell the instructor
-    # about any new drop prompt. A mail server being down must never roll back an absence.
     await notifications.commit_and_deliver(
         session,
         [item for outcome in outcomes for item in outcome.queued],

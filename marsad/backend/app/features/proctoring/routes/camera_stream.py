@@ -1,13 +1,3 @@
-"""The exam camera: one exam's frames, one at a time (spec §4.5, plan §7.3).
-
-`/ws/camera` (features/realtime) authenticates the socket, with a user token or a room camera's
-pairing code, and binds it to an exam. These two functions open the exam's live state and run
-its loop: each frame goes into the camera's clip buffer, then detection, arrivals or the three
-checks, then the ack.
-
-Moved here from `ws/routes.py` in refactor Step 4a, unchanged.
-"""
-
 from __future__ import annotations
 
 import uuid
@@ -91,13 +81,9 @@ async def stream_exam_frames(
             if exam is None or exam.status is ExamStatus.ENDED:
                 await websocket.send_json({"type": "session_closed"})
                 return
-            # Into the camera's short in-memory buffer before inference, so the frame that
-            # confirms an event is already there when its clip starts (features/proctoring/clips).
             clip_hooks.on_frame(
                 clips, exam_id=exam_id, camera_id=camera_id, jpeg=payload, received_at=now
             )
-            # Embedding every face is only worth it while somebody might still arrive; once the
-            # register is settled the checks need to know a face is THERE, not whose it is.
             embed = exam.status is ExamStatus.PRE_ATTENDANCE
             try:
                 scene = await pool.detect_scene(payload, embed_faces=embed)
