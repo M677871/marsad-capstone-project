@@ -492,8 +492,10 @@ export default function Help() {
 
   return (
     <>
-      <h1>Help</h1>
-      {me?.role && <p className="meta">Help for {ROLE_NAME[me.role]}.</p>}
+      <div className="page-intro">
+        <h1>Help</h1>
+        {me?.role && <p className="meta">Help for {ROLE_NAME[me.role]}.</p>}
+      </div>
 
       <nav aria-label="Help topics" className="help-contents">
         <SectionLabel>Contents</SectionLabel>

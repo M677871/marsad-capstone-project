@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { openEventStream } from '../../../shared/api/ws.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import { useCameraStream } from '../../../shared/hooks/useCameraStream.js';
 import {
   ATTENDANCE_KEY,
@@ -152,53 +152,55 @@ export default function LiveAttendance({ sessionId, onClosed }) {
             These looked close but not close enough to mark automatically. Nothing is recorded
             until you decide.
           </p>
-          <table className="data">
-            <tbody>
-              {suggestions.map((suggestion) => (
-                <tr key={suggestion.student_id}>
-                  <td>
-                    {suggestion.name}
-                    {suggestion.twin && (
-                      <span className="meta">
-                        {' '}
-                        — or {suggestion.twin.name} ({suggestion.twin.similarity.toFixed(2)}),
-                        their confirmed twin: the camera cannot tell them apart. If it is{' '}
-                        {suggestion.twin.name}, dismiss this and mark them in the roster.
-                      </span>
-                    )}
-                  </td>
-                  <td>{suggestion.similarity.toFixed(2)}</td>
-                  <td>
-                    seen {suggestion.sightings} time{suggestion.sightings === 1 ? '' : 's'}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        decideSuggestion.mutate({
-                          studentId: suggestion.student_id,
-                          decision: 'confirm',
-                        })
-                      }
-                    >
-                      Mark present
-                    </button>{' '}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        decideSuggestion.mutate({
-                          studentId: suggestion.student_id,
-                          decision: 'reject',
-                        })
-                      }
-                    >
-                      Dismiss
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ScrollRegion label="Attendance suggestions">
+            <table className="data">
+              <tbody>
+                {suggestions.map((suggestion) => (
+                  <tr key={suggestion.student_id}>
+                    <td>
+                      {suggestion.name}
+                      {suggestion.twin && (
+                        <span className="meta">
+                          {' '}
+                          — or {suggestion.twin.name} ({suggestion.twin.similarity.toFixed(2)}),
+                          their confirmed twin: the camera cannot tell them apart. If it is{' '}
+                          {suggestion.twin.name}, dismiss this and mark them in the roster.
+                        </span>
+                      )}
+                    </td>
+                    <td>{suggestion.similarity.toFixed(2)}</td>
+                    <td>
+                      seen {suggestion.sightings} time{suggestion.sightings === 1 ? '' : 's'}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          decideSuggestion.mutate({
+                            studentId: suggestion.student_id,
+                            decision: 'confirm',
+                          })
+                        }
+                      >
+                        Mark present
+                      </button>{' '}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          decideSuggestion.mutate({
+                            studentId: suggestion.student_id,
+                            decision: 'reject',
+                          })
+                        }
+                      >
+                        Dismiss
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollRegion>
         </section>
       )}
 
@@ -206,52 +208,54 @@ export default function LiveAttendance({ sessionId, onClosed }) {
       {present.length === 0 ? (
         <p className="meta">Nobody has been recognised yet.</p>
       ) : (
-        <table className="data" aria-label="Present">
-          <thead>
-            <tr>
-              <th>Student</th>
-              <th>Marked by</th>
-              <th>Confidence</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {present.map((record) => (
-              <tr key={record.student_id}>
-                <td>
-                  {record.name} <span className="meta">{record.student_number}</span>
-                </td>
-                <td>
-                  {record.marked_by === 'ai' ? (
-                    <StatusPill tone={record.review_status === 'confirmed' ? 'success' : 'warning'}>
-                      {record.review_status === 'confirmed' ? 'AI · confirmed' : 'AI · unreviewed'}
-                    </StatusPill>
-                  ) : (
-                    <StatusPill tone="neutral">you</StatusPill>
-                  )}
-                </td>
-                <td>{record.confidence != null ? record.confidence.toFixed(2) : '—'}</td>
-                <td>
-                  {record.marked_by === 'ai' && record.review_status !== 'confirmed' && (
-                    <>
-                      <button type="button" onClick={() => confirmMark.mutate(record.student_id)}>
-                        Confirm
-                      </button>{' '}
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      override.mutate({ studentId: record.student_id, status: 'absent' })
-                    }
-                  >
-                    Not present
-                  </button>
-                </td>
+        <ScrollRegion label="Present">
+          <table className="data" aria-label="Present">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Marked by</th>
+                <th>Confidence</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {present.map((record) => (
+                <tr key={record.student_id}>
+                  <td>
+                    {record.name} <span className="meta">{record.student_number}</span>
+                  </td>
+                  <td>
+                    {record.marked_by === 'ai' ? (
+                      <StatusPill tone={record.review_status === 'confirmed' ? 'success' : 'warning'}>
+                        {record.review_status === 'confirmed' ? 'AI · confirmed' : 'AI · unreviewed'}
+                      </StatusPill>
+                    ) : (
+                      <StatusPill tone="neutral">you</StatusPill>
+                    )}
+                  </td>
+                  <td>{record.confidence != null ? record.confidence.toFixed(2) : '—'}</td>
+                  <td>
+                    {record.marked_by === 'ai' && record.review_status !== 'confirmed' && (
+                      <>
+                        <button type="button" onClick={() => confirmMark.mutate(record.student_id)}>
+                          Confirm
+                        </button>{' '}
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        override.mutate({ studentId: record.student_id, status: 'absent' })
+                      }
+                    >
+                      Not present
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
 
       <SectionLabel>Not seen yet ({notSeen.length})</SectionLabel>
@@ -259,27 +263,29 @@ export default function LiveAttendance({ sessionId, onClosed }) {
         Not absent — not yet. These become absences only when you finalize the session.
       </p>
       {notSeen.length > 0 && (
-        <table className="data" aria-label="Not seen yet">
-          <tbody>
-            {notSeen.map((student) => (
-              <tr key={student.student_id}>
-                <td>
-                  {student.name} <span className="meta">{student.student_number}</span>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      override.mutate({ studentId: student.student_id, status: 'present' })
-                    }
-                  >
-                    Mark present
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ScrollRegion label="Not seen yet">
+          <table className="data" aria-label="Not seen yet">
+            <tbody>
+              {notSeen.map((student) => (
+                <tr key={student.student_id}>
+                  <td>
+                    {student.name} <span className="meta">{student.student_number}</span>
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        override.mutate({ studentId: student.student_id, status: 'present' })
+                      }
+                    >
+                      Mark present
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
 
       <SectionLabel>Finish</SectionLabel>

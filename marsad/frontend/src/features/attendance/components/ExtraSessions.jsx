@@ -3,7 +3,8 @@ import { useState } from 'react';
 
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { ConfirmAction } from '../../../shared/ui/ConfirmAction.jsx';
+import { ErrorMessage, SectionLabel, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import { TODAY_KEY } from '../../../shared/api/query-keys.js';
 import {
   ADHOC_SESSIONS_KEY,
@@ -22,6 +23,7 @@ export function ExtraSessions() {
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState(null);
   const [added, setAdded] = useState(false);
+  const [pendingRemoval, setPendingRemoval] = useState(null);
 
   const sections = useVisibleSections();
   const adhoc = useAdhocSessions();
@@ -75,45 +77,47 @@ export function ExtraSessions() {
         A class outside the SIS timetable, such as a make-up lecture. It stays in Mrsad and appears
         under Right now when it starts.
       </p>
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? adhoc.error ?? sections.error} />
 
       {rows.length > 0 && (
-        <table className="data extra-list">
-          <thead>
-            <tr>
-              <th scope="col">Course</th>
-              <th scope="col">Section</th>
-              <th scope="col">Date</th>
-              <th scope="col">Time</th>
-              <th scope="col">
-                <span className="visually-hidden">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((item) => (
-              <tr key={item.id}>
-                <td>
-                  <strong>{item.course.course_code}</strong>
-                </td>
-                <td>{item.section.section_name}</td>
-                <td>{calendarDay(item.date)}</td>
-                <td>
-                  {item.start_time}–{item.end_time}
-                </td>
-                <td className="row-end">
-                  <button
-                    type="button"
-                    onClick={() => remove.mutate(item.id)}
-                    disabled={remove.isPending && remove.variables === item.id}
-                  >
-                    Remove
-                  </button>
-                </td>
+        <ScrollRegion label="Scheduled extra sessions">
+          <table className="data extra-list">
+            <thead>
+              <tr>
+                <th scope="col">Course</th>
+                <th scope="col">Section</th>
+                <th scope="col">Date</th>
+                <th scope="col">Time</th>
+                <th scope="col">
+                  <span className="visually-hidden">Actions</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <strong>{item.course.course_code}</strong>
+                  </td>
+                  <td>{item.section.section_name}</td>
+                  <td>{calendarDay(item.date)}</td>
+                  <td>
+                    {item.start_time}–{item.end_time}
+                  </td>
+                  <td className="row-end">
+                    <button
+                      type="button"
+                      onClick={() => setPendingRemoval(item)}
+                      disabled={remove.isPending && remove.variables === item.id}
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
 
       <form
@@ -171,6 +175,20 @@ export function ExtraSessions() {
         <p role="status" className="success extra-added">
           Extra session added.
         </p>
+      )}
+      {pendingRemoval && (
+        <ConfirmAction
+          title="Remove extra session?"
+          action="Remove session"
+          onCancel={() => setPendingRemoval(null)}
+          onConfirm={() => {
+            remove.mutate(pendingRemoval.id);
+            setPendingRemoval(null);
+          }}
+        >
+          {pendingRemoval.course.course_code}, section {pendingRemoval.section.section_name}, on{' '}
+          {calendarDay(pendingRemoval.date)}.
+        </ConfirmAction>
       )}
     </section>
   );

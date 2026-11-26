@@ -2,12 +2,24 @@ export function SectionLabel({ children }) {
   return <p className="section-label">{children}</p>;
 }
 
-export function Card({ children, ...rest }) {
+export function Card({ children, className = '', ...rest }) {
   return (
-    <div className="card" {...rest}>
+    <div className={`card ${className}`.trim()} {...rest}>
       {children}
     </div>
   );
+}
+
+export function ScrollRegion({ label, className = 'table-wrap', children, ...rest }) {
+  return (
+    <div role="region" aria-label={label} tabIndex={0} className={className} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+export function Loading({ children = 'Loading…' }) {
+  return <p className="loading" role="status">{children}</p>;
 }
 
 export function StatusPill({ tone = 'neutral', children }) {

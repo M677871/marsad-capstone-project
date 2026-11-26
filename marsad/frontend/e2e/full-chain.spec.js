@@ -365,6 +365,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
       (response) => response.url().endsWith('/decision') && response.request().method() === 'POST',
     );
     await group.getByRole('button', { name: `Yes, drop ${chain.dropped.name}` }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Drop student' }).click();
     const answer = await decision;
     expect(answer.status()).toBe(200);
     expect((await answer.json()).dropped).toBe(true);

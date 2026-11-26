@@ -5,7 +5,7 @@ export function useChartWidth(fallback) {
   const ref = useCallback((node) => {
     if (!node || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.max(280, Math.round(entry.contentRect.width)));
+      setWidth(Math.max(180, Math.round(entry.contentRect.width)));
     });
     observer.observe(node);
     return () => observer.disconnect();

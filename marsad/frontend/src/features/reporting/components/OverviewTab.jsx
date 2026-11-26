@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Card, ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage, Loading, ScrollRegion, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import {
   useDailyDigest,
   useOverview,
@@ -39,7 +39,7 @@ export default function OverviewTab({ filters }) {
 function Summary({ overview }) {
   const data = overview.data;
   if (overview.error) return <ErrorMessage error={overview.error} />;
-  if (!data) return <p className="meta">Loading…</p>;
+  if (!data) return <Loading>Loading the report summary…</Loading>;
   const { thresholds } = data;
   return (
     <section aria-label="Summary" className="ws-summary">
@@ -85,7 +85,7 @@ function Tile({ label, figure, tone = '', hero = false, children }) {
 function Standing({ overview }) {
   const data = overview.data;
   return (
-    <Card className="card chart-card">
+    <Card className="chart-card">
       <SectionLabel>Absence standing</SectionLabel>
       <p className="chart-subtitle">Where each enrolled student stands against the thresholds.</p>
       {data ? (
@@ -101,9 +101,7 @@ function Standing({ overview }) {
             {data.failed_drop_decisions > 0 && `, ${data.failed_drop_decisions} failed in the SIS`}
           </p>
         </>
-      ) : (
-        <p className="meta">Loading…</p>
-      )}
+      ) : overview.isPending ? <Loading>Loading absence standing…</Loading> : null}
     </Card>
   );
 }
@@ -125,11 +123,12 @@ function AttendanceTrend({ filters, average }) {
   const drafts = rows.length - rows.filter((row) => row.session.finalized).length;
 
   return (
-    <Card className="card chart-card">
+    <Card className="chart-card">
       <SectionLabel>Attendance per session</SectionLabel>
       <p className="chart-subtitle">Share of the roster present at each finalized session.</p>
       <ErrorMessage error={sessions.error} />
-      {sessions.isPending ? <p className="meta">Loading…</p> : <SessionTrend sessions={finalized} average={average} />}
+      {sessions.isPending && <Loading>Loading attendance sessions…</Loading>}
+      {sessions.data && <SessionTrend sessions={finalized} average={average} />}
       {drafts > 0 && (
         <p className="meta chart-footnote">
           {drafts} {drafts === 1 ? 'session is' : 'sessions are'} not finalized yet and not shown.
@@ -145,7 +144,7 @@ function SemesterSummary({ courseId, semesterId, thresholds }) {
 
   const rows = summary.data?.rows ?? [];
   return (
-    <Card className="card chart-card">
+    <Card className="chart-card">
       <div className="chart-head">
         <div>
           <SectionLabel>Absences this semester</SectionLabel>
@@ -182,29 +181,31 @@ function SemesterSummary({ courseId, semesterId, thresholds }) {
       ) : view === 'chart' ? (
         <AbsenceBars rows={rows} thresholds={thresholds} />
       ) : (
-        <table aria-label="Absences this semester" className="dt-table">
-          <thead>
-            <tr>
-              <th scope="col">Student</th>
-              <th scope="col">Number</th>
-              <th scope="col">Absences</th>
-              <th scope="col">Attended</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.student_id}>
-                <td>{row.name}</td>
-                <td>{row.student_number}</td>
-                <td>{row.absences}</td>
-                <td>
-                  {percent(row.attendance_rate)}{' '}
-                  <span className="meta">of {row.occasions}</span>
-                </td>
+        <ScrollRegion label="Absences this semester" className="dt-scroll">
+          <table aria-label="Absences this semester" className="dt-table">
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Number</th>
+                <th scope="col">Absences</th>
+                <th scope="col">Attended</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.student_id}>
+                  <td>{row.name}</td>
+                  <td>{row.student_number}</td>
+                  <td>{row.absences}</td>
+                  <td>
+                    {percent(row.attendance_rate)}{' '}
+                    <span className="meta">of {row.occasions}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
       <p className="meta chart-footnote">
         The count is the same one the absence automation uses to decide on a warning letter.
@@ -221,7 +222,7 @@ function DailyDigest({ courseId }) {
   const pending = digest.data?.sessions_awaiting_finalization ?? 0;
 
   return (
-    <Card className="card chart-card">
+    <Card className="chart-card">
       <div className="chart-head">
         <div>
           <SectionLabel>A single day</SectionLabel>
@@ -256,24 +257,26 @@ function DailyDigest({ courseId }) {
               : 'No finalized sessions that day.'}
         </p>
       ) : (
-        <table aria-label="Absent that day" className="dt-table">
-          <thead>
-            <tr>
-              <th scope="col">Student</th>
-              <th scope="col">Number</th>
-              <th scope="col">Session</th>
-            </tr>
-          </thead>
-          <tbody>
-            {absences.map((row) => (
-              <tr key={`${row.student_id}-${row.session_id}`}>
-                <td>{row.name}</td>
-                <td>{row.student_number}</td>
-                <td>{onlyTime(row.start_time)}</td>
+        <ScrollRegion label="Absent that day" className="dt-scroll">
+          <table aria-label="Absent that day" className="dt-table">
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Number</th>
+                <th scope="col">Session</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {absences.map((row) => (
+                <tr key={`${row.student_id}-${row.session_id}`}>
+                  <td>{row.name}</td>
+                  <td>{row.student_number}</td>
+                  <td>{onlyTime(row.start_time)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
     </Card>
   );

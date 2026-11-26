@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage, Loading } from '../../../shared/ui/Pieces.jsx';
 import { CourseAutomationForm } from '../components/CourseAutomationForm.jsx';
 
 export default function CourseSettings() {
@@ -13,10 +13,10 @@ export default function CourseSettings() {
 
   if (me && me.role !== 'director') {
     return (
-      <main className="content">
+      <div className="feature-page">
         <h1>Absence automation</h1>
-        <p>Only a director can change these thresholds.</p>
-      </main>
+        <p className="notice">Only a director can change these thresholds.</p>
+      </div>
     );
   }
 
@@ -26,29 +26,37 @@ export default function CourseSettings() {
   }
 
   return (
-    <main className="content">
-      <h1>Absence automation</h1>
-      <p className="meta">
-        These thresholds drive the warning letters and drop prompts for a course. They apply to
-        every section of it.
-      </p>
+    <div className="feature-page">
+      <div className="page-intro">
+        <h1>Absence automation</h1>
+        <p className="meta">
+          These thresholds drive the warning letters and drop prompts for a course. They apply to
+          every section of it.
+        </p>
+      </div>
       <ErrorMessage error={sections.error} />
-
-      <SectionLabel>Course</SectionLabel>
-      <select
-        aria-label="Course"
-        value={selected}
-        onChange={(event) => setSelected(event.target.value)}
-      >
-        <option value="">Select a course…</option>
-        {courses.map((course) => (
-          <option key={course.id} value={course.id}>
-            {course.course_code} — {course.course_name}
-          </option>
-        ))}
-      </select>
-
-      {selected && <CourseAutomationForm key={selected} courseId={selected} />}
-    </main>
+      {sections.isLoading && <Loading>Loading courses…</Loading>}
+      {sections.isSuccess && courses.length === 0 && (
+        <p className="notice">No courses are available to configure.</p>
+      )}
+      {courses.length > 0 && (
+        <Card className="selection-card">
+          <label htmlFor="automation-course" className="section-label">Course</label>
+          <select
+            id="automation-course"
+            value={selected}
+            onChange={(event) => setSelected(event.target.value)}
+          >
+            <option value="">Select a course…</option>
+            {courses.map((course) => (
+              <option key={course.id} value={course.id}>
+                {course.course_code} — {course.course_name}
+              </option>
+            ))}
+          </select>
+          {selected && <CourseAutomationForm key={selected} courseId={selected} />}
+        </Card>
+      )}
+    </div>
   );
 }

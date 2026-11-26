@@ -296,7 +296,8 @@ describe('the report workspace', () => {
     const user = userEvent.setup();
     const table = await screen.findByRole('table', { name: 'Students' });
 
-    await user.click(await within(table).findByRole('button', { name: 'Karim Aoun' }));
+    const studentButton = await within(table).findByRole('button', { name: 'Karim Aoun' });
+    await user.click(studentButton);
     const drawer = await screen.findByRole('dialog', { name: 'Karim Aoun (S002)' });
     expect(within(drawer).getByRole('table', { name: 'Attendance timeline' })).toBeInTheDocument();
     expect(within(within(drawer).getByRole('table', { name: 'Drop decisions' })).getByText('Awaiting decision')).toBeInTheDocument();
@@ -304,8 +305,9 @@ describe('the report workspace', () => {
     expect(within(notices).getByText('failed')).toBeInTheDocument();
     expect(within(drawer).getByText('Nothing was changed by hand.')).toBeInTheDocument();
 
-    await user.keyboard('{Escape}');
+    fireEvent(drawer, new Event('cancel', { cancelable: true }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(studentButton).toHaveFocus();
   });
 
   it('exports the view on screen through the server, visible columns only', async () => {

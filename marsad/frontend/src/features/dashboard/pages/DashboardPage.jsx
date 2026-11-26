@@ -1,6 +1,6 @@
 import { useAuth } from '../../../shared/auth/context.js';
 import DropPrompts from '../components/DropPrompts.jsx';
-import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useToday } from '../services/dashboard.service.js';
 import { SessionCard } from '../components/SessionCard.jsx';
 
@@ -39,20 +39,21 @@ export default function Dashboard() {
         {greeting()}, {displayName(me)}.
       </h1>
       <ErrorMessage error={today.error} />
-      {
-}
+      {today.isLoading && <Loading>Checking today’s schedule…</Loading>}
       <DropPrompts />
       {today.data?.sessions.length > 0 && (
         <section aria-label="Today">
           <SectionLabel>Today{dateLabel && ` · ${dateLabel}`}</SectionLabel>
-          {today.data.sessions.map((session) => (
-            <SessionCard
-              key={session.key}
-              session={session}
-              now={today.data.now}
-              canTakeAttendance={isTeaching}
-            />
-          ))}
+          <div className="session-grid">
+            {today.data.sessions.map((session) => (
+              <SessionCard
+                key={session.key}
+                session={session}
+                now={today.data.now}
+                canTakeAttendance={isTeaching}
+              />
+            ))}
+          </div>
         </section>
       )}
     </>

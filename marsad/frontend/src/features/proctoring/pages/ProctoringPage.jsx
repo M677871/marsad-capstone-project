@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage, Loading, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useExamsAwaitingReview, useRunningExams } from '../services/proctoring.service.js';
 import { time } from '../utils/proctoring-format.js';
 import { StartExam } from '../components/StartExam.jsx';
@@ -31,7 +31,8 @@ export default function Proctoring() {
   return (
     <>
       <h1>Proctoring</h1>
-      <ErrorMessage error={active.error} />
+      <ErrorMessage error={active.error ?? awaitingReview.error} />
+      {(active.isLoading || awaitingReview.isLoading) && <Loading>Checking exams…</Loading>}
 
       {openExam ? (
         <LiveExam examId={openExam} onClosed={() => setOpenExam(null)} />

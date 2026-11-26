@@ -5,7 +5,8 @@ import { Navigate } from 'react-router';
 import { useAuth } from '../../../shared/auth/context.js';
 import { Footer } from '../../../shared/layout/Footer.jsx';
 import { ThemeToggle } from '../../../shared/layout/ThemeToggle.jsx';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { ConfirmAction } from '../../../shared/ui/ConfirmAction.jsx';
+import { ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import {
   UNIVERSITIES_KEY,
   onboardUniversity,
@@ -34,6 +35,7 @@ export default function AdminConsole() {
   const [rowError, setRowError] = useState(null);
   const [formError, setFormError] = useState(null);
   const [onboarded, setOnboarded] = useState(null);
+  const [pendingDeactivation, setPendingDeactivation] = useState(null);
 
   const universities = useUniversities(status === 'admin');
 
@@ -74,21 +76,9 @@ export default function AdminConsole() {
   const syncingId = sync.isPending ? sync.variables : null;
   const togglingId = setActive.isPending ? setActive.variables?.id : null;
 
-  const toggleActive = (university) => {
-    if (
-      university.is_active &&
-      !window.confirm(
-        `Deactivate ${university.name ?? university.sis_university_id}? ` +
-          'Its users will no longer be able to use Mrsad until it is activated again.',
-      )
-    ) {
-      return;
-    }
-    setActive.mutate({ id: university.id, is_active: !university.is_active });
-  };
-
   return (
     <div className="shell admin">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <header className="site-header">
         <div className="site-header-inner">
           <div className="brand">Mrsad · Platform administration</div>
@@ -100,7 +90,7 @@ export default function AdminConsole() {
           </div>
         </div>
       </header>
-      <main className="content">
+      <main id="main-content" className="content" tabIndex={-1}>
         <div className="page-intro">
           <h1>Universities</h1>
           <p className="meta">
@@ -118,13 +108,13 @@ export default function AdminConsole() {
           <ErrorMessage error={universities.error} />
           <ErrorMessage error={rowError} />
 
-          {universities.isLoading && <p className="notice">Loading universities…</p>}
+          {universities.isLoading && <Loading>Loading universities…</Loading>}
           {!universities.isLoading && !universities.error && rows.length === 0 && (
             <p className="notice">No universities yet. Onboard the first one below.</p>
           )}
 
           {rows.length > 0 && (
-            <div className="table-wrap">
+            <ScrollRegion label="Onboarded universities">
               <table className="data">
                 <thead>
                   <tr>
@@ -175,7 +165,10 @@ export default function AdminConsole() {
                             <button
                               type="button"
                               className={university.is_active ? 'danger-outline' : undefined}
-                              onClick={() => toggleActive(university)}
+                              onClick={() => {
+                                if (university.is_active) setPendingDeactivation(university);
+                                else setActive.mutate({ id: university.id, is_active: true });
+                              }}
                               disabled={toggling}
                             >
                               {university.is_active ? 'Deactivate' : 'Activate'}
@@ -187,9 +180,22 @@ export default function AdminConsole() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollRegion>
           )}
         </section>
+        {pendingDeactivation && (
+          <ConfirmAction
+            title={`Deactivate ${pendingDeactivation.name ?? pendingDeactivation.sis_university_id}?`}
+            action="Deactivate"
+            onCancel={() => setPendingDeactivation(null)}
+            onConfirm={() => {
+              setActive.mutate({ id: pendingDeactivation.id, is_active: false });
+              setPendingDeactivation(null);
+            }}
+          >
+            Its users will lose access to Mrsad until the university is activated again.
+          </ConfirmAction>
+        )}
 
         <section className="admin-section card" aria-labelledby="onboard-label">
           <SectionLabel>

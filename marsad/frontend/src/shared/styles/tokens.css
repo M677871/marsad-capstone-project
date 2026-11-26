@@ -1,10 +1,5 @@
-/* Design tokens taken from docs/ui-ux/dashboard-design-reference.png: an off-white ground,
-   white cards with a thin warm-grey border and generous radius, small uppercase labels with
-   letter-spacing, and green status pills. The accent is deliberately black on the light theme
-   and white on the dark one, not the reference's teal (the team's choice). Where the image and
-   the spec disagree, the spec wins (see global.css and Dashboard.jsx: an empty day renders nothing at all). */
-
 :root {
+  color-scheme: light;
   --bg: #f8f7f4;
   --surface: #ffffff;
   --surface-muted: #f2f0ec;
@@ -15,22 +10,36 @@
   --accent-contrast: #ffffff;
   --success-bg: #e7f3e9;
   --success-text: #2e7d46;
+  --success-ink: color-mix(in srgb, var(--success-text) 95%, var(--text));
   --warning-bg: #fdf1dd;
   --warning-text: #8a5a11;
   --danger-bg: #fbe9e7;
   --danger-text: #a3271c;
 
-  --radius: 16px;
-  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-sm: 8px;
   --shadow: 0 1px 2px rgb(20 20 15 / 4%);
+  --shadow-raised: 0 8px 24px rgb(20 20 15 / 14%);
+  --scrim: rgb(20 20 15 / 45%);
+  --control-border: color-mix(in srgb, var(--text-muted) 77%, var(--surface));
+  --muted-strong: color-mix(in srgb, var(--text-muted) 92%, var(--text));
+  --motion-fast: 140ms ease;
+  --target: 2.75rem;
+  --space-xs: 0.375rem;
+  --space-sm: 0.625rem;
   --space: 1rem;
-  /* One column for the header and the page below it, so their edges always line up. */
-  --content-max: 1040px;
-  --gutter: 2rem;
+  --space-lg: 1.5rem;
+  --section-gap: clamp(1.25rem, 3vw, 2rem);
+  --card-padding: clamp(0.875rem, 2.4vw, 1.375rem);
+  --content-max: 72rem;
+  --gutter: clamp(0.875rem, 3.2vw, 2rem);
   --font: 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-sm: 0.875rem;
+  --title: clamp(1.75rem, 1.38rem + 1.45vw, 2.45rem);
 }
 
 [data-theme='dark'] {
+  color-scheme: dark;
   --bg: #161614;
   --surface: #1f1f1d;
   --surface-muted: #262624;
@@ -46,4 +55,5 @@
   --danger-bg: #3a1f1c;
   --danger-text: #f0a79c;
   --shadow: none;
+  --shadow-raised: 0 8px 24px rgb(0 0 0 / 32%);
 }

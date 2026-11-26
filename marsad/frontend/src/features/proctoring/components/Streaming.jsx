@@ -26,13 +26,13 @@ export function Streaming({ paired, code, onStop }) {
   const live = status === 'streaming';
   return (
     <main className="content narrow">
-      <h1>Room camera</h1>
-      <p className="meta">
-        Paired as <strong>{paired.label}</strong>.
-      </p>
+      <div className="page-intro">
+        <h1>Room camera</h1>
+        <p className="meta">Paired as <strong>{paired.label}</strong>.</p>
+      </div>
       <ErrorMessage error={error} />
 
-      <div className="camera">
+      <div className="camera card">
         <video ref={videoRef} playsInline muted aria-label="Room camera" />
         <div className="row">
           {live ? (
@@ -58,12 +58,14 @@ export function Streaming({ paired, code, onStop }) {
         )}
       </div>
 
-      <SectionLabel>This device</SectionLabel>
-      <p className="meta">
-        {frames} frames sent · {people} people in the last frame. Frames are analysed and
-        discarded, except a short clip around anything flagged, which is kept for the instructor to
-        review.
-      </p>
+      <section className="card" aria-label="This device">
+        <SectionLabel>This device</SectionLabel>
+        <p className="meta">
+          {frames} frames sent · {people} people in the last frame. Frames are analysed and
+          discarded, except a short clip around anything flagged, which is kept for the instructor to
+          review.
+        </p>
+      </section>
     </main>
   );
 }

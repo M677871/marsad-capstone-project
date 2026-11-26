@@ -58,7 +58,7 @@ export function LoginForm({ onSignedIn }) {
         />
       </label>
       <ErrorMessage error={error} />
-      <button type="submit" className="primary" disabled={submitting}>
+      <button type="submit" className="primary" disabled={submitting} aria-busy={submitting}>
         {submitting ? 'Signing in…' : 'Login'}
       </button>
     </form>

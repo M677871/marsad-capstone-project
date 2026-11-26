@@ -369,10 +369,14 @@ describe('the admin console', () => {
       'GET /api/admin/universities | Bearer admin-token',
     ]);
 
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     from = api.calls.length;
     await user.click(screen.getByRole('button', { name: 'Deactivate' }));
-    expect(confirm).toHaveBeenCalledOnce();
+    const dialog = screen.getByRole('dialog', { name: /Deactivate/ });
+    expect(api.calls).toHaveLength(from);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Deactivate' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Deactivate' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Deactivate' }));
     await expectCalls(api, from, [
       'PATCH /api/admin/universities/u-1 | Bearer admin-token | {"is_active":false}',
       'GET /api/admin/universities | Bearer admin-token',
@@ -555,6 +559,7 @@ describe('attendance', () => {
 
     from = api.calls.length;
     await user.click(screen.getByRole('button', { name: 'Remove' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remove session' }));
     await expectCalls(api, from, [
       'DELETE /api/adhoc-sessions/a-1 | Bearer sis-token',
       'GET /api/adhoc-sessions | Bearer sis-token',
@@ -685,6 +690,7 @@ describe('absence automation', () => {
 
     from = api.calls.length;
     await user.click(screen.getByRole('button', { name: 'Yes, drop Omar Haddad' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Drop student' }));
     expect(await screen.findByText('The SIS did not answer.')).toBeInTheDocument();
     await expectCalls(api, from, [
       'POST /api/drop-prompts/p-2/decision | Bearer sis-token | {"decision":"yes"}',
@@ -804,6 +810,7 @@ describe('face enrollment', () => {
 
     from = api.calls.length;
     await user.click(screen.getByRole('button', { name: 'Delete enrollment' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete enrollment' }));
     await expectCalls(api, from, [
       'DELETE /api/students/st-2/face-enrollment | Bearer sis-token',
       'GET /api/students | Bearer sis-token',
@@ -944,7 +951,7 @@ describe('reports', () => {
     });
     const client = renderPage('/reports', sisSession);
     const user = userEvent.setup();
-    await screen.findByRole('img', { name: /^Absences per student/ });
+    await screen.findByRole('group', { name: /^Absences per student/ });
     const date = await screen.findByLabelText('Date');
     await expectCalls(api, 0, [
       'GET /api/me | Bearer sis-token',

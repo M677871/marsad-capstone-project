@@ -18,17 +18,9 @@ export function UserMenu({ name, links }) {
     const onPointerDown = (event) => {
       if (!wrapper.current?.contains(event.target)) setOpen(false);
     };
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        trigger.current?.focus();
-      }
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
     };
   }, [open]);
 
@@ -47,6 +39,13 @@ export function UserMenu({ name, links }) {
     <div
       className="user-menu"
       ref={wrapper}
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') {
+          event.stopPropagation();
+          setOpen(false);
+          trigger.current?.focus();
+        }
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
@@ -64,17 +63,21 @@ export function UserMenu({ name, links }) {
           <path d="m6 9 6 6 6-6" />
         </svg>
       </button>
-      {open && (
-        <ul className="user-dropdown" id={panelId}>
-          {links.map(([to, label]) => (
-            <li key={to}>
-              <NavLink to={to} onClick={() => setOpen(false)}>
-                {label}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="user-dropdown" id={panelId} hidden={!open}>
+        {links.map(([to, label]) => (
+          <li key={to}>
+            <NavLink
+              to={to}
+              onClick={() => {
+                setOpen(false);
+                trigger.current?.focus();
+              }}
+            >
+              {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

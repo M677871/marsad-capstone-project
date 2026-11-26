@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading } from '../../../shared/ui/Pieces.jsx';
 import { automationConfigKey, saveAutomationConfig, useAutomationConfig } from '../services/automation.service.js';
 
 export function CourseAutomationForm({ courseId }) {
@@ -35,7 +35,11 @@ export function CourseAutomationForm({ courseId }) {
     },
   });
 
-  if (!values) return <p>Loading…</p>;
+  if (!values) {
+    return config.error
+      ? <ErrorMessage error={config.error} />
+      : <Loading>Loading absence thresholds…</Loading>;
+  }
 
   const number = (name) => ({
     type: 'number',

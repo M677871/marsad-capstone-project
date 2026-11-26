@@ -212,6 +212,7 @@ describe('drop decision prompts', () => {
     renderApp('/dashboard', { session: sisSession });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Yes, drop Sara Nassar/ }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Drop student' }));
 
     const post = calls.find((call) => call.method === 'POST');
     expect(post.path).toBe('/api/drop-prompts/p-1/decision');

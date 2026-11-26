@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { openEventStream } from '../../../shared/api/ws.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import FlagRow from './FlagRow.jsx';
 import { useFlagIncident } from '../services/clips.service.js';
 import { useCameraStream } from '../../../shared/hooks/useCameraStream.js';
@@ -199,37 +199,39 @@ export function LiveExam({ examId, onClosed }) {
       {events.length === 0 ? (
         <p className="meta">Nothing has been flagged.</p>
       ) : (
-        <table className="data" aria-label="Proctoring events">
-          <thead>
-            <tr>
-              <th>Time</th>
-              <th>Student</th>
-              <th>What was seen</th>
-              <th>Confidence</th>
-              <th>Clip</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {events.map((event) => (
-              <FlagRow
-                key={event.id}
-                examId={examId}
-                event={event}
-                pending={review.isPending}
-                onDecide={(decision) => review.mutate({ eventId: event.id, decision })}
-                cells={[
-                  <td key="time">{time(event.timestamp)}</td>,
-                  <td key="student">{event.student_name ?? <em>not identified</em>}</td>,
-                  <td key="what">{EVENT_LABEL[event.event_type] ?? event.event_type}</td>,
-                  <td key="confidence">
-                    {event.confidence != null ? event.confidence.toFixed(2) : '—'}
-                  </td>,
-                ]}
-              />
-            ))}
-          </tbody>
-        </table>
+        <ScrollRegion label="Proctoring events">
+          <table className="data" aria-label="Proctoring events">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Student</th>
+                <th>What was seen</th>
+                <th>Confidence</th>
+                <th>Clip</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {events.map((event) => (
+                <FlagRow
+                  key={event.id}
+                  examId={examId}
+                  event={event}
+                  pending={review.isPending}
+                  onDecide={(decision) => review.mutate({ eventId: event.id, decision })}
+                  cells={[
+                    <td key="time">{time(event.timestamp)}</td>,
+                    <td key="student">{event.student_name ?? <em>not identified</em>}</td>,
+                    <td key="what">{EVENT_LABEL[event.event_type] ?? event.event_type}</td>,
+                    <td key="confidence">
+                      {event.confidence != null ? event.confidence.toFixed(2) : '—'}
+                    </td>,
+                  ]}
+                />
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
 
       <SectionLabel>{arriving ? 'Arrived' : 'Register'}</SectionLabel>
@@ -238,42 +240,44 @@ export function LiveExam({ examId, onClosed }) {
           Nobody is absent yet — anyone not recognised when the grace window closes will be.
         </p>
       )}
-      <table className="data" aria-label="Exam register">
-        <tbody>
-          {students.map((student) => (
-            <tr key={student.student_id}>
-              <td>
-                {student.name} <span className="meta">{student.student_number}</span>
-              </td>
-              <td className="meta">{student.course.course_code}</td>
-              <td>
-                {student.status === 'present' && <StatusPill tone="success">present</StatusPill>}
-                {student.status === 'absent' && <StatusPill tone="danger">absent</StatusPill>}
-                {student.status === 'pending' &&
-                  (student.first_detected_at ? (
-                    <StatusPill tone="success">seen {time(student.first_detected_at)}</StatusPill>
-                  ) : (
-                    <StatusPill tone="neutral">not yet seen</StatusPill>
-                  ))}
-              </td>
-              <td>
-                {running && seated.has(student.student_id) && (
-                  <button
-                    type="button"
-                    aria-label={`Flag incident: ${student.name}`}
-                    disabled={flag.isPending}
-                    onClick={() =>
-                      raiseFlag({ student_id: student.student_id }, `${student.name}'s seat`)
-                    }
-                  >
-                    Flag incident
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ScrollRegion label="Exam register">
+        <table className="data" aria-label="Exam register">
+          <tbody>
+            {students.map((student) => (
+              <tr key={student.student_id}>
+                <td>
+                  {student.name} <span className="meta">{student.student_number}</span>
+                </td>
+                <td className="meta">{student.course.course_code}</td>
+                <td>
+                  {student.status === 'present' && <StatusPill tone="success">present</StatusPill>}
+                  {student.status === 'absent' && <StatusPill tone="danger">absent</StatusPill>}
+                  {student.status === 'pending' &&
+                    (student.first_detected_at ? (
+                      <StatusPill tone="success">seen {time(student.first_detected_at)}</StatusPill>
+                    ) : (
+                      <StatusPill tone="neutral">not yet seen</StatusPill>
+                    ))}
+                </td>
+                <td>
+                  {running && seated.has(student.student_id) && (
+                    <button
+                      type="button"
+                      aria-label={`Flag incident: ${student.name}`}
+                      disabled={flag.isPending}
+                      onClick={() =>
+                        raiseFlag({ student_id: student.student_id }, `${student.name}'s seat`)
+                      }
+                    >
+                      Flag incident
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
     </section>
   );
 }

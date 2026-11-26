@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 import { pairCamera } from '../services/proctoring.service.js';
 import { Streaming } from '../components/Streaming.jsx';
 
@@ -23,35 +23,40 @@ export default function CameraStation() {
 
   return (
     <main className="content narrow">
-      <h1>Room camera</h1>
-      <p className="meta">
-        Enter the pairing code from the exam page. This device will send frames for that exam and
-        nothing else — it cannot see the roster or the results.
-      </p>
-      <ErrorMessage error={error} />
-      <form
-        className="stack"
-        aria-label="Pair this camera"
-        onSubmit={(event) => {
-          event.preventDefault();
-          pair.mutate(code.trim().toUpperCase());
-        }}
-      >
-        <label>
-          Pairing code
-          <input
-            required
-            aria-label="Pairing code"
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-            autoComplete="off"
-            autoCapitalize="characters"
-          />
-        </label>
-        <button type="submit" className="primary" disabled={!code || pair.isPending}>
-          {pair.isPending ? 'Pairing…' : 'Pair'}
-        </button>
-      </form>
+      <div className="page-intro">
+        <h1>Room camera</h1>
+        <p className="meta">
+          Enter the pairing code shown on the exam page to connect this camera. This device can
+          send frames for that exam and cannot see the roster or the results.
+        </p>
+      </div>
+      <Card>
+        <ErrorMessage error={error} />
+        <form
+          className="stack"
+          aria-label="Pair this camera"
+          onSubmit={(event) => {
+            event.preventDefault();
+            pair.mutate(code.trim().toUpperCase());
+          }}
+        >
+          <label>
+            Pairing code
+            <input
+              required
+              aria-label="Pairing code"
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+            />
+          </label>
+          <button type="submit" className="primary" disabled={!code || pair.isPending} aria-busy={pair.isPending}>
+            {pair.isPending ? 'Pairing…' : 'Pair'}
+          </button>
+        </form>
+      </Card>
     </main>
   );
 }

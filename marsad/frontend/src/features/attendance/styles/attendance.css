@@ -1,17 +1,8 @@
 /* The attendance page: one intro, then "right now", then the waiting list and extra sessions,
    each its own block with the same rhythm. Colours and radii come from tokens.css only. */
 
-.page-intro h1 {
-  margin: 0 0 0.35rem;
-}
-
-.page-intro .meta {
-  margin: 0 0 1.75rem;
-  max-width: 46rem;
-}
-
 .attendance-block {
-  margin-bottom: 1.75rem;
+  margin-block-end: var(--section-gap);
 }
 
 /* The empty "right now": a quiet card that still points somewhere. */
@@ -47,16 +38,31 @@
 }
 
 /* Extra sessions: the list, then a form whose controls share one height and one baseline. */
-.extra-list {
-  margin-bottom: 1rem;
-}
-
-.extra-list td {
-  vertical-align: middle;
+.attendance-block .table-wrap + .extra-form {
+  margin-block-start: var(--space);
 }
 
 .extra-list .row-end {
   text-align: right;
+}
+
+.pending-list .meta {
+  display: block;
+  font-weight: 400;
+}
+
+@media (max-width: 479px) {
+  table.pending-list {
+    min-inline-size: 0;
+  }
+
+  table.pending-list :is(th, td) {
+    padding-inline: 0.45rem;
+  }
+
+  .pending-list button {
+    padding-inline: 0.55rem;
+  }
 }
 
 .extra-form .field-grow {
@@ -67,29 +73,10 @@
   width: 100%;
 }
 
-.extra-form input,
-.extra-form select,
-.extra-form button {
-  min-height: 2.5rem;
-  box-sizing: border-box;
-}
-
-.extra-form input[aria-invalid='true'] {
-  border-color: var(--danger-text);
-}
-
-.extra-form button:focus-visible,
-.extra-form input:focus-visible,
-.extra-form select:focus-visible,
-.empty-now a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .field-error {
   margin: 0.5rem 0 0;
   color: var(--danger-text);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .extra-added {
@@ -97,7 +84,7 @@
 }
 
 .section-intro {
-  margin: -0.4rem 0 1rem;
-  font-size: 13px;
+  margin: 0 0 var(--space);
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }

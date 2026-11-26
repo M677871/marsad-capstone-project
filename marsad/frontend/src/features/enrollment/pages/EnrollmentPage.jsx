@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
 import { useDebouncedValue } from '../hooks/useDebouncedValue.js';
-import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage, Loading, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useEnrollmentStudents } from '../services/enrollment.service.js';
 import { StudentSearch } from '../components/StudentSearch.jsx';
 import { StudentSelect } from '../components/StudentSelect.jsx';
@@ -26,10 +26,10 @@ export default function Enrollment() {
 
   if (me && me.role !== 'director') {
     return (
-      <main className="content">
+      <div className="feature-page">
         <h1>Face enrollment</h1>
-        <p>Only a director can enroll students.</p>
-      </main>
+        <p className="notice">Only a director can enroll students.</p>
+      </div>
     );
   }
 
@@ -42,12 +42,14 @@ export default function Enrollment() {
   };
 
   return (
-    <main className="content">
-      <h1>Face enrollment</h1>
-      <p className="meta">
-        Photos are used to compute a face signature and are then discarded. Mrsad stores the
-        signature, never the image, and none of this is sent to the SIS.
-      </p>
+    <div className="feature-page">
+      <div className="page-intro">
+        <h1>Face enrollment</h1>
+        <p className="meta">
+          Photos are used to compute a face signature and are then discarded. Mrsad stores the
+          signature, never the image, and none of this is sent to the SIS.
+        </p>
+      </div>
 
       <ErrorMessage error={students.error} />
 
@@ -60,34 +62,41 @@ export default function Enrollment() {
         </p>
       )}
 
-      <SectionLabel>Student</SectionLabel>
-      <StudentSearch
-        text={text}
-        onText={setText}
-        enrollment={enrollmentFilter}
-        onEnrollment={setEnrollmentFilter}
-        sectionId={sectionId}
-        onSection={setSectionId}
-      />
-      {searching ? (
-        <SearchResults
-          filters={{ q, enrollment: enrollmentFilter, sectionId }}
-          selected={selected}
-          pinned={pinned}
-          onChoose={choose}
+      <Card className="selection-card">
+        <SectionLabel>Student</SectionLabel>
+        <StudentSearch
+          text={text}
+          onText={setText}
+          enrollment={enrollmentFilter}
+          onEnrollment={setEnrollmentFilter}
+          sectionId={sectionId}
+          onSection={setSectionId}
         />
-      ) : (
-        <StudentSelect
-          rows={students.data?.students ?? []}
-          selected={selected}
-          pinned={pinned}
-          onChoose={choose}
-        />
+        {searching ? (
+          <SearchResults
+            filters={{ q, enrollment: enrollmentFilter, sectionId }}
+            selected={selected}
+            pinned={pinned}
+            onChoose={choose}
+          />
+        ) : students.isLoading ? (
+          <Loading>Loading students…</Loading>
+        ) : students.isSuccess && students.data.students.length === 0 ? (
+          <p className="notice">No students are available to enroll.</p>
+        ) : (
+          <StudentSelect
+            rows={students.data?.students ?? []}
+            selected={selected}
+            pinned={pinned}
+            onChoose={choose}
+          />
+        )}
+      </Card>
+      {chosen && (
+        <Card>
+          <StudentEnrollment key={chosen.student.id} row={chosen} />
+        </Card>
       )}
-
-      {
-}
-      {chosen && <StudentEnrollment key={chosen.student.id} row={chosen} />}
-    </main>
+    </div>
   );
 }

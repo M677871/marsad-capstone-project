@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { Card, ErrorMessage, Loading, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import {
   ATTENDANCE_KEY,
   startAttendanceSession,
@@ -49,11 +49,11 @@ export default function Attendance() {
           camera take the register, then review and finalize.
         </p>
       </div>
-      <ErrorMessage error={current.error} />
+      <ErrorMessage error={current.error ?? startSession.error} />
 
       <section className="attendance-block" aria-label="Right now">
         <SectionLabel>Right now</SectionLabel>
-        {current.isLoading && <p className="meta">Checking the schedule…</p>}
+        {current.isLoading && <Loading>Checking the schedule…</Loading>}
         {current.isSuccess && !session && <NoSessionNow />}
         {session && (
           <Card>
