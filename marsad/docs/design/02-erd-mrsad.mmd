@@ -1,0 +1,350 @@
+erDiagram
+    manual_override_log {
+        varchar performed_by
+        varchar performed_by_role
+        varchar action_type
+        varchar target_record_id
+        text reason
+        timestamptz timestamp
+        jsonb details
+        uuid id PK
+    }
+    platform_admins {
+        varchar email UK
+        varchar password_hash
+        timestamptz last_login_at
+        uuid id PK
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    universities {
+        varchar sis_university_id UK
+        varchar name
+        varchar timezone
+        boolean is_active
+        uuid onboarded_by FK
+        timestamptz last_sync_attempt_at
+        timestamptz last_synced_at
+        varchar last_sync_status
+        text last_sync_error
+        uuid id PK
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    courses {
+        uuid university_id FK
+        varchar sis_course_id
+        varchar course_code
+        varchar course_name
+        timestamptz synced_at
+        uuid id PK
+    }
+    exam_sessions {
+        uuid university_id FK
+        uuid_array course_section_ids
+        varchar created_by
+        timestamptz start_time
+        timestamptz scheduled_end
+        integer grace_minutes
+        varchar status
+        timestamptz pre_attendance_closed_at
+        timestamptz ended_at
+        uuid id PK
+        timestamptz created_at
+    }
+    instructors {
+        uuid university_id FK
+        varchar sis_instructor_id
+        varchar sis_user_id
+        varchar name
+        varchar email
+        varchar phone
+        timestamptz synced_at
+        uuid id PK
+    }
+    semesters {
+        uuid university_id FK
+        varchar sis_semester_id
+        varchar name
+        date start_date
+        date end_date
+        timestamptz synced_at
+        uuid id PK
+    }
+    students {
+        uuid university_id FK
+        varchar sis_student_id
+        varchar sis_user_id
+        varchar name
+        varchar student_number
+        varchar email
+        varchar phone
+        varchar status
+        timestamptz synced_at
+        uuid id PK
+    }
+    absence_automation_config {
+        uuid course_id FK,UK
+        integer warning_threshold
+        integer drop_threshold
+        integer re_ask_interval
+        varchar updated_by
+        uuid id PK
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    camera_tokens {
+        uuid exam_session_id FK
+        varchar code_hash UK
+        varchar label
+        varchar created_by
+        timestamptz expires_at
+        timestamptz revoked_at
+        uuid id PK
+        timestamptz created_at
+    }
+    confirmed_distinct_pairs {
+        uuid university_id FK
+        uuid student_a_id FK
+        uuid student_b_id FK
+        varchar confirmed_by
+        text reason
+        float similarity
+        uuid id PK
+        timestamptz created_at
+    }
+    course_sections {
+        uuid university_id FK
+        varchar sis_section_id
+        uuid course_id FK
+        uuid semester_id FK
+        uuid instructor_id FK
+        varchar section_name
+        varchar room
+        timestamptz synced_at
+        uuid id PK
+    }
+    face_embeddings {
+        uuid student_id FK
+        vector embedding
+        varchar model_version
+        uuid id PK
+        timestamptz created_at
+    }
+    face_photo_hashes {
+        uuid university_id FK
+        uuid student_id FK
+        varchar sha256
+        uuid id PK
+        timestamptz created_at
+    }
+    notifications_log {
+        varchar recipient_type
+        uuid recipient_id
+        varchar recipient_address
+        varchar channel
+        varchar type
+        varchar status
+        text error
+        varchar dedupe_key UK
+        uuid related_course_id FK
+        uuid related_student_id FK
+        timestamptz sent_at
+        uuid id PK
+        timestamptz created_at
+    }
+    proctoring_events {
+        uuid exam_session_id FK
+        uuid student_id FK
+        varchar camera_id
+        varchar event_type
+        float confidence
+        timestamptz timestamp
+        timestamptz ended_at
+        varchar flagged_by
+        varchar review_status
+        varchar reviewed_by
+        timestamptz reviewed_at
+        jsonb details
+        uuid id PK
+    }
+    absence_automation_state {
+        uuid student_id FK
+        uuid course_id FK
+        uuid semester_id FK
+        uuid section_id FK
+        timestamptz warning_sent_at
+        integer count_at_last_no
+        timestamptz dropped_at
+        uuid id PK
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    adhoc_attendance_sessions {
+        uuid section_id FK
+        uuid instructor_id FK
+        date date
+        time_without_time_zone start_time
+        time_without_time_zone end_time
+        uuid id PK
+        timestamptz created_at
+    }
+    drop_decision_prompts {
+        uuid student_id FK
+        uuid course_id FK
+        uuid section_id FK
+        uuid semester_id FK
+        integer absence_count
+        varchar status
+        text last_error
+        varchar decided_by
+        timestamptz decided_at
+        text reason
+        uuid id PK
+        timestamptz created_at
+    }
+    exam_pre_attendance {
+        uuid exam_session_id FK
+        uuid student_id FK
+        uuid course_id FK
+        uuid section_id FK
+        varchar status
+        timestamptz first_detected_at
+        float confidence
+        timestamptz notified_at
+        uuid id PK
+    }
+    instructor_assignments {
+        uuid instructor_id PK,FK
+        uuid section_id PK,FK
+        timestamptz synced_at
+    }
+    proctoring_clips {
+        uuid event_id FK,UK
+        uuid exam_session_id FK
+        uuid recording_id
+        varchar camera_id
+        varchar scope
+        varchar status
+        varchar storage_key
+        timestamptz started_at
+        timestamptz ended_at
+        float duration_seconds
+        float marker_seconds
+        bigint size_bytes
+        varchar failure_reason
+        varchar note
+        timestamptz purge_after
+        timestamptz purged_at
+        uuid id PK
+        timestamptz created_at
+    }
+    section_enrollments {
+        uuid section_id FK
+        uuid student_id FK
+        varchar status
+        timestamptz first_synced_at
+        timestamptz dropped_at
+        timestamptz synced_at
+        uuid id PK
+    }
+    section_schedule {
+        uuid section_id FK
+        varchar sis_schedule_id
+        varchar day_of_week
+        time_without_time_zone start_time
+        time_without_time_zone end_time
+        timestamptz synced_at
+        uuid id PK
+    }
+    attendance_sessions {
+        uuid university_id FK
+        uuid course_id FK
+        uuid_array section_ids
+        uuid instructor_id FK
+        varchar source
+        uuid adhoc_session_id FK
+        date session_date
+        timestamptz start_time
+        timestamptz end_time
+        varchar status
+        varchar started_by
+        timestamptz ended_at
+        timestamptz finalized_at
+        varchar finalized_by
+        uuid id PK
+        timestamptz created_at
+    }
+    proctoring_clip_access_log {
+        uuid clip_id FK
+        varchar accessed_by
+        varchar accessed_by_role
+        timestamptz accessed_at
+        bigint byte_start
+        bigint byte_end
+        uuid id PK
+    }
+    attendance {
+        uuid session_id FK
+        uuid student_id FK
+        uuid section_id FK
+        timestamptz timestamp
+        varchar status
+        float confidence
+        varchar marked_by
+        varchar review_status
+        uuid id PK
+        timestamptz updated_at
+        timestamptz created_at
+    }
+    adhoc_attendance_sessions |o--o{ attendance_sessions : "adhoc_session_id"
+    attendance_sessions ||--o{ attendance : "session_id"
+    course_sections ||--o{ absence_automation_state : "section_id"
+    course_sections ||--o{ adhoc_attendance_sessions : "section_id"
+    course_sections ||--o{ attendance : "section_id"
+    course_sections ||--o{ drop_decision_prompts : "section_id"
+    course_sections ||--o{ exam_pre_attendance : "section_id"
+    course_sections ||--o{ instructor_assignments : "section_id"
+    course_sections ||--o{ section_enrollments : "section_id"
+    course_sections ||--o{ section_schedule : "section_id"
+    courses |o--o{ notifications_log : "related_course_id"
+    courses ||--o{ absence_automation_config : "course_id"
+    courses ||--o{ absence_automation_state : "course_id"
+    courses ||--o{ attendance_sessions : "course_id"
+    courses ||--o{ course_sections : "course_id"
+    courses ||--o{ drop_decision_prompts : "course_id"
+    courses ||--o{ exam_pre_attendance : "course_id"
+    exam_sessions ||--o{ camera_tokens : "exam_session_id"
+    exam_sessions ||--o{ exam_pre_attendance : "exam_session_id"
+    exam_sessions ||--o{ proctoring_clips : "exam_session_id"
+    exam_sessions ||--o{ proctoring_events : "exam_session_id"
+    instructors |o--o{ attendance_sessions : "instructor_id"
+    instructors |o--o{ course_sections : "instructor_id"
+    instructors ||--o{ adhoc_attendance_sessions : "instructor_id"
+    instructors ||--o{ instructor_assignments : "instructor_id"
+    platform_admins |o--o{ universities : "onboarded_by"
+    proctoring_clips ||--o{ proctoring_clip_access_log : "clip_id"
+    proctoring_events ||--o{ proctoring_clips : "event_id"
+    semesters ||--o{ absence_automation_state : "semester_id"
+    semesters ||--o{ course_sections : "semester_id"
+    semesters ||--o{ drop_decision_prompts : "semester_id"
+    students |o--o{ notifications_log : "related_student_id"
+    students |o--o{ proctoring_events : "student_id"
+    students ||--o{ absence_automation_state : "student_id"
+    students ||--o{ attendance : "student_id"
+    students ||--o{ confirmed_distinct_pairs : "student_a_id"
+    students ||--o{ confirmed_distinct_pairs : "student_b_id"
+    students ||--o{ drop_decision_prompts : "student_id"
+    students ||--o{ exam_pre_attendance : "student_id"
+    students ||--o{ face_embeddings : "student_id"
+    students ||--o{ face_photo_hashes : "student_id"
+    students ||--o{ section_enrollments : "student_id"
+    universities ||--o{ attendance_sessions : "university_id"
+    universities ||--o{ confirmed_distinct_pairs : "university_id"
+    universities ||--o{ course_sections : "university_id"
+    universities ||--o{ courses : "university_id"
+    universities ||--o{ exam_sessions : "university_id"
+    universities ||--o{ face_photo_hashes : "university_id"
+    universities ||--o{ instructors : "university_id"
+    universities ||--o{ semesters : "university_id"
+    universities ||--o{ students : "university_id"

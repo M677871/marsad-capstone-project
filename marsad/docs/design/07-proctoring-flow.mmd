@@ -1,0 +1,47 @@
+sequenceDiagram
+    autonumber
+    actor I as Instructor
+    participant UI as Mrsad UI
+    participant C as Camera (webcam or paired room camera)
+    participant API as Mrsad API
+    participant W as Inference worker
+    participant DB as Mrsad DB
+    participant H as Event hub
+    participant K as Clip worker
+    participant T as Ticker
+
+    I->>UI: start an exam (sections, duration, grace minutes)
+    UI->>API: POST /api/exams
+    API->>DB: exam_sessions status pre_attendance, one pending row per student
+    opt extra room camera
+        I->>UI: issue a pairing code
+        C->>API: POST /api/exams/pair, then WS with the code
+    end
+    C->>API: WS /ws/camera bound to the exam
+    loop every frame
+        C->>API: JPEG frame
+        API->>K: frame into the camera's ring buffer (memory only)
+        API->>W: MTCNN faces + YOLO11n people and phones
+        alt pre_attendance
+            API->>DB: recognised student: arrival time, seat zone anchored
+            API->>H: exam.pre_attendance
+        else monitoring
+            API->>API: per seat: face not visible 25 s, more than one person 6 s, phone 3 s
+            API->>DB: proctoring_events, unreviewed (commit first)
+            API->>H: proctoring.event
+            H-->>UI: live alert for the instructor
+            API->>K: start the evidence clip
+            K->>DB: proctoring_clips ready
+            K->>H: proctoring.clip
+        end
+        API-->>C: ack
+    end
+    T->>DB: grace window over: recognised present, others absent
+    T->>DB: exam absences into the same absence state machine
+    T-->>UI: exam.state monitoring
+    I->>UI: watch the clip, Confirm or Dismiss
+    UI->>API: PATCH /api/exams/{exam}/events/{event}
+    API->>DB: review_status, reviewed_by, reviewed_at
+    I->>UI: End exam (or the ticker at the scheduled end)
+    UI->>API: GET /api/reports/exams/{exam}
+    API-->>UI: post-exam report: present, absent, flagged for review

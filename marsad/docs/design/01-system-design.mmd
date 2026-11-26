@@ -1,0 +1,45 @@
+flowchart TB
+    USERS["Director, Instructor, Student<br/>(university accounts, owned by the SIS)"]
+    ADMIN["Platform Admin<br/>(the one local Mrsad account)"]
+    SISADMIN["SIS staff"]
+
+    subgraph BROWSER["Browser"]
+        MUI["Mrsad UI (React + Vite)<br/>dashboard, attendance, proctoring, reports"]
+        CAM["Webcam or paired room camera<br/>JPEG frames"]
+        SUI["Mock SIS UI (React + Vite)<br/>plain data-entry console"]
+    end
+
+    USERS --> MUI
+    ADMIN --> MUI
+    USERS --> CAM
+    SISADMIN --> SUI
+
+    subgraph MRSAD["Mrsad backend (Python, FastAPI, one worker)"]
+        API["REST API /api/*"]
+        WS["WebSockets<br/>/ws/camera, /ws/events"]
+        POOL["Inference process pool<br/>MTCNN, InceptionResnetV1, YOLO11n"]
+        BG["Ticker, clip worker,<br/>notification outbox"]
+    end
+
+    subgraph SIS["Mock SIS (Node, Express, Prisma)"]
+        SAPI["SIS API<br/>login, RS256 tokens, rosters, timetable"]
+    end
+
+    MUI -- "HTTPS JSON" --> API
+    MUI <-- "live events" --> WS
+    CAM -- "one frame per ack" --> WS
+    SUI --> SAPI
+    WS --> POOL
+    API -- "login proxy, reads,<br/>the one drop write" --> SAPI
+
+    MDB[("Mrsad DB<br/>PostgreSQL 17 + pgvector")]
+    SDB[("SIS DB<br/>PostgreSQL 17")]
+    FILES[("Evidence clips<br/>files on disk")]
+    MAIL["SMTP and Twilio WhatsApp"]
+
+    API --> MDB
+    WS --> MDB
+    BG --> MDB
+    BG --> FILES
+    BG --> MAIL
+    SAPI --> SDB

@@ -1,0 +1,51 @@
+sequenceDiagram
+    autonumber
+    actor I as Instructor
+    participant UI as Mrsad UI
+    participant API as Mrsad API
+    participant W as Inference worker
+    participant DB as Mrsad DB
+    participant H as Event hub
+    participant N as Outbox (email, WhatsApp)
+
+    I->>UI: open Attendance
+    UI->>API: GET /api/attendance/current
+    API->>DB: schedule or extra session happening now (university timezone)
+    API-->>UI: the one current session (no course picker)
+    I->>UI: Take attendance
+    UI->>API: POST /api/attendance/sessions (session key)
+    API->>DB: attendance_sessions status active
+    UI->>API: WS /ws/camera: first message auth, then bind to the session
+    UI->>API: WS /ws/events: first message auth
+    loop every frame, the next one 400 ms after the ack
+        UI->>API: JPEG frame
+        API->>W: embed every face
+        W-->>API: boxes and 512-number vectors
+        API->>DB: pgvector search over this roster
+        API->>API: decide, twin rule, two-photo agreement, 0.70 level, K of T
+        alt 3 accepts within 10 s
+            API->>DB: present row, marked_by ai, confidence (commit)
+            API->>H: attendance.marked
+            H-->>UI: live update
+        else borderline
+            API->>H: attendance.suggestion
+            H-->>UI: Accept or Dismiss
+        end
+        API-->>UI: ack
+    end
+    I->>UI: confirm, change a mark, answer suggestions
+    UI->>API: PATCH or POST records (changes logged in manual_override_log)
+    I->>UI: End session (or the ticker ends it at the scheduled time)
+    UI->>API: POST /end
+    I->>UI: Finalize
+    UI->>API: POST /finalize
+    API->>DB: absent rows for everyone without a record, session finalized
+    API->>DB: absence state machine per absence (count derived, row locked)
+    alt count reached the warning threshold (once ever)
+        API->>DB: notifications_log pending
+        API->>N: after the commit: email and WhatsApp to student and instructor
+        N->>DB: sent or failed with the reason
+    end
+    opt count reached the drop threshold
+        API->>H: drop prompt (in the platform only, never emailed)
+    end
