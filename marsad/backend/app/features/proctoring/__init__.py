@@ -13,6 +13,10 @@ if TYPE_CHECKING:
     from app.features.proctoring.clips.routes import router as clips_router
     from app.features.proctoring.clips.services import clip_hooks as clip_hooks
     from app.features.proctoring.clips.services import clip_service as clip_service
+    from app.features.proctoring.controllers.camera_stream import open_live_exam as open_live_exam
+    from app.features.proctoring.controllers.camera_stream import (
+        stream_exam_frames as stream_exam_frames,
+    )
     from app.features.proctoring.jobs import close_due_grace_windows as close_due_grace_windows
     from app.features.proctoring.jobs import end_overdue_exams as end_overdue_exams
     from app.features.proctoring.models import CameraToken as CameraToken
@@ -20,10 +24,6 @@ if TYPE_CHECKING:
     from app.features.proctoring.models import ExamSession as ExamSession
     from app.features.proctoring.models import ProctoringEvent as ProctoringEvent
     from app.features.proctoring.routes import router as router
-    from app.features.proctoring.routes.camera_stream import open_live_exam as open_live_exam
-    from app.features.proctoring.routes.camera_stream import (
-        stream_exam_frames as stream_exam_frames,
-    )
     from app.features.proctoring.services import exam_service as exam_service
     from app.features.proctoring.services.live_exam_registry import (
         LiveExamRegistry as LiveExamRegistry,
@@ -67,9 +67,9 @@ __getattr__ = lazy_exports(
         "close_due_grace_windows": f"{_P}.jobs:close_due_grace_windows",
         "end_overdue_exams": f"{_P}.jobs:end_overdue_exams",
         "exam_service": f"{_P}.services.exam_service",
-        "open_live_exam": f"{_P}.routes.camera_stream:open_live_exam",
+        "open_live_exam": f"{_P}.controllers.camera_stream:open_live_exam",
         "router": f"{_P}.routes:router",
         "run_purge": f"{_P}.clips.jobs.clip_worker:run_purge",
-        "stream_exam_frames": f"{_P}.routes.camera_stream:stream_exam_frames",
+        "stream_exam_frames": f"{_P}.controllers.camera_stream:stream_exam_frames",
     },
 )

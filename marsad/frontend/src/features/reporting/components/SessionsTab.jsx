@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
 import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
@@ -58,13 +58,22 @@ export default function SessionsTab({ filters, table, openSession, onOpenSession
     },
     {
       key: 'open',
-      label: 'Session',
+      label: 'Register',
       required: true,
-      render: (row) => (
-        <button type="button" onClick={() => onOpenSession(row.session.session_id)}>
-          Open session
-        </button>
-      ),
+      // It shows who was present and absent; it never reopens or changes the session.
+      render: (row) => {
+        const open = openSession === row.session.session_id;
+        return (
+          <button
+            type="button"
+            className={open ? 'is-open' : undefined}
+            aria-pressed={open}
+            onClick={() => onOpenSession(open ? '' : row.session.session_id)}
+          >
+            {open ? 'Viewing' : 'View register'}
+          </button>
+        );
+      },
     },
   ];
 
@@ -113,6 +122,16 @@ function SessionReport({ sessionId, onClose }) {
   const [state, setState] = useState(() => initialTable());
   const result = useSessionStudents(sessionId, state);
   const header = result.data?.session;
+  const panel = useRef(null);
+
+  // The register opens below the sessions table, usually off-screen: bring it into view and move
+  // keyboard focus to it, so choosing a session visibly does something.
+  useEffect(() => {
+    const node = panel.current;
+    if (!node) return;
+    node.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    node.focus({ preventScroll: true });
+  }, [sessionId]);
 
   const columns = [
     { key: 'name', label: 'Student', required: true, sortable: true, render: (row) => row.name },
@@ -146,9 +165,20 @@ function SessionReport({ sessionId, onClose }) {
   ];
 
   return (
-    <div className="card">
+    <div
+      className="card session-register"
+      ref={panel}
+      tabIndex={-1}
+      role="region"
+      aria-label="Session register"
+    >
       <div className="row">
-        <SectionLabel>Session</SectionLabel>
+        <SectionLabel>Session register</SectionLabel>
+        {header && (
+          <StatusPill tone={STATUS_TONE[header.session.status]}>
+            {STATUS_TEXT[header.session.status]}
+          </StatusPill>
+        )}
         {header && (
           <span className="meta">
             {shortDate(header.session.session_date)} {onlyTime(header.session.start_time)} ·{' '}

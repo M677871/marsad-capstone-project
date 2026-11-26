@@ -226,8 +226,11 @@ describe('the report workspace', () => {
     mockApi(routes());
     renderApp('/reports', { session: sisSession });
     const summary = await screen.findByRole('region', { name: 'Summary' });
-    expect(within(summary).getByText('At or above drop')).toBeInTheDocument();
     expect(within(summary).getByText(/warning at 1, drop at 2/)).toBeInTheDocument();
+    // The standing chart names each part in words and counts, never by colour alone.
+    const standing = await screen.findByRole('figure', { name: 'Students by absence standing' });
+    expect(within(standing).getByText('At or above drop')).toBeInTheDocument();
+    expect(within(standing).getByText('Below warning')).toBeInTheDocument();
   });
 
   it('marks every matrix cell with a symbol and words, and explains it on focus', async () => {
@@ -333,7 +336,7 @@ describe('the report workspace', () => {
     const user = userEvent.setup();
     const sessions = await screen.findByRole('table', { name: 'Sessions' });
 
-    await user.click(await within(sessions).findByRole('button', { name: 'Open session' }));
+    await user.click(await within(sessions).findByRole('button', { name: 'View register' }));
     const register = await screen.findByRole('table', { name: 'Session register' });
     expect(await within(register).findByRole('row', { name: /Karim Aoun/ })).toHaveTextContent('Absent');
     expect(within(register).getByRole('row', { name: /Sara Nassar/ })).toHaveTextContent('AI');

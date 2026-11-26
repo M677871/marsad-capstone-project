@@ -16,39 +16,83 @@ import {
 
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
+// Suggestions only: any IANA name is accepted, and the API is the one that validates it.
+const COMMON_TIMEZONES = [
+  'Asia/Beirut',
+  'Asia/Dubai',
+  'Asia/Riyadh',
+  'Africa/Cairo',
+  'Europe/London',
+  'Europe/Paris',
+  'America/New_York',
+  'UTC',
+];
+
+/**
+ * Onboarding a university (spec §4.1): the admin registers a university that exists in the SIS
+ * and sets the timezone its schedules are read in. Branding stays in the SIS.
+ */
 export default function AdminConsole() {
   const { status, request, signOut } = useAuth();
   const queryClient = useQueryClient();
   const [form, setForm] = useState({ sis_university_id: '', timezone: 'Asia/Beirut' });
-  const [error, setError] = useState(null);
+  // A row action's error shows above the table, the form's own error beside the form.
+  const [rowError, setRowError] = useState(null);
+  const [formError, setFormError] = useState(null);
+  const [onboarded, setOnboarded] = useState(null);
 
   const universities = useUniversities(status === 'admin');
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: UNIVERSITIES_KEY });
   const onboard = useMutation({
     mutationFn: (body) => onboardUniversity(request, body),
-    onSuccess: () => {
+    onSuccess: (result) => {
       setForm({ sis_university_id: '', timezone: form.timezone });
-      setError(null);
+      setFormError(null);
+      setOnboarded(result?.university?.name ?? result?.university?.sis_university_id ?? null);
       refresh();
     },
-    onError: setError,
+    onError: (error) => {
+      setOnboarded(null);
+      setFormError(error);
+    },
   });
   const sync = useMutation({
     mutationFn: (id) => syncUniversity(request, id),
     onSuccess: () => {
-      setError(null);
+      setRowError(null);
       refresh();
     },
-    onError: setError,
+    onError: setRowError,
   });
   const setActive = useMutation({
     mutationFn: ({ id, is_active }) => setUniversityActive(request, id, is_active),
-    onSuccess: refresh,
-    onError: setError,
+    onSuccess: () => {
+      setRowError(null);
+      refresh();
+    },
+    onError: setRowError,
   });
 
+  // Signing out (or arriving without a session) lands on the home page, which offers both logins.
   if (status !== 'admin') return <Navigate to="/" replace />;
+
+  const rows = universities.data ?? [];
+  const syncingId = sync.isPending ? sync.variables : null;
+  const togglingId = setActive.isPending ? setActive.variables?.id : null;
+
+  const toggleActive = (university) => {
+    if (
+      university.is_active &&
+      !window.confirm(
+        `Deactivate ${university.name ?? university.sis_university_id}? ` +
+          'Its users will no longer be able to use Mrsad until it is activated again.',
+      )
+    ) {
+      return;
+    }
+    setActive.mutate({ id: university.id, is_active: !university.is_active });
+  };
 
   return (
     <div className="shell admin">
@@ -64,96 +108,171 @@ export default function AdminConsole() {
         </div>
       </header>
       <main className="content">
-        <h1>Universities</h1>
-        <ErrorMessage error={error} />
-        <ErrorMessage error={universities.error} />
+        <div className="page-intro">
+          <h1>Universities</h1>
+          <p className="meta">
+            Universities that use Mrsad. Their people, courses and schedules are synced from each
+            university&apos;s SIS.
+          </p>
+        </div>
 
-        {universities.data?.length > 0 && (
-          <table className="data">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>SIS id</th>
-                <th>Timezone</th>
-                <th>Status</th>
-                <th>Last sync</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {universities.data.map((university) => (
-                <tr key={university.id}>
-                  <td>{university.name ?? <em>not synced yet</em>}</td>
-                  <td>{university.sis_university_id}</td>
-                  <td>{university.timezone}</td>
-                  <td>
-                    <StatusPill tone={university.is_active ? 'success' : 'neutral'}>
-                      {university.is_active ? 'active' : 'inactive'}
-                    </StatusPill>
-                  </td>
-                  <td>
-                    {university.last_sync_status === 'failed' ? (
-                      <span className="error">Failed: {university.last_sync_error}</span>
-                    ) : (
-                      when(university.last_synced_at)
-                    )}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => sync.mutate(university.id)}
-                      disabled={sync.isPending}
-                    >
-                      Sync now
-                    </button>{' '}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActive.mutate({ id: university.id, is_active: !university.is_active })
-                      }
-                    >
-                      {university.is_active ? 'Deactivate' : 'Activate'}
-                    </button>
-                  </td>
-                </tr>
+        <section className="admin-section" aria-labelledby="universities-label">
+          <SectionLabel>
+            <span id="universities-label">
+              Onboarded{rows.length > 0 ? ` · ${rows.length}` : ''}
+            </span>
+          </SectionLabel>
+          <ErrorMessage error={universities.error} />
+          <ErrorMessage error={rowError} />
+
+          {universities.isLoading && <p className="notice">Loading universities…</p>}
+          {!universities.isLoading && !universities.error && rows.length === 0 && (
+            <p className="notice">No universities yet. Onboard the first one below.</p>
+          )}
+
+          {rows.length > 0 && (
+            <div className="table-wrap">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">SIS id</th>
+                    <th scope="col">Timezone</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Last sync</th>
+                    <th scope="col">
+                      <span className="visually-hidden">Actions</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((university) => {
+                    const syncing = syncingId === university.id;
+                    const toggling = togglingId === university.id;
+                    return (
+                      <tr key={university.id}>
+                        <td>{university.name ?? <em className="meta">not synced yet</em>}</td>
+                        <td className="mono">{university.sis_university_id}</td>
+                        <td>{university.timezone}</td>
+                        <td>
+                          <StatusPill tone={university.is_active ? 'success' : 'neutral'}>
+                            {university.is_active ? 'active' : 'inactive'}
+                          </StatusPill>
+                        </td>
+                        <td>
+                          {university.last_sync_status === 'failed' ? (
+                            <div className="sync-failed">
+                              <StatusPill tone="danger">failed</StatusPill>
+                              <span className="meta">{university.last_sync_error}</span>
+                            </div>
+                          ) : (
+                            when(university.last_synced_at)
+                          )}
+                        </td>
+                        <td>
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              onClick={() => sync.mutate(university.id)}
+                              disabled={syncing}
+                              aria-busy={syncing}
+                            >
+                              {syncing ? 'Syncing…' : 'Sync now'}
+                            </button>
+                            <button
+                              type="button"
+                              className={university.is_active ? 'danger-outline' : undefined}
+                              onClick={() => toggleActive(university)}
+                              disabled={toggling}
+                            >
+                              {university.is_active ? 'Deactivate' : 'Activate'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="admin-section card" aria-labelledby="onboard-label">
+          <SectionLabel>
+            <span id="onboard-label">Onboard a university</span>
+          </SectionLabel>
+          <p className="meta">
+            The university&apos;s name and logo always come from the SIS; the timezone decides how
+            its schedules are read.
+          </p>
+          <form
+            className="stack onboard-form"
+            aria-label="Onboard university"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setOnboarded(null);
+              onboard.mutate({
+                sis_university_id: form.sis_university_id.trim(),
+                timezone: form.timezone.trim(),
+              });
+            }}
+          >
+            <div className="field field-wide">
+              <label>
+                SIS university id
+                <input
+                  required
+                  className="mono"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="e.g. 52bd6972-183b-4b3f-a7de-014a9e4375d8"
+                  aria-describedby="sis-id-hint"
+                  value={form.sis_university_id}
+                  onChange={(e) => setForm({ ...form, sis_university_id: e.target.value })}
+                />
+              </label>
+              <span id="sis-id-hint" className="field-hint">
+                The id the SIS prints when the university is created.
+              </span>
+            </div>
+            <div className="field">
+              <label>
+                Timezone (IANA)
+                <input
+                  required
+                  list="timezone-options"
+                  autoComplete="off"
+                  aria-describedby="timezone-hint"
+                  value={form.timezone}
+                  onChange={(e) => setForm({ ...form, timezone: e.target.value })}
+                />
+              </label>
+              <span id="timezone-hint" className="field-hint">
+                For example Asia/Beirut.
+              </span>
+            </div>
+            <datalist id="timezone-options">
+              {COMMON_TIMEZONES.map((zone) => (
+                <option key={zone} value={zone} />
               ))}
-            </tbody>
-          </table>
-        )}
-
-        <SectionLabel>Onboard a university</SectionLabel>
-        <form
-          className="stack"
-          aria-label="Onboard university"
-          onSubmit={(event) => {
-            event.preventDefault();
-            onboard.mutate(form);
-          }}
-        >
-          <label>
-            SIS university id
-            <input
-              required
-              value={form.sis_university_id}
-              onChange={(e) => setForm({ ...form, sis_university_id: e.target.value })}
-            />
-          </label>
-          <label>
-            Timezone (IANA)
-            <input
-              required
-              value={form.timezone}
-              onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-            />
-          </label>
-          <button type="submit" className="primary" disabled={onboard.isPending}>
-            Onboard and sync
-          </button>
-        </form>
-        <p className="meta">
-          The university&apos;s name and logo always come from the SIS; the timezone decides how
-          its schedules are read.
-        </p>
+            </datalist>
+            <button
+              type="submit"
+              className="primary"
+              disabled={onboard.isPending}
+              aria-busy={onboard.isPending}
+            >
+              {onboard.isPending ? 'Onboarding…' : 'Onboard and sync'}
+            </button>
+          </form>
+          <ErrorMessage error={formError} />
+          {onboarded && (
+            <p role="status" className="success">
+              {onboarded} is onboarded and synced.
+            </p>
+          )}
+        </section>
       </main>
       <Footer plain />
     </div>

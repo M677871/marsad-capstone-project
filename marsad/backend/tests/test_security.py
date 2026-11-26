@@ -109,7 +109,9 @@ async def test_a_burst_of_wrong_passwords_gets_the_allowance_and_no_more(
         time.sleep(0.2)
         return real_verify(password, password_hash)
 
-    monkeypatch.setattr("app.features.admin.routes.admin_routes.verify_password", slow_verify)
+    monkeypatch.setattr(
+        "app.features.admin.controllers.admin_controller.verify_password", slow_verify
+    )
     limit = api.settings.admin_login_max_failures
     burst = await asyncio.gather(
         *(

@@ -369,8 +369,11 @@ describe('the admin console', () => {
       'GET /api/admin/universities | Bearer admin-token',
     ]);
 
+    // Deactivating asks first; the PATCH goes out only once the admin confirms.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     from = api.calls.length;
     await user.click(screen.getByRole('button', { name: 'Deactivate' }));
+    expect(confirm).toHaveBeenCalledOnce();
     await expectCalls(api, from, [
       'PATCH /api/admin/universities/u-1 | Bearer admin-token | {"is_active":false}',
       'GET /api/admin/universities | Bearer admin-token',
@@ -533,9 +536,12 @@ describe('attendance', () => {
       'GET /api/sections | Bearer sis-token',
       'GET /api/adhoc-sessions | Bearer sis-token',
       'GET /api/attendance/current | Bearer sis-token',
+      // Nothing is on right now, so the page also reads today's timetable to say what comes next.
+      'GET /api/dashboard/today | Bearer sis-token',
     ]);
 
     await user.selectOptions(within(form).getByLabelText('Course and section'), 's-1');
+    await user.clear(within(form).getByLabelText('Date'));
     await user.type(within(form).getByLabelText('Date'), '2026-09-26');
     await user.type(within(form).getByLabelText('Start'), '10:00');
     await user.type(within(form).getByLabelText('End'), '11:30');
@@ -544,16 +550,21 @@ describe('attendance', () => {
     await expectCalls(api, from, [
       'POST /api/adhoc-sessions | Bearer sis-token | {"section_id":"s-1","date":"2026-09-26","start_time":"10:00","end_time":"11:30"}',
       'GET /api/adhoc-sessions | Bearer sis-token',
+      'GET /api/dashboard/today | Bearer sis-token',
       'GET /api/attendance/current | Bearer sis-token',
     ]);
+    expect(screen.getByRole('status')).toHaveTextContent('Extra session added.');
 
     from = api.calls.length;
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     await expectCalls(api, from, [
       'DELETE /api/adhoc-sessions/a-1 | Bearer sis-token',
       'GET /api/adhoc-sessions | Bearer sis-token',
+      'GET /api/dashboard/today | Bearer sis-token',
       'GET /api/attendance/current | Bearer sis-token',
     ]);
+    // The "added" confirmation is about the last action, so removing one clears it.
+    expect(screen.queryByText('Extra session added.')).not.toBeInTheDocument();
   });
 
   it('opens a session that is waiting to be finalized', async () => {
@@ -578,6 +589,8 @@ describe('attendance', () => {
       'GET /api/sections | Bearer sis-token',
       'GET /api/adhoc-sessions | Bearer sis-token',
       'GET /api/attendance/current | Bearer sis-token',
+      // Nothing is on right now, so the page also reads today's timetable to say what comes next.
+      'GET /api/dashboard/today | Bearer sis-token',
     ]);
 
     const from = api.calls.length;
@@ -592,6 +605,7 @@ describe('attendance', () => {
       '["attendance","pending"] | enabled=undefined | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["sections"] | enabled=undefined | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["adhoc-sessions"] | enabled=undefined | refetchInterval=undefined | staleTime=undefined | retry=false',
+      '["dashboard","today"] | enabled=undefined | refetchInterval=60000 | staleTime=undefined | retry=false',
       '["attendance","session","sess-0"] | enabled=undefined | refetchInterval=15000 | staleTime=undefined | retry=false',
     ]);
   });
@@ -934,16 +948,18 @@ describe('reports', () => {
     });
     const client = renderPage('/reports', sisSession);
     const user = userEvent.setup();
-    await screen.findByRole('table', { name: 'Absences this semester' });
+    await screen.findByRole('img', { name: /^Absences per student/ });
     const date = await screen.findByLabelText('Date');
     await expectCalls(api, 0, [
       'GET /api/me | Bearer sis-token',
       'GET /api/branding | Bearer sis-token',
       'GET /api/reports/history | Bearer sis-token',
       'GET /api/reports/sections?semester_id=sem-1&course_id=c-1 | Bearer sis-token',
-      'GET /api/reports/overview?semester_id=sem-1&course_id=c-1 | Bearer sis-token',
+      // The attendance-per-session chart reads every session of the scope, oldest first.
+      'GET /api/reports/sessions?semester_id=sem-1&course_id=c-1&page=1&page_size=200&sort=start_time&dir=asc | Bearer sis-token',
       'GET /api/reports/semester?course_id=c-1&semester_id=sem-1 | Bearer sis-token',
       'GET /api/reports/daily?course_id=c-1&date=TODAY | Bearer sis-token',
+      'GET /api/reports/overview?semester_id=sem-1&course_id=c-1 | Bearer sis-token',
     ], dated);
     expectCached(client, [
       '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
@@ -951,6 +967,7 @@ describe('reports', () => {
       '["reports-sections",""] | unobserved',
       '["reports-sections","?semester_id=sem-1&course_id=c-1"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["reports-overview","?semester_id=sem-1&course_id=c-1"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
+      '["reports-sessions","?semester_id=sem-1&course_id=c-1&page=1&page_size=200&sort=start_time&dir=asc"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["report-semester","c-1","sem-1"] | enabled=undefined | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["report-daily","c-1","TODAY"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
     ], dated);
@@ -967,6 +984,7 @@ describe('reports', () => {
       '["reports-sections",""] | unobserved',
       '["reports-sections","?semester_id=sem-1&course_id=c-1"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["reports-overview","?semester_id=sem-1&course_id=c-1"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
+      '["reports-sessions","?semester_id=sem-1&course_id=c-1&page=1&page_size=200&sort=start_time&dir=asc"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["report-semester","c-1","sem-1"] | enabled=undefined | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["report-daily","c-1","TODAY"] | unobserved',
       '["report-daily","c-1",""] | unobserved',

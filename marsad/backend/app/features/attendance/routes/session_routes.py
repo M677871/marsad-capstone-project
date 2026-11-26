@@ -1,165 +1,45 @@
-import uuid
+"""Route table: each path mapped to its handler in session_controller."""
 
-from fastapi import APIRouter, BackgroundTasks, Request, status
+from fastapi import APIRouter, status
 
-from app.core.dependencies import (
-    AppSettings,
-    DBSession,
-    Now,
-    TeachingUser,
-    get_channels,
-    get_event_hub,
-    get_sessionmaker,
-)
-from app.core.errors import APIError
-from app.core.notifications import outbox as notifications
-from app.features.absence_automation import state_machine as absence_automation
-from app.features.attendance.dependencies import get_live_sessions
+from app.features.attendance.controllers import session_controller
 from app.features.attendance.dto import (
     AttendanceSessionResponse,
     FinalizeResponse,
     LiveSessionResponse,
     PendingSessionResponse,
-    StartSessionRequest,
 )
-from app.features.attendance.routes.session_views import (
-    describe_session,
-    live_state_response,
-    load_session,
-    publish_drop_prompt,
-)
-from app.features.attendance.services import attendance_service
-from app.features.attendance.services import live_attendance_service as live_attendance
-from app.features.attendance.services.attendance_service import (
-    end_session,
-    finalize_session,
-    sessions_awaiting_finalization,
-    start_session,
-)
-from app.features.scheduling import current_session, todays_sessions
 
 router = APIRouter(prefix="/attendance", tags=["attendance"])
 
-
-@router.post("/sessions", response_model=LiveSessionResponse, status_code=status.HTTP_201_CREATED)
-async def start(
-    body: StartSessionRequest,
-    principal: TeachingUser,
-    session: DBSession,
-    settings: AppSettings,
-    request: Request,
-    now: Now,
-) -> LiveSessionResponse:
-    """Start taking attendance for the session happening now."""
-    detected, _ = await current_session(session, principal, now=now)
-    candidates = list(await todays_sessions(session, principal, now=now))
-    if detected is not None and all(item.key != detected.key for item in candidates):
-        candidates.append(detected)
-    scheduled = next((item for item in candidates if item.key == body.session_key), None)
-    if scheduled is None:
-        raise APIError(
-            404,
-            "session_not_current",
-            "That session is not the one happening now. Reload the page to see the current one.",
-        )
-
-    attendance, _created = await start_session(session, principal, scheduled=scheduled, now=now)
-    await session.commit()
-    return await live_state_response(session, principal, attendance, settings, request)
-
-
-@router.get("/sessions/{session_id}", response_model=LiveSessionResponse)
-async def live_state(
-    session_id: uuid.UUID,
-    principal: TeachingUser,
-    session: DBSession,
-    settings: AppSettings,
-    request: Request,
-) -> LiveSessionResponse:
-    attendance = await load_session(session, principal, session_id)
-    return await live_state_response(session, principal, attendance, settings, request)
-
-
-@router.post("/sessions/{session_id}/end", response_model=AttendanceSessionResponse)
-async def end(
-    session_id: uuid.UUID,
-    principal: TeachingUser,
-    session: DBSession,
-    request: Request,
-    now: Now,
-) -> AttendanceSessionResponse:
-    """Stop the cameras."""
-    attendance = await load_session(session, principal, session_id)
-    await end_session(session, attendance, now=now)
-    await session.commit()
-
-    get_live_sessions(request).close(attendance.id)
-    live_attendance.publish_session_state(
-        get_event_hub(request),
-        attendance,
-        present=await attendance_service.present_count(session, attendance),
-        now=now,
-    )
-    return await describe_session(session, attendance)
-
-
-@router.get("/pending-finalization", response_model=list[PendingSessionResponse])
-async def pending(principal: TeachingUser, session: DBSession) -> list[PendingSessionResponse]:
-    """Ended sessions still waiting to be finalized (they leave the dashboard when they end)."""
-    out = []
-    for attendance in await sessions_awaiting_finalization(session, principal):
-        described = await describe_session(session, attendance)
-        out.append(
-            PendingSessionResponse(
-                id=described.id,
-                course=described.course,
-                sections=described.sections,
-                session_date=described.session_date,
-                start_time=described.start_time,
-                end_time=described.end_time,
-                ended_at=described.ended_at,
-                present_count=described.present_count,
-                roster_count=described.roster_count,
-            )
-        )
-    return out
-
-
-@router.post("/sessions/{session_id}/finalize", response_model=FinalizeResponse)
-async def finalize(
-    session_id: uuid.UUID,
-    principal: TeachingUser,
-    session: DBSession,
-    request: Request,
-    background: BackgroundTasks,
-    now: Now,
-) -> FinalizeResponse:
-    """Write the absences and close the session (D3)."""
-    attendance = await load_session(session, principal, session_id)
-    absences = await finalize_session(session, attendance, principal, now=now)
-
-    outcomes = await absence_automation.run_for_session(session, attendance, now=now)
-
-    await notifications.commit_and_deliver(
-        session,
-        [item for outcome in outcomes for item in outcome.queued],
-        sessionmaker=get_sessionmaker(request),
-        channels=get_channels(request),
-        background=background,
-    )
-    for outcome in outcomes:
-        if outcome.prompt_created is not None:
-            publish_drop_prompt(request, principal, outcome, attendance)
-
-    get_live_sessions(request).close(attendance.id)
-    present = await attendance_service.present_count(session, attendance)
-    live_attendance.publish_session_state(
-        get_event_hub(request), attendance, present=present, now=now
-    )
-    assert attendance.finalized_at is not None  # noqa: S101 - set by finalize_session
-    return FinalizeResponse(
-        session_id=attendance.id,
-        present=present,
-        absent=len(absences),
-        finalized_at=attendance.finalized_at,
-    )
+router.add_api_route(
+    "/sessions",
+    session_controller.start,
+    methods=["POST"],
+    response_model=LiveSessionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+router.add_api_route(
+    "/sessions/{session_id}",
+    session_controller.live_state,
+    methods=["GET"],
+    response_model=LiveSessionResponse,
+)
+router.add_api_route(
+    "/sessions/{session_id}/end",
+    session_controller.end,
+    methods=["POST"],
+    response_model=AttendanceSessionResponse,
+)
+router.add_api_route(
+    "/pending-finalization",
+    session_controller.pending,
+    methods=["GET"],
+    response_model=list[PendingSessionResponse],
+)
+router.add_api_route(
+    "/sessions/{session_id}/finalize",
+    session_controller.finalize,
+    methods=["POST"],
+    response_model=FinalizeResponse,
+)

@@ -431,6 +431,48 @@ main.content {
   font-size: 14px;
 }
 
+/* A session card: when first and loudest, then where and who. */
+.card .session-time {
+  margin: 0.15rem 0 0.1rem;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.card .session-relative {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.card .card-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+/* A link that does what a button does looks like one. */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.45rem 0.9rem;
+  font-weight: 500;
+}
+
+a.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
+}
+
+a.button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .pill {
   display: inline-flex;
   align-items: center;
@@ -706,6 +748,117 @@ form.stack label {
 .admin .site-header .text-button:hover {
   background: #2e3f4d;
   color: #fff;
+}
+
+.admin .page-intro h1 {
+  margin: 0 0 0.35rem;
+}
+
+.admin .page-intro .meta {
+  margin: 0;
+}
+
+.admin .admin-section {
+  margin-top: 2rem;
+}
+
+.admin .admin-section > .meta {
+  margin: 0 0 1rem;
+}
+
+.admin .admin-section .error,
+.admin .admin-section .success,
+.admin .admin-section .notice {
+  margin: 0.75rem 0 0;
+}
+
+/* Wide tables scroll inside their frame on a narrow screen instead of widening the page. */
+.admin .table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+}
+
+.admin .table-wrap table.data td {
+  vertical-align: middle;
+}
+
+.admin .mono {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+}
+
+.admin .row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+.admin .sync-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+/* A destructive action reads as one before it is clicked, and asks before it acts. */
+.admin button.danger-outline {
+  color: var(--danger-text);
+  border-color: var(--danger-bg);
+}
+
+.admin button.danger-outline:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+.admin button:hover:not(:disabled, .primary, .danger-outline, .text-button) {
+  background: var(--surface-muted);
+}
+
+.admin .onboard-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.admin .onboard-form .field-wide {
+  flex: 1 1 22rem;
+}
+
+.admin .onboard-form .field-wide input {
+  width: 100%;
+}
+
+.admin .onboard-form input,
+.admin .onboard-form button {
+  min-height: 2.5rem;
+}
+
+/* The button lines up with the inputs, not with the hints under them. */
+.admin .onboard-form button {
+  align-self: flex-start;
+  margin-top: 1.3rem;
+}
+
+.admin .field-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.admin button:focus-visible,
+.admin input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 table.data {
