@@ -90,6 +90,12 @@ The pages only directors use are in that menu. The footer is on every page.
 3. **Requests.** Every request sends `Authorization: Bearer <token>`. WebSockets send it as
    their first message, never in the URL.
 
+**The page** (`shared/layout/LoginLayout.jsx`, styles under "sign-in page" in
+`shared/styles/global.css`) is one colour from edge to edge: pure white on the light theme, pure
+black on the dark one. A single centred column holds the logo, the title, a hairline, and the
+form, which has underlined fields and one full-width button. The page has no sign-up or
+password-reset links, because Mrsad has neither: accounts belong to the university's SIS.
+
 ## 5. Cameras
 
 - **One hook streams for every camera page:** `shared/hooks/useCameraStream.js`.

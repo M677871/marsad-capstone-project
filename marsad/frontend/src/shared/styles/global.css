@@ -651,20 +651,41 @@ form.stack label {
   color: var(--text-muted);
 }
 
-/* ---- sign-in pages -------------------------------------------------------------------- */
+/* ---- sign-in page --------------------------------------------------------------------- */
 
+/* One colour edge to edge: pure white on the light theme, pure black on the dark one. A single
+   narrow column holds the logo, the title and the form; hairlines and spacing do the rest. */
 .login {
+  --login-bg: #ffffff;
+  --login-ink: #0a0a0a;
+  --login-muted: #6e6e6e;
+  --login-line: #d9d9d9;
+  --login-tint: #f5f5f5;
   position: relative;
-  background: var(--bg);
+  color: var(--login-ink);
+  background: var(--login-bg);
+}
+
+[data-theme='dark'] .login {
+  --login-bg: #000000;
+  --login-ink: #f5f5f5;
+  --login-muted: #9a9a9a;
+  --login-line: #2e2e2e;
+  --login-tint: #0f0f0f;
 }
 
 .login-main {
   flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(4.5rem, 12vh, 7rem) var(--gutter) clamp(2rem, 6vh, 4rem);
+}
+
+.login-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 4rem var(--gutter) 2rem;
+  inline-size: min(25rem, 100%);
   text-align: center;
 }
 
@@ -674,9 +695,9 @@ form.stack label {
    That needs no change to the asset, and it follows the theme switch live. */
 .login-logo {
   display: block;
-  max-width: 100%;
-  height: auto;
-  margin-bottom: 1.25rem;
+  inline-size: clamp(7.5rem, 22vw, 9.5rem);
+  block-size: auto;
+  margin-block-end: clamp(2.25rem, 6vh, 3.25rem);
   mix-blend-mode: multiply;
 }
 
@@ -686,47 +707,115 @@ form.stack label {
 }
 
 .login h1 {
-  margin: 0 0 0.6rem;
-  font-size: clamp(1.6rem, 4vw, 2.25rem);
-  font-weight: 600;
-  line-height: 1.2;
+  margin: 0;
+  color: var(--login-ink);
+  font-size: clamp(1.65rem, 1.3rem + 1.6vw, 2.25rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
   text-wrap: balance;
 }
 
 .login-lede {
-  margin: 0 0 2rem;
-  max-width: 34rem;
-  color: var(--text-muted);
-  font-size: 1.05rem;
+  margin: 0.85rem 0 0;
+  color: var(--login-muted);
+  font-size: 1rem;
+  line-height: 1.6;
   text-wrap: balance;
-}
-
-.login-form button {
-  padding: 0.85rem 1.25rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin-top: 0.25rem;
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  width: min(22rem, 100%);
-  text-align: left;
+  gap: 1.75rem;
+  inline-size: 100%;
+  margin-block-start: clamp(2.25rem, 6vh, 3rem);
+  padding-block-start: clamp(2.25rem, 6vh, 3rem);
+  border-block-start: 1px solid var(--login-line);
+  text-align: start;
 }
 
 .login-form label {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  font-size: 14px;
-  color: var(--text-muted);
+  gap: 0.35rem;
+  color: var(--login-muted);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .login-form input {
-  width: 100%;
-  padding-inline: 0.85rem;
+  inline-size: 100%;
+  min-block-size: 2.9rem;
+  padding: 0.35rem 0.1rem;
+  border: 0;
+  border-block-end: 1px solid var(--login-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--login-ink);
+  caret-color: var(--login-ink);
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  transition: border-color var(--motion-fast), box-shadow var(--motion-fast);
+}
+
+.login-form input:hover {
+  border-block-end-color: var(--login-muted);
+}
+
+.login-form input:focus-visible {
+  outline: none;
+  border-block-end-color: var(--login-ink);
+  box-shadow: 0 1px 0 0 var(--login-ink);
+}
+
+.login-form input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 100px var(--login-bg) inset;
+  -webkit-text-fill-color: var(--login-ink);
+}
+
+.login-form button.primary {
+  min-block-size: 3.25rem;
+  margin-block-start: 0.75rem;
+  padding: 0.8rem 1.5rem;
+  border: 1px solid var(--login-ink);
+  border-radius: 0;
+  background: var(--login-ink);
+  color: var(--login-bg);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+@media (hover: hover) {
+  .login-form button.primary:not(:disabled):hover {
+    background: var(--login-bg);
+    color: var(--login-ink);
+  }
+}
+
+.login-form button.primary:focus-visible {
+  outline: 1px solid var(--login-ink);
+  outline-offset: 4px;
+}
+
+.login-form .error {
+  border-inline-start: 2px solid currentcolor;
+  border-radius: 0;
+  font-size: 0.9rem;
+}
+
+.login .site-footer {
+  border: 0;
+  color: var(--login-muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
 }
 
 .login .meta {
@@ -737,6 +826,30 @@ form.stack label {
   position: absolute;
   top: 1rem;
   right: 1.25rem;
+  z-index: 1;
+}
+
+.login-theme,
+[data-theme='dark'] .login-theme {
+  color: var(--login-muted);
+}
+
+.login-theme:hover {
+  background: var(--login-tint);
+  color: var(--login-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .login-card {
+    animation: login-rise 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  @keyframes login-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
 }
 
 /* The Platform Admin console is deliberately a different, plainer surface from the

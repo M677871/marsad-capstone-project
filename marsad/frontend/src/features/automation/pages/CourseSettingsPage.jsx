@@ -12,14 +12,7 @@ export default function CourseSettings() {
 
   const sections = useVisibleSections(me?.role === 'director');
 
-  if (me && me.role !== 'director') {
-    return (
-      <div className="feature-page">
-        <h1>Absence automation</h1>
-        <p className="notice">Only a director can change these thresholds.</p>
-      </div>
-    );
-  }
+  if (me && me.role !== 'director') return <Navigate to="/dashboard" replace />;
 
   const courses = [];
   for (const section of sections.data ?? []) {
