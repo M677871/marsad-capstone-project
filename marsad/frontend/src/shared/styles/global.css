@@ -1227,3 +1227,30 @@ label.checkbox {
     transition: none !important;
   }
 }
+
+/* Contact us: label and value side by side, stacked on a phone. */
+.contact-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1.25rem;
+  margin: 1rem 0;
+}
+
+.contact-details dt {
+  font-weight: 600;
+}
+
+.contact-details dd {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .contact-details {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+
+  .contact-details dd {
+    margin-bottom: 0.6rem;
+  }
+}
