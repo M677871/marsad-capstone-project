@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import DataTable from './DataTable.jsx';
 import { downloadExport, useSessionStudents, useSessions } from '../services/reporting.service.js';
 import { apiFilters } from '../utils/filters.js';
@@ -25,7 +25,7 @@ export default function SessionsTab({ filters, table, openSession, onOpenSession
       sortable: true,
       render: (row) => `${shortDate(row.session.session_date)} ${onlyTime(row.session.start_time)}–${onlyTime(row.session.end_time)}`,
     },
-    { key: 'sections', label: 'Sections', render: (row) => row.session.section_names.join(', ') },
+    { key: 'sections', label: 'Sections', wrap: 'dt-text dt-section', render: (row) => row.session.section_names.join(', ') },
     { key: 'source', label: 'Source', sortable: true, render: (row) => (row.session.source === 'adhoc' ? 'extra session' : 'timetable') },
     {
       key: 'status',
@@ -35,10 +35,11 @@ export default function SessionsTab({ filters, table, openSession, onOpenSession
         <StatusPill tone={STATUS_TONE[row.session.status]}>{STATUS_TEXT[row.session.status]}</StatusPill>
       ),
     },
-    { key: 'present', label: 'Present', sortable: true, render: (row) => row.present },
+    { key: 'present', label: 'Present', numeric: true, sortable: true, render: (row) => row.present },
     {
       key: 'absent',
       label: 'Absent',
+      numeric: true,
       sortable: true,
       render: (row) => (row.session.finalized ? row.absent : <span className="meta">not final</span>),
     },
@@ -50,7 +51,7 @@ export default function SessionsTab({ filters, table, openSession, onOpenSession
         row.finalized_at ? (
           <>
             {when(row.finalized_at)}
-            {row.finalized_by_name && <span className="meta"> by {row.finalized_by_name}</span>}
+            {row.finalized_by_name && <div className="meta dt-text">by {row.finalized_by_name}</div>}
           </>
         ) : (
           '—'
@@ -131,9 +132,9 @@ function SessionReport({ sessionId, onClose }) {
   }, [sessionId]);
 
   const columns = [
-    { key: 'name', label: 'Student', required: true, sortable: true, render: (row) => row.name },
+    { key: 'name', label: 'Student', required: true, sortable: true, wrap: 'dt-name', render: (row) => row.name },
     { key: 'student_number', label: 'Number', sortable: true, render: (row) => row.student_number },
-    { key: 'section', label: 'Section', sortable: true, render: (row) => row.section_name },
+    { key: 'section', label: 'Section', sortable: true, wrap: 'dt-text dt-section', render: (row) => row.section_name },
     {
       key: 'status',
       label: 'Status',
@@ -141,12 +142,12 @@ function SessionReport({ sessionId, onClose }) {
       render: (row) => {
         const view = cellView(row.cell, { inSession: true, finalized: header?.session.finalized ?? true });
         return (
-          <>
+          <span className="dt-indicator">
             <span className={`mcell ${view.kind}`} aria-hidden="true">
               {view.symbol}
-            </span>{' '}
+            </span>
             {view.text}
-          </>
+          </span>
         );
       },
     },
@@ -154,10 +155,11 @@ function SessionReport({ sessionId, onClose }) {
     {
       key: 'confidence',
       label: 'Confidence',
+      numeric: true,
       sortable: true,
       render: (row) => (row.cell?.confidence != null ? `${Math.round(row.cell.confidence * 100)}%` : '—'),
     },
-    { key: 'marked_by', label: 'Marked by', render: (row) => markedBy(row.cell) },
+    { key: 'marked_by', label: 'Marked by', wrap: 'dt-text', render: (row) => markedBy(row.cell) },
     { key: 'review_status', label: 'Review', render: (row) => row.cell?.review_status ?? '—' },
   ];
 
@@ -188,7 +190,6 @@ function SessionReport({ sessionId, onClose }) {
           Close
         </button>
       </div>
-      <ErrorMessage error={result.error && !result.data ? result.error : null} />
       {header && !header.session.finalized && (
         <p role="alert" className="error">
           This session has not been finalized, so these are drafts: nobody here has an absence yet.

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
 import { StatusPill } from '../../../shared/ui/Pieces.jsx';
@@ -16,6 +16,32 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
   const matrix = useMatrix(filters, state, status ? { status } : {});
   const sessions = matrix.data?.sessions ?? [];
   const [tip, setTip] = useState(null);
+  const tipAnchor = tip?.anchor;
+  useEffect(() => {
+    if (!tipAnchor) return undefined;
+    const reposition = () => {
+      const box = tipAnchor.getBoundingClientRect();
+      const region = tipAnchor.closest('.dt-scroll')?.getBoundingClientRect();
+      const outsideRegion = region && (
+        box.right < region.left || box.left > region.right || box.bottom < region.top || box.top > region.bottom
+      );
+      const outsideViewport = box.bottom < 0 || box.top > window.innerHeight;
+      const position = tipPosition(box);
+      setTip((current) => {
+        if (current?.anchor !== tipAnchor) return current;
+        if (!tipAnchor.isConnected || outsideRegion || outsideViewport) return null;
+        return { ...current, ...position };
+      });
+    };
+    const frame = window.requestAnimationFrame(reposition);
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+    };
+  }, [tipAnchor]);
 
   const columns = [
     {
@@ -23,13 +49,15 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
       label: 'Student',
       required: true,
       sortable: true,
-      className: 'sticky-col',
+      wrap: 'dt-name',
       render: (row) => (
         <>
           <button type="button" className="text-button link" onClick={() => onOpenStudent(row.student.student_id)}>
             {row.student.name}
-            <span className="meta"> {row.student.student_number}</span>
           </button>
+          <span className="meta dt-student-number" title={row.student.student_number}>
+            {row.student.student_number}
+          </span>
           {row.student.enrollment_status === 'dropped' && <StatusPill>dropped</StatusPill>}
         </>
       ),
@@ -53,12 +81,14 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
     {
       key: 'present',
       label: 'Present',
+      numeric: true,
       render: (row) => row.student.occasions - row.student.absences,
     },
-    { key: 'absences', label: 'Absent', sortable: true, render: (row) => row.student.absences },
+    { key: 'absences', label: 'Absent', numeric: true, sortable: true, render: (row) => row.student.absences },
     {
       key: 'attendance_rate',
       label: 'Attendance %',
+      numeric: true,
       sortable: true,
       render: (row) => (
         <>
@@ -104,7 +134,12 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
         }
       />
       {tip && (
-        <div role="tooltip" id="matrix-tip" className={`mtip${tip.above ? ' above' : ''}`} style={{ left: tip.x, top: tip.y }}>
+        <div
+          role="tooltip"
+          id="matrix-tip"
+          className={`mtip${tip.above ? ' above' : ''}`}
+          style={{ '--tip-x': `${tip.x}px`, top: tip.y }}
+        >
           <strong>{tip.text}</strong>
           {tip.lines.map((line) => (
             <span key={line}>{line}</span>
@@ -123,17 +158,18 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
   );
 }
 
+function tipPosition(box) {
+  const above = window.innerHeight - box.bottom < 140;
+  return { x: box.left + box.width / 2, y: above ? box.top - 6 : box.bottom + 6, above };
+}
+
 function MatrixCell({ row, index, session, active, onTip }) {
   const cell = row.cells[index];
   const view = cellView(cell, { inSession: row.in_session[index], finalized: session.finalized });
   const lines = cellDetails(cell, session);
   const key = `${row.student.student_id}:${index}`;
-  const show = (event) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const halfWidth = Math.min(152, window.innerWidth / 2);
-    const x = Math.max(halfWidth, Math.min(box.left + box.width / 2, window.innerWidth - halfWidth));
-    const above = window.innerHeight - box.bottom < 140;
-    onTip({ key, text: view.text, lines, x, y: above ? box.top - 6 : box.bottom + 6, above });
+  const show = ({ currentTarget: anchor }) => {
+    onTip({ key, text: view.text, lines, anchor, ...tipPosition(anchor.getBoundingClientRect()) });
   };
   const hide = () => onTip((current) => (current?.key === key ? null : current));
   return (

@@ -172,13 +172,13 @@ function SemesterSummary({ courseId, semesterId, thresholds }) {
         )}
       </div>
       <ErrorMessage error={summary.error} />
-      {rows.length === 0 ? (
+      {summary.isPending ? (
+        <Loading>Loading semester absences…</Loading>
+      ) : summary.data && rows.length === 0 ? (
         <p className="meta">
-          {summary.isPending
-            ? 'Loading…'
-            : `No absences recorded yet for any of the ${summary.data?.students_considered ?? 0} students on this course.`}
+          No absences recorded yet for any of the {summary.data.students_considered ?? 0} students on this course.
         </p>
-      ) : view === 'chart' ? (
+      ) : rows.length === 0 ? null : view === 'chart' ? (
         <AbsenceBars rows={rows} thresholds={thresholds} />
       ) : (
         <ScrollRegion label="Absences this semester" className="dt-scroll">
@@ -187,17 +187,17 @@ function SemesterSummary({ courseId, semesterId, thresholds }) {
               <tr>
                 <th scope="col">Student</th>
                 <th scope="col">Number</th>
-                <th scope="col">Absences</th>
-                <th scope="col">Attended</th>
+                <th scope="col" className="dt-number">Absences</th>
+                <th scope="col" className="dt-number">Attended</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.student_id}>
-                  <td>{row.name}</td>
+                  <th scope="row"><div className="dt-name">{row.name}</div></th>
                   <td>{row.student_number}</td>
-                  <td>{row.absences}</td>
-                  <td>
+                  <td className="dt-number">{row.absences}</td>
+                  <td className="dt-number">
                     {percent(row.attendance_rate)}{' '}
                     <span className="meta">of {row.occasions}</span>
                   </td>
@@ -248,15 +248,13 @@ function DailyDigest({ courseId }) {
         </p>
       )}
 
-      {absences.length === 0 ? (
+      {day && digest.isPending ? (
+        <Loading>Loading daily absences…</Loading>
+      ) : digest.data && absences.length === 0 ? (
         <p className="meta">
-          {digest.isPending
-            ? 'Loading…'
-            : digest.data?.sessions_finalized
-              ? 'Nobody was absent that day.'
-              : 'No finalized sessions that day.'}
+          {digest.data.sessions_finalized ? 'Nobody was absent that day.' : 'No finalized sessions that day.'}
         </p>
-      ) : (
+      ) : absences.length > 0 && (
         <ScrollRegion label="Absent that day" className="dt-scroll">
           <table aria-label="Absent that day" className="dt-table">
             <thead>
@@ -269,7 +267,7 @@ function DailyDigest({ courseId }) {
             <tbody>
               {absences.map((row) => (
                 <tr key={`${row.student_id}-${row.session_id}`}>
-                  <td>{row.name}</td>
+                  <th scope="row"><div className="dt-name">{row.name}</div></th>
                   <td>{row.student_number}</td>
                   <td>{onlyTime(row.start_time)}</td>
                 </tr>

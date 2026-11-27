@@ -51,90 +51,96 @@ export default function DataTable({
         {onExport && <ExportButtons onExport={onExport} />}
       </div>
       <ErrorMessage error={result.error} />
-      <ScrollRegion label={label} className="dt-scroll" aria-busy={result.isFetching}>
-        <table aria-label={label} className={`dt-table${stickyFirst ? ' sticky-first' : ''}`}>
-          <thead>
-            <tr>
-              {expandable && (
-                <th scope="col" className="dt-expand">
-                  <span className="visually-hidden">Details</span>
-                </th>
-              )}
-              {shown.map((column) => (
-                <th
-                  key={column.key}
-                  scope="col"
-                  className={column.className}
-                  aria-sort={column.sortable ? ariaSort(state, column.key) : undefined}
-                >
-                  {column.sortable ? (
-                    <button
-                      type="button"
-                      className="dt-sort"
-                      onClick={() => onState(nextSort(state, column.key))}
-                    >
-                      {column.header ?? column.label}
-                      <span aria-hidden="true" className="dt-sort-mark">
-                        {state.sort === column.key ? (state.dir === 'asc' ? '▲' : '▼') : '↕'}
-                      </span>
-                    </button>
-                  ) : (
-                    (column.header ?? column.label)
-                  )}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const key = rowKey(row);
-              const expanded = open.has(key);
-              return (
-                <Fragment key={key}>
-                  <tr>
-                    {expandable && (
-                      <td className="dt-expand">
-                        <button
-                          type="button"
-                          className="text-button"
-                          aria-expanded={expanded}
-                          aria-label={expanded ? 'Hide details' : 'Show details'}
-                          onClick={() => toggleRow(key)}
-                        >
-                          {expanded ? '−' : '+'}
-                        </button>
-                      </td>
+      {data && (
+        <ScrollRegion label={label} className="dt-scroll" aria-busy={result.isFetching}>
+          <table aria-label={label} className={`dt-table${stickyFirst ? ' dt-sticky-first' : ''}`}>
+            <thead>
+              <tr>
+                {expandable && (
+                  <th scope="col" className="dt-expand">
+                    <span className="visually-hidden">Details</span>
+                  </th>
+                )}
+                {shown.map((column, index) => (
+                  <th
+                    key={column.key}
+                    scope="col"
+                    className={cellClass(column, index)}
+                    aria-sort={column.sortable ? ariaSort(state, column.key) : undefined}
+                  >
+                    {column.sortable ? (
+                      <button
+                        type="button"
+                        className="dt-sort"
+                        onClick={() => onState(nextSort(state, column.key))}
+                      >
+                        {column.header ?? column.label}
+                        <span aria-hidden="true" className="dt-sort-mark">
+                          {state.sort === column.key ? (state.dir === 'asc' ? '▲' : '▼') : '↕'}
+                        </span>
+                      </button>
+                    ) : (
+                      (column.header ?? column.label)
                     )}
-                    {shown.map((column, index) =>
-                      index === 0 ? (
-                        <th key={column.key} scope="row" className={column.className}>
-                          {column.render(row)}
-                        </th>
-                      ) : (
-                        <td key={column.key} className={column.className}>
-                          {column.render(row)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const key = rowKey(row);
+                const expanded = open.has(key);
+                return (
+                  <Fragment key={key}>
+                    <tr>
+                      {expandable && (
+                        <td className="dt-expand">
+                          <button
+                            type="button"
+                            className="text-button"
+                            aria-expanded={expanded}
+                            aria-label={expanded ? 'Hide details' : 'Show details'}
+                            onClick={() => toggleRow(key)}
+                          >
+                            {expanded ? '−' : '+'}
+                          </button>
                         </td>
-                      ),
-                    )}
-                  </tr>
-                  {expandable && expanded && (
-                    <tr className="dt-details">
-                      <td colSpan={shown.length + 1}>{expandable(row)}</td>
+                      )}
+                      {shown.map((column, index) => {
+                        const Cell = index === 0 ? 'th' : 'td';
+                        const content = column.render(row);
+                        return (
+                          <Cell key={column.key} scope={index === 0 ? 'row' : undefined} className={cellClass(column, index)}>
+                            {column.wrap ? <div className={column.wrap}>{content}</div> : content}
+                          </Cell>
+                        );
+                      })}
                     </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-        {data && rows.length === 0 && <p className="meta dt-state">{emptyText}</p>}
-      </ScrollRegion>
+                    {expandable && expanded && (
+                      <tr className="dt-details">
+                        <td colSpan={shown.length + 1}>
+                          <div className="dt-details-body">{expandable(row)}</div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+          {rows.length === 0 && <p className="meta dt-state" role="status">{emptyText}</p>}
+        </ScrollRegion>
+      )}
       {!data && result.isPending && <Loading />}
       {data && total > 0 && (
         <Pager state={state} onState={onState} total={total} page={data.page ?? state.page} />
       )}
     </div>
   );
+}
+
+function cellClass(column, index) {
+  return [column.className, column.numeric && 'dt-number', index === 0 && 'dt-leading'].filter(Boolean).join(' ');
 }
 
 function SearchBox({ label, value, onSearch }) {
@@ -204,7 +210,7 @@ function ExportButtons({ onExport }) {
     }
   };
   return (
-    <span className="dt-export">
+    <div className="dt-export">
       <button type="button" disabled={busy !== null} onClick={() => run('csv')}>
         {busy === 'csv' ? 'Exporting…' : 'Export CSV'}
       </button>
@@ -212,7 +218,7 @@ function ExportButtons({ onExport }) {
         {busy === 'xlsx' ? 'Exporting…' : 'Export Excel'}
       </button>
       <ErrorMessage error={error} />
-    </span>
+    </div>
   );
 }
 
@@ -224,37 +230,37 @@ function Pager({ state, onState, total, page }) {
       <span className="meta" aria-live="polite">
         {rangeLabel(total, page, state.pageSize)}
       </span>
-      <label htmlFor={id} className="meta">
-        Rows per page
-      </label>
-      <select
-        id={id}
-        value={state.pageSize}
-        onChange={(event) => onState(withPageSize(state, Number(event.target.value)))}
-      >
-        {PAGE_SIZES.map((size) => (
-          <option key={size} value={size}>
-            {size}
-          </option>
-        ))}
-      </select>
-      <button
-        type="button"
-        disabled={page <= 1}
-        onClick={() => onState(withPage(state, page - 1, total))}
-      >
-        Previous
-      </button>
-      <span className="meta">
-        Page {page} of {pages}
-      </span>
-      <button
-        type="button"
-        disabled={page >= pages}
-        onClick={() => onState(withPage(state, page + 1, total))}
-      >
-        Next
-      </button>
+      <div className="dt-page-size">
+        <label htmlFor={id} className="meta">Rows per page</label>
+        <select
+          id={id}
+          value={state.pageSize}
+          onChange={(event) => onState(withPageSize(state, Number(event.target.value)))}
+        >
+          {PAGE_SIZES.map((size) => (
+            <option key={size} value={size}>
+              {size}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="dt-page-nav">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onState(withPage(state, page - 1, total))}
+        >
+          Previous
+        </button>
+        <span className="meta">Page {page} of {pages}</span>
+        <button
+          type="button"
+          disabled={page >= pages}
+          onClick={() => onState(withPage(state, page + 1, total))}
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
 }

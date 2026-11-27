@@ -11,11 +11,10 @@ export function AbsenceBars({ rows, thresholds }) {
   const [ref, width] = useChartWidth(640);
   const sorted = [...rows].sort((a, b) => b.absences - a.absences || a.name.localeCompare(b.name));
   const nameWidth = Math.min(170, Math.round(width * 0.43));
-  const nameLimit = Math.floor((nameWidth - 10) / 7);
-  const right = 32;
   const top = 8;
   const height = top + sorted.length * ROW + 8;
   const max = Math.max(...sorted.map((r) => r.absences), thresholds?.drop ?? 0, 1);
+  const right = Math.max(32, String(max).length * 8 + 10);
   const plotW = width - nameWidth - right;
   const x = (value) => nameWidth + (value / max) * plotW;
 
@@ -58,9 +57,9 @@ export function AbsenceBars({ rows, thresholds }) {
               });
             return (
               <g key={row.student_id}>
-                <text x={nameWidth - 10} y={rowY + ROW / 2 + 4} textAnchor="end" className="chart-name">
-                  {row.name.length > nameLimit ? `${row.name.slice(0, nameLimit - 1)}…` : row.name}
-                </text>
+                <foreignObject x={0} y={rowY} width={nameWidth - 10} height={ROW} aria-hidden="true">
+                  <div className="chart-name" style={{ lineHeight: `${ROW}px` }}>{row.name}</div>
+                </foreignObject>
                 <path className="chart-bar" d={barPath(nameWidth, barY, x(row.absences) - nameWidth, barH)} />
                 <text x={x(row.absences) + 6} y={rowY + ROW / 2 + 4} className="chart-value">
                   {row.absences}

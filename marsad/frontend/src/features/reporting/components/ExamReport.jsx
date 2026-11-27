@@ -1,13 +1,13 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import { ReportClip } from './ReportClip.jsx';
 import { useReviewFlag } from '../services/clips.service.js';
 import DataTable from './DataTable.jsx';
 import { EventTable } from './EventTable.jsx';
 import { downloadExport, useExamStudents } from '../services/reporting.service.js';
-import { eventConfidence, eventLabel, when } from '../utils/present.js';
+import { REVIEW_LABEL, eventConfidence, eventLabel, when } from '../utils/present.js';
 import { exportQuery, initialTable } from '../utils/table.js';
 
 const GROUPS = [
@@ -45,7 +45,7 @@ export default function ExamReport({ examId, filters, onClose }) {
       </div>
       <ErrorMessage error={header.error} />
       {!header.data ? (
-        !header.error && <p className="meta">Loading…</p>
+        !header.error && <Loading>Loading the exam report…</Loading>
       ) : (
         <>
           {exam.provisional && (
@@ -88,8 +88,8 @@ export default function ExamReport({ examId, filters, onClose }) {
                   <tbody>
                     {header.data.unattributed.map((event) => (
                       <tr key={event.id}>
-                        <td>{eventLabel(event.event_type)}</td>
-                        <td>{event.camera_label ?? event.camera_id}</td>
+                        <td><div className="dt-text">{eventLabel(event.event_type)}</div></td>
+                        <td><div className="dt-text">{event.camera_label ?? event.camera_id}</div></td>
                         <td>{when(event.timestamp)}</td>
                         <td>
                           <ReviewableClip examId={examId} event={event} />
@@ -135,22 +135,23 @@ function Groups({ examId, filters, groups }) {
   const flagged = useGroupTable(examId, filters, 'flagged');
 
   const presentColumns = [
-    { key: 'name', label: 'Student', required: true, sortable: true, render: (row) => row.name },
+    { key: 'name', label: 'Student', required: true, sortable: true, wrap: 'dt-name', render: (row) => row.name },
     { key: 'student_number', label: 'Number', sortable: true, render: (row) => row.student_number },
-    { key: 'section', label: 'Section', sortable: true, render: (row) => row.section_name },
+    { key: 'section', label: 'Section', sortable: true, wrap: 'dt-text dt-section', render: (row) => row.section_name },
     { key: 'arrival', label: 'First seen', sortable: true, render: (row) => when(row.arrival) },
     {
       key: 'confidence',
       label: 'Confidence',
+      numeric: true,
       sortable: true,
       render: (row) => (row.confidence != null ? `${Math.round(row.confidence * 100)}%` : '—'),
     },
   ];
   const absentColumns = presentColumns.slice(0, 3);
   const flaggedColumns = [
-    { key: 'name', label: 'Student', required: true, sortable: true, render: (row) => row.name },
+    { key: 'name', label: 'Student', required: true, sortable: true, wrap: 'dt-name', render: (row) => row.name },
     { key: 'student_number', label: 'Number', sortable: true, render: (row) => row.student_number },
-    { key: 'flag_count', label: 'Flags', sortable: true, render: (row) => row.flag_count },
+    { key: 'flag_count', label: 'Flags', numeric: true, sortable: true, render: (row) => row.flag_count },
     {
       key: 'flag_types',
       label: 'What was seen',
@@ -210,12 +211,12 @@ function EventLines({ examId, events }) {
     <ul className="event-lines">
       {events.map((event) => (
         <li key={event.id}>
-          <span>{eventLabel(event.event_type)}</span>
-          <span className="meta">
+          <span className="dt-text">{eventLabel(event.event_type)}</span>
+          <span className="meta dt-secondary">
             {when(event.timestamp)} · {eventConfidence(event)}
           </span>
           <StatusPill tone={event.review_status === 'unreviewed' ? 'neutral' : 'success'}>
-            {event.review_status}
+            {REVIEW_LABEL[event.review_status] ?? event.review_status}
           </StatusPill>
           <ReviewableClip examId={examId} event={event} />
         </li>
@@ -245,9 +246,9 @@ function Register({ examId, filters }) {
   const result = useExamStudents(examId, state, { group, ...sectionParam(filters) });
 
   const columns = [
-    { key: 'name', label: 'Student', required: true, sortable: true, render: (row) => row.name },
+    { key: 'name', label: 'Student', required: true, sortable: true, wrap: 'dt-name', render: (row) => row.name },
     { key: 'student_number', label: 'Number', sortable: true, render: (row) => row.student_number },
-    { key: 'section', label: 'Section', sortable: true, render: (row) => row.section_name },
+    { key: 'section', label: 'Section', sortable: true, wrap: 'dt-text dt-section', render: (row) => row.section_name },
     {
       key: 'result',
       label: 'Result',
@@ -259,20 +260,27 @@ function Register({ examId, filters }) {
       ),
     },
     { key: 'arrival', label: 'Arrived', sortable: true, render: (row) => when(row.arrival) },
-    { key: 'seat_zone', label: 'Seat zone', render: (row) => row.seat_zone ?? <span className="meta">not recorded</span> },
-    { key: 'cameras', label: 'Cameras', render: (row) => row.cameras.join(', ') || '—' },
-    { key: 'flag_count', label: 'Flags', sortable: true, render: (row) => row.flag_count },
+    { key: 'seat_zone', label: 'Seat zone', wrap: 'dt-text', render: (row) => row.seat_zone ?? <span className="meta">not recorded</span> },
+    { key: 'cameras', label: 'Cameras', wrap: 'dt-text', render: (row) => row.cameras.join(', ') || '—' },
+    { key: 'flag_count', label: 'Flags', numeric: true, sortable: true, render: (row) => row.flag_count },
     {
       key: 'flag_types',
       label: 'Flag types',
+      wrap: 'dt-text',
       render: (row) => row.flag_types.map(eventLabel).join(', ') || '—',
     },
     {
       key: 'unreviewed',
       label: 'Review',
       sortable: true,
-      render: (row) =>
-        row.flag_count ? `${row.unreviewed} unreviewed · ${row.confirmed} confirmed · ${row.dismissed} dismissed` : '—',
+      wrap: 'dt-text',
+      render: (row) => row.flag_count ? (
+        <>
+          <span className="dt-secondary">{row.unreviewed} unreviewed</span>{' · '}
+          <span className="dt-secondary">{row.confirmed} confirmed</span>{' · '}
+          <span className="dt-secondary">{row.dismissed} dismissed</span>
+        </>
+      ) : '—',
     },
   ];
 
