@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router';
 
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';
@@ -11,14 +12,8 @@ export default function CourseSettings() {
 
   const sections = useVisibleSections(me?.role === 'director');
 
-  if (me && me.role !== 'director') {
-    return (
-      <main className="content">
-        <h1>Absence automation</h1>
-        <p>Only a director can change these thresholds.</p>
-      </main>
-    );
-  }
+  // Director-only: anyone else is sent back to the dashboard rather than shown the page.
+  if (me && me.role !== 'director') return <Navigate to="/dashboard" replace />;
 
   const courses = [];
   for (const section of sections.data ?? []) {

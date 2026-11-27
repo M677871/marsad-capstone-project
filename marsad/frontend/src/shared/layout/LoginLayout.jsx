@@ -10,8 +10,8 @@ export function LoginLayout({ children, admin = false }) {
           className="login-logo"
           src={`${import.meta.env.BASE_URL}images/logo.png`}
           alt="Mrsad"
-          width="180"
-          height="89"
+          width="220"
+          height="105"
         />
         {children}
       </main>

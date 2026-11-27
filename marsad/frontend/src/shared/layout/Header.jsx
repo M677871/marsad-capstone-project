@@ -5,12 +5,14 @@ import { useAuth } from '../auth/context.js';
 import { NAV } from '../data/navigation.js';
 import { BrandLogo } from '../ui/BrandLogo.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
+import { useFavicon } from './useFavicon.js';
 import { UserMenu } from './UserMenu.jsx';
 
 export function Header() {
   const { me, signOut } = useAuth();
 
   const branding = useBranding();
+  useFavicon(branding.data?.logo_url);
 
   const name = me?.profile?.name ?? me?.sis_user_id ?? '';
   const universityName = branding.data?.name ?? me?.university?.name ?? '';

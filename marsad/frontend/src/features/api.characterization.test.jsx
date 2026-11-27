@@ -1049,13 +1049,6 @@ describe('a page a role may not use asks the API for nothing', () => {
       '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
       '["enrollment","students"] | enabled=false | refetchInterval=undefined | staleTime=undefined | retry=false',
     ]],
-    ['/course-settings', 'instructor', [
-      'GET /api/me | Bearer sis-token',
-      'GET /api/branding | Bearer sis-token',
-    ], [
-      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
-      '["sections"] | enabled=false | refetchInterval=undefined | staleTime=undefined | retry=false',
-    ]],
   ])('%s for a %s', async (path, role, calls, cache) => {
     const api = mockApi({
       ...signedIn(ME[role]),
