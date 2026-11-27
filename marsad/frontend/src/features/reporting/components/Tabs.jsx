@@ -6,9 +6,10 @@ export default function Tabs({ tabs, current, onSelect, children }) {
 
   const move = (event, index) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
+    if (!step && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
-    const next = tabs[(index + step + tabs.length) % tabs.length];
+    const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + step + tabs.length) % tabs.length;
+    const next = tabs[nextIndex];
     onSelect(next.key);
     refs.current[next.key]?.focus();
   };
@@ -39,7 +40,7 @@ export default function Tabs({ tabs, current, onSelect, children }) {
           );
         })}
       </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${current}`} className="ws-panel">
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${current}`} className="ws-panel" tabIndex={0}>
         {children}
       </div>
     </div>

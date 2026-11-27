@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import { ReportClip } from './ReportClip.jsx';
 import { useReviewFlag } from '../services/clips.service.js';
 import DataTable from './DataTable.jsx';
@@ -75,28 +75,30 @@ export default function ExamReport({ examId, filters, onClose }) {
           {header.data.unattributed.length > 0 && (
             <>
               <SectionLabel>Not tied to a seat ({header.data.unattributed.length})</SectionLabel>
-              <table aria-label="Not tied to a seat" className="dt-table">
-                <thead>
-                  <tr>
-                    <th scope="col">What was seen</th>
-                    <th scope="col">Camera</th>
-                    <th scope="col">When</th>
-                    <th scope="col">Clip</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {header.data.unattributed.map((event) => (
-                    <tr key={event.id}>
-                      <td>{eventLabel(event.event_type)}</td>
-                      <td>{event.camera_label ?? event.camera_id}</td>
-                      <td>{when(event.timestamp)}</td>
-                      <td>
-                        <ReviewableClip examId={examId} event={event} />
-                      </td>
+              <ScrollRegion label="Not tied to a seat" className="dt-scroll">
+                <table aria-label="Not tied to a seat" className="dt-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">What was seen</th>
+                      <th scope="col">Camera</th>
+                      <th scope="col">When</th>
+                      <th scope="col">Clip</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {header.data.unattributed.map((event) => (
+                      <tr key={event.id}>
+                        <td>{eventLabel(event.event_type)}</td>
+                        <td>{event.camera_label ?? event.camera_id}</td>
+                        <td>{when(event.timestamp)}</td>
+                        <td>
+                          <ReviewableClip examId={examId} event={event} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </ScrollRegion>
               <p className="meta">
                 The camera saw these but could not place them in a seat, so they name no student.
               </p>

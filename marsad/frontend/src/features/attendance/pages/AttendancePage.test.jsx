@@ -118,6 +118,7 @@ describe('extra sessions', () => {
     mockApi({
       ...base,
       'GET /api/attendance/current': [200, noSession],
+      'GET /api/attendance/pending-finalization': [200, []],
       'POST /api/adhoc-sessions': [
         422,
         { error: { code: 'date_in_past', message: 'An extra session cannot be created in the past' } },

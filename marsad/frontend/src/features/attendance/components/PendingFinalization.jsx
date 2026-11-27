@@ -1,9 +1,10 @@
-import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, ScrollRegion, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { usePendingFinalization } from '../services/attendance.service.js';
 
 export function PendingFinalization({ onOpen, openId }) {
   const pending = usePendingFinalization();
 
+  if (pending.error) return <ErrorMessage error={pending.error} />;
   const waiting = (pending.data ?? []).filter((item) => item.id !== openId);
   if (waiting.length === 0) return null;
 
@@ -14,25 +15,27 @@ export function PendingFinalization({ onOpen, openId }) {
         These sessions have ended. Their absences are not recorded until you review and finalize
         them.
       </p>
-      <table className="data">
-        <tbody>
-          {waiting.map((item) => (
-            <tr key={item.id}>
-              <td>
-                {item.course.course_code} <span className="meta">{item.session_date}</span>
-              </td>
-              <td>
-                {item.present_count} of {item.roster_count} seen
-              </td>
-              <td>
-                <button type="button" onClick={() => onOpen(item.id)}>
-                  Review and finalize
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ScrollRegion label="Sessions awaiting finalization">
+        <table className="data pending-list">
+          <tbody>
+            {waiting.map((item) => (
+              <tr key={item.id}>
+                <th scope="row">
+                  {item.course.course_code} <span className="meta">{item.session_date}</span>
+                </th>
+                <td>
+                  {item.present_count} of {item.roster_count} seen
+                </td>
+                <td>
+                  <button type="button" onClick={() => onOpen(item.id)}>
+                    Review and finalize
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollRegion>
     </section>
   );
 }

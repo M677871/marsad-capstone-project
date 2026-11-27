@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
+import { ConfirmAction } from '../../../shared/ui/ConfirmAction.jsx';
 import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useCamera } from '../../../shared/hooks/useCamera.js';
 import {
@@ -25,6 +26,7 @@ export function StudentEnrollment({ row }) {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const [verification, setVerification] = useState(null);
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const { videoRef, state: cameraState, error: cameraError, start, stop, capture } = useCamera();
 
   const student = row.student;
@@ -77,6 +79,7 @@ export function StudentEnrollment({ row }) {
     onSuccess: () => {
       setResult(null);
       setVerification(null);
+      setError(null);
       refreshStudents();
     },
     onError: setError,
@@ -127,7 +130,7 @@ export function StudentEnrollment({ row }) {
           </span>
         )}
         {enrolled && (
-          <button type="button" onClick={() => remove.mutate()} disabled={remove.isPending}>
+          <button type="button" className="danger-outline" onClick={() => setConfirmRemoval(true)} disabled={remove.isPending}>
             Delete enrollment
           </button>
         )}
@@ -243,6 +246,19 @@ export function StudentEnrollment({ row }) {
           </div>
           {verification && <VerificationResult verification={verification} student={student} />}
         </>
+      )}
+      {confirmRemoval && (
+        <ConfirmAction
+          title={`Delete enrollment for ${student.name}?`}
+          action="Delete enrollment"
+          onCancel={() => setConfirmRemoval(false)}
+          onConfirm={() => {
+            remove.mutate();
+            setConfirmRemoval(false);
+          }}
+        >
+          Mrsad will need a new enrollment before it can recognize this student again.
+        </ConfirmAction>
       )}
     </>
   );

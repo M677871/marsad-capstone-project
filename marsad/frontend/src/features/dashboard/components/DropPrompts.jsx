@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
+import { ConfirmAction } from '../../../shared/ui/ConfirmAction.jsx';
 import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { NOTIFICATIONS_KEY } from '../../../shared/api/query-keys.js';
 import { DROP_PROMPTS_KEY, answerDropPrompt, useDropPrompts } from '../services/dashboard.service.js';
@@ -21,6 +22,7 @@ export default function DropPrompts() {
   const queryClient = useQueryClient();
   const [error, setError] = useState(null);
   const [deciding, setDeciding] = useState(null);
+  const [pendingDrop, setPendingDrop] = useState(null);
   const isTeaching = me?.role === 'instructor' || me?.role === 'director';
 
   const prompts = useDropPrompts(isTeaching);
@@ -47,7 +49,7 @@ export default function DropPrompts() {
   return (
     <section aria-label="Drop decisions">
       <SectionLabel>Needs your decision</SectionLabel>
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? prompts.error} />
       {byCourse(open).map(({ course, prompts: group }) => (
         <Card key={course.id} role="group" aria-label={`Drop decisions for ${course.course_code}`}>
           <StatusPill tone="warning">
@@ -78,9 +80,9 @@ export default function DropPrompts() {
                 <div className="row">
                   <button
                     type="button"
-                    className="primary"
+                    className="danger-outline"
                     disabled={deciding === prompt.id}
-                    onClick={() => decide.mutate({ id: prompt.id, decision: 'yes' })}
+                    onClick={() => setPendingDrop(prompt)}
                   >
                     Yes, drop {prompt.student_name}
                   </button>
@@ -97,6 +99,19 @@ export default function DropPrompts() {
           </ul>
         </Card>
       ))}
+      {pendingDrop && (
+        <ConfirmAction
+          title={`Drop ${pendingDrop.student_name}?`}
+          action="Drop student"
+          onCancel={() => setPendingDrop(null)}
+          onConfirm={() => {
+            decide.mutate({ id: pendingDrop.id, decision: 'yes' });
+            setPendingDrop(null);
+          }}
+        >
+          This removes the student from the course in the SIS and in Mrsad.
+        </ConfirmAction>
+      )}
     </section>
   );
 }

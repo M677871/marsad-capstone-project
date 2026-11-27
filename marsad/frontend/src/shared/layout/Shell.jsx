@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/context.js';
 import { Footer } from './Footer.jsx';
 import { Header } from './Header.jsx';
-import { ErrorMessage } from '../ui/Pieces.jsx';
+import { ErrorMessage, Loading } from '../ui/Pieces.jsx';
 
 export function Shell() {
   const { status, loadError, signOut } = useAuth();
@@ -15,7 +15,7 @@ export function Shell() {
     return (
       <div className="shell">
         <main className="content">
-          <p>Loading…</p>
+          <Loading>Loading your account…</Loading>
         </main>
         <Footer plain />
       </div>
@@ -37,8 +37,9 @@ export function Shell() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <Header />
-      <main className="content">
+      <main id="main-content" className="content" tabIndex={-1}>
         <Outlet />
       </main>
       <Footer />

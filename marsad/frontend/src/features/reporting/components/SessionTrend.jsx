@@ -38,7 +38,7 @@ export function SessionTrend({ sessions, average }) {
     <div className="chart" ref={ref} onMouseLeave={() => setTip(null)}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        role="img"
+        role="group"
         aria-label={`Attendance per session: ${sessions.length} finalized sessions, average ${percent(average)}, lowest ${percent(lowest.rate)} on ${shortDate(lowest.date)}`}
       >
         <g className="chart-grid">
@@ -67,13 +67,18 @@ export function SessionTrend({ sessions, average }) {
                 width={band}
                 height={plotH}
                 tabIndex={0}
+                role="img"
                 aria-label={label}
                 onMouseEnter={() => show(session, index)}
                 onFocus={() => show(session, index)}
                 onBlur={() => setTip(null)}
+                onClick={() => show(session, index)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setTip(null);
+                }}
               />
               {index % every === 0 && (
-                <text x={cx} y={height - bottom + 18} textAnchor="middle" className="chart-tick">
+                <text x={Math.min(cx, width - 26)} y={height - bottom + 18} textAnchor="middle" className="chart-tick">
                   {shortDate(session.date)}
                 </text>
               )}

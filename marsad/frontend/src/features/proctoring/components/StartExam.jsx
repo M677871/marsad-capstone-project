@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import RecordingNotice from './RecordingNotice.jsx';
 import { EXAMS_KEY, startExam } from '../services/proctoring.service.js';
 
@@ -32,14 +32,14 @@ export function StartExam({ onStarted }) {
     );
 
   return (
-    <section aria-label="Start an exam">
+    <section aria-label="Start an exam" className="card">
       <SectionLabel>Start an exam</SectionLabel>
       <p className="meta">
         Choose every section sitting in the hall. Cameras start recognising students at once, and
         the register settles when the grace window ends.
       </p>
       <RecordingNotice />
-      <ErrorMessage error={error} />
+      <ErrorMessage error={error ?? sections.error} />
       {error?.details?.students && (
         <ul className="error">
           {error.details.students.map((name) => (
@@ -50,6 +50,8 @@ export function StartExam({ onStarted }) {
 
       <fieldset>
         <legend className="section-label">Sections</legend>
+        {sections.isLoading && <Loading>Loading sections…</Loading>}
+        {sections.isSuccess && sections.data.length === 0 && <p className="meta">No sections are available for an exam.</p>}
         {(sections.data ?? []).map((section) => (
           <label key={section.id} className="checkbox">
             <input

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useState } from 'react';
 
-import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import {
   PAGE_SIZES,
   ariaSort,
@@ -51,7 +51,7 @@ export default function DataTable({
         {onExport && <ExportButtons onExport={onExport} />}
       </div>
       <ErrorMessage error={result.error} />
-      <div className="dt-scroll" aria-busy={result.isFetching ? 'true' : 'false'}>
+      <ScrollRegion label={label} className="dt-scroll" aria-busy={result.isFetching}>
         <table aria-label={label} className={`dt-table${stickyFirst ? ' sticky-first' : ''}`}>
           <thead>
             <tr>
@@ -127,9 +127,9 @@ export default function DataTable({
             })}
           </tbody>
         </table>
-        {!data && result.isPending && <p className="meta dt-state">Loading…</p>}
         {data && rows.length === 0 && <p className="meta dt-state">{emptyText}</p>}
-      </div>
+      </ScrollRegion>
+      {!data && result.isPending && <Loading />}
       {data && total > 0 && (
         <Pager state={state} onState={onState} total={total} page={data.page ?? state.page} />
       )}
@@ -160,7 +160,18 @@ function ColumnMenu({ columns, state, onState }) {
   const choosable = columns.filter((column) => !column.required && column.toggleable !== false);
   if (choosable.length === 0) return null;
   return (
-    <details className="dt-menu">
+    <details
+      className="dt-menu"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || !event.currentTarget.open) return;
+        event.stopPropagation();
+        event.currentTarget.open = false;
+        event.currentTarget.querySelector('summary')?.focus();
+      }}
+    >
       <summary>Columns</summary>
       <div className="dt-menu-body" role="group" aria-label="Visible columns">
         {choosable.map((column) => (

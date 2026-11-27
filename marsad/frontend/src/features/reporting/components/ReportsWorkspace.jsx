@@ -47,19 +47,16 @@ export default function ReportsWorkspace() {
   const ready = hasScope(filters) && !problem;
 
   return (
-    <main className="content reports-workspace">
-      <h1>Reports</h1>
-      <p className="meta">
-        Read whenever you want them. Nothing here is emailed or sent on — warning letters and
-        exam-absence notices are the separate thing that goes out on its own.
-      </p>
-
-      <FilterBar index={index} filters={filters} onChange={update} />
-      {problem && (
-        <p role="alert" className="error">
-          {problem}
+    <div className="feature-page reports-workspace">
+      <div className="page-intro">
+        <h1>Reports</h1>
+        <p className="meta">
+          Review attendance, exam records and absence decisions by semester, course or section.
+          Nothing here is emailed. Warning letters and exam-absence notices are sent separately.
         </p>
-      )}
+      </div>
+
+      <FilterBar index={index} filters={filters} dateProblem={problem} onChange={update} />
 
       <Tabs tabs={TABS} current={tab} onSelect={(key) => update({ tab: key === 'overview' ? '' : key })}>
         {ready && tab === 'overview' && <OverviewTab filters={filters} />}
@@ -89,6 +86,6 @@ export default function ReportsWorkspace() {
           />
         )}
       </Tabs>
-    </main>
+    </div>
   );
 }

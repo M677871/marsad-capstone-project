@@ -1,7 +1,10 @@
-import { Card, ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { useId } from 'react';
+
+import { Card, ErrorMessage, Loading, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { useSections } from '../services/reporting.service.js';
 
-export default function FilterBar({ index, filters, onChange }) {
+export default function FilterBar({ index, filters, dateProblem, onChange }) {
+  const errorId = useId();
   const semesters = index.data?.semesters ?? [];
   const semester = semesters.find((s) => s.semester.id === filters.semester) ?? semesters[0];
   const courses = semester?.courses ?? [];
@@ -61,6 +64,8 @@ export default function FilterBar({ index, filters, onChange }) {
           <input
             type="date"
             aria-label="From"
+            aria-invalid={dateProblem ? true : undefined}
+            aria-describedby={dateProblem ? errorId : undefined}
             value={filters.from}
             onChange={(event) => onChange({ from: event.target.value }, { replace: true })}
           />
@@ -70,6 +75,8 @@ export default function FilterBar({ index, filters, onChange }) {
           <input
             type="date"
             aria-label="To"
+            aria-invalid={dateProblem ? true : undefined}
+            aria-describedby={dateProblem ? errorId : undefined}
             value={filters.to}
             onChange={(event) => onChange({ to: event.target.value }, { replace: true })}
           />
@@ -80,7 +87,9 @@ export default function FilterBar({ index, filters, onChange }) {
           </button>
         )}
       </div>
-      {semesters.length === 0 && !index.isPending && (
+      {dateProblem && <p id={errorId} role="alert" className="error">{dateProblem}</p>}
+      {index.isPending && <Loading>Loading report filters…</Loading>}
+      {semesters.length === 0 && index.isSuccess && (
         <p className="meta">You do not teach any sections yet, so there is nothing to report on.</p>
       )}
       {(filters.from || filters.to) && (

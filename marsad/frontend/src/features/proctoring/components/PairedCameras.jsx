@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, SectionLabel } from '../../../shared/ui/Pieces.jsx';
 import { cameraCodesKey, issueCameraCode, useCameraCodes } from '../services/proctoring.service.js';
 
 export function PairedCameras({ examId }) {
@@ -44,9 +44,10 @@ export function PairedCameras({ examId }) {
           />
         </label>
         <button type="submit" className="primary" disabled={!label || issue.isPending}>
-          Get a pairing code
+          {issue.isPending ? 'Getting a code…' : 'Get a pairing code'}
         </button>
       </form>
+      <ErrorMessage error={issue.error ?? codes.error} />
 
       {issued && (
         <p className="success" role="status">

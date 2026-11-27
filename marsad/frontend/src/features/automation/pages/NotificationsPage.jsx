@@ -1,5 +1,5 @@
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useNotificationChannels, useNotifications } from '../services/automation.service.js';
 
 const LABEL = {
@@ -19,10 +19,10 @@ export default function Notifications() {
 
   if (me && !isTeaching) {
     return (
-      <main className="content">
+      <div className="feature-page">
         <h1>Notifications</h1>
-        <p>Notices you receive are sent to your email and WhatsApp directly.</p>
-      </main>
+        <p className="notice">Notices you receive are sent to your email and WhatsApp directly.</p>
+      </div>
     );
   }
 
@@ -30,9 +30,9 @@ export default function Notifications() {
   const rows = notifications.data ?? [];
 
   return (
-    <main className="content">
+    <div className="feature-page">
       <h1>Notifications</h1>
-      <ErrorMessage error={notifications.error} />
+      <ErrorMessage error={notifications.error ?? channels.error} />
 
       {unconfigured.length > 0 && (
         <p role="alert" className="error">
@@ -44,45 +44,49 @@ export default function Notifications() {
       )}
 
       <SectionLabel>Recent attempts</SectionLabel>
-      {rows.length === 0 ? (
-        <p className="meta">Nothing has been sent yet.</p>
+      {notifications.isLoading ? (
+        <Loading>Loading notification attempts…</Loading>
+      ) : rows.length === 0 ? (
+        !notifications.error && <p className="notice">Nothing has been sent yet.</p>
       ) : (
-        <table className="data" aria-label="Notification attempts">
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>Type</th>
-              <th>Channel</th>
-              <th>To</th>
-              <th>Result</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <td>{when(row.created_at)}</td>
-                <td>{LABEL[row.type] ?? row.type}</td>
-                <td>{row.channel}</td>
-                <td>{row.recipient_address ?? <em>no address on file</em>}</td>
-                <td>
-                  <StatusPill
-                    tone={
-                      row.status === 'sent'
-                        ? 'success'
-                        : row.status === 'failed'
-                          ? 'danger'
-                          : 'warning'
-                    }
-                  >
-                    {row.status}
-                  </StatusPill>
-                  {row.error && <div className="meta">{row.error}</div>}
-                </td>
+        <ScrollRegion label="Notification attempts">
+          <table className="data" aria-label="Notification attempts">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">Type</th>
+                <th scope="col">Channel</th>
+                <th scope="col">To</th>
+                <th scope="col">Result</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{when(row.created_at)}</td>
+                  <td>{LABEL[row.type] ?? row.type}</td>
+                  <td>{row.channel}</td>
+                  <td>{row.recipient_address ?? <em>no address on file</em>}</td>
+                  <td>
+                    <StatusPill
+                      tone={
+                        row.status === 'sent'
+                          ? 'success'
+                          : row.status === 'failed'
+                            ? 'danger'
+                            : 'warning'
+                      }
+                    >
+                      {row.status}
+                    </StatusPill>
+                    {row.error && <div className="meta">{row.error}</div>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
-    </main>
+    </div>
   );
 }

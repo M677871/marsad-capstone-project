@@ -62,7 +62,9 @@
 }
 
 .clip-decision {
-  white-space: nowrap;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
 }
 
 .clip-state {
@@ -91,4 +93,9 @@
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+.clip-actions,
+.clip-decision {
+  max-inline-size: 100%;
 }

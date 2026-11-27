@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useId } from 'react';
 
-import { ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { Modal } from '../../../shared/ui/Modal.jsx';
 import { useStudentDetail } from '../services/reporting.service.js';
 import {
   PROMPT_LABEL,
@@ -17,39 +18,30 @@ import { EventTable } from './EventTable.jsx';
 export default function StudentDetail({ filters, studentId, onClose }) {
   const detail = useStudentDetail(filters, studentId);
   const data = detail.data;
-  const closeRef = useRef(null);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (event) => event.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  const titleId = useId();
 
   const title = data ? `${data.student.name} (${data.student.student_number})` : 'Student';
   return (
-    <div className="drawer-backdrop">
-      <aside role="dialog" aria-modal="true" aria-label={title} className="drawer">
-        <div className="drawer-head">
-          <h2>{title}</h2>
-          <button type="button" ref={closeRef} onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <ErrorMessage error={detail.error} />
-        {!data ? (
-          !detail.error && <p className="meta">Loading…</p>
-        ) : (
-          <>
-            <Summary data={data} />
-            <Timeline timeline={data.timeline} />
-            <Automation data={data} />
-            <Exams exams={data.exams} />
-            <Overrides overrides={data.overrides} />
-          </>
-        )}
-      </aside>
-    </div>
+    <Modal className="drawer" titleId={titleId} onDismiss={onClose}>
+      <div className="drawer-head">
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <ErrorMessage error={detail.error} />
+      {!data ? (
+        !detail.error && <Loading>Loading student record…</Loading>
+      ) : (
+        <>
+          <Summary data={data} />
+          <Timeline timeline={data.timeline} />
+          <Automation data={data} />
+          <Exams exams={data.exams} />
+          <Overrides overrides={data.overrides} />
+        </>
+      )}
+    </Modal>
   );
 }
 
@@ -94,7 +86,7 @@ function Timeline({ timeline }) {
       {timeline.length === 0 ? (
         <p className="meta">No sessions yet.</p>
       ) : (
-        <div className="dt-scroll">
+        <ScrollRegion label="Attendance timeline" className="dt-scroll">
           <table aria-label="Attendance timeline" className="dt-table">
             <thead>
               <tr>
@@ -128,7 +120,7 @@ function Timeline({ timeline }) {
               })}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       )}
     </section>
   );
@@ -149,64 +141,68 @@ function Automation({ data }) {
       {prompts.length === 0 ? (
         <p className="meta">No drop decision has been asked for.</p>
       ) : (
-        <table aria-label="Drop decisions" className="dt-table">
-          <thead>
-            <tr>
-              <th scope="col">Asked</th>
-              <th scope="col">At absences</th>
-              <th scope="col">Decision</th>
-              <th scope="col">Decided</th>
-            </tr>
-          </thead>
-          <tbody>
-            {prompts.map((prompt) => (
-              <tr key={prompt.id}>
-                <td>{when(prompt.created_at)}</td>
-                <td>{prompt.absence_count}</td>
-                <td>
-                  {PROMPT_LABEL[prompt.status] ?? prompt.status}
-                  {prompt.last_error && <span className="meta"> — {prompt.last_error}</span>}
-                </td>
-                <td>
-                  {prompt.decided_at ? when(prompt.decided_at) : '—'}
-                  {prompt.decided_by_name && <span className="meta"> by {prompt.decided_by_name}</span>}
-                </td>
+        <ScrollRegion label="Drop decisions" className="dt-scroll">
+          <table aria-label="Drop decisions" className="dt-table">
+            <thead>
+              <tr>
+                <th scope="col">Asked</th>
+                <th scope="col">At absences</th>
+                <th scope="col">Decision</th>
+                <th scope="col">Decided</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {prompts.map((prompt) => (
+                <tr key={prompt.id}>
+                  <td>{when(prompt.created_at)}</td>
+                  <td>{prompt.absence_count}</td>
+                  <td>
+                    {PROMPT_LABEL[prompt.status] ?? prompt.status}
+                    {prompt.last_error && <span className="meta"> — {prompt.last_error}</span>}
+                  </td>
+                  <td>
+                    {prompt.decided_at ? when(prompt.decided_at) : '—'}
+                    {prompt.decided_by_name && <span className="meta"> by {prompt.decided_by_name}</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
       <SectionLabel>Notices</SectionLabel>
       {notifications.length === 0 ? (
         <p className="meta">No notice has been sent about this student.</p>
       ) : (
-        <table aria-label="Notices" className="dt-table">
-          <thead>
-            <tr>
-              <th scope="col">What</th>
-              <th scope="col">To</th>
-              <th scope="col">Channel</th>
-              <th scope="col">Status</th>
-              <th scope="col">When</th>
-            </tr>
-          </thead>
-          <tbody>
-            {notifications.map((notice) => (
-              <tr key={notice.id}>
-                <td>{notice.type.replaceAll('_', ' ')}</td>
-                <td>{notice.recipient_type}</td>
-                <td>{notice.channel}</td>
-                <td>
-                  <StatusPill tone={notice.status === 'sent' ? 'success' : notice.status === 'failed' ? 'danger' : 'neutral'}>
-                    {notice.status}
-                  </StatusPill>
-                  {notice.error && <span className="meta"> {notice.error}</span>}
-                </td>
-                <td>{when(notice.sent_at ?? notice.created_at)}</td>
+        <ScrollRegion label="Notices" className="dt-scroll">
+          <table aria-label="Notices" className="dt-table">
+            <thead>
+              <tr>
+                <th scope="col">What</th>
+                <th scope="col">To</th>
+                <th scope="col">Channel</th>
+                <th scope="col">Status</th>
+                <th scope="col">When</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {notifications.map((notice) => (
+                <tr key={notice.id}>
+                  <td>{notice.type.replaceAll('_', ' ')}</td>
+                  <td>{notice.recipient_type}</td>
+                  <td>{notice.channel}</td>
+                  <td>
+                    <StatusPill tone={notice.status === 'sent' ? 'success' : notice.status === 'failed' ? 'danger' : 'neutral'}>
+                      {notice.status}
+                    </StatusPill>
+                    {notice.error && <span className="meta"> {notice.error}</span>}
+                  </td>
+                  <td>{when(notice.sent_at ?? notice.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
     </section>
   );
@@ -246,34 +242,36 @@ function Overrides({ overrides }) {
       {overrides.length === 0 ? (
         <p className="meta">Nothing was changed by hand.</p>
       ) : (
-        <table aria-label="Manual changes" className="dt-table">
-          <thead>
-            <tr>
-              <th scope="col">When</th>
-              <th scope="col">What</th>
-              <th scope="col">By</th>
-              <th scope="col">Reason</th>
-            </tr>
-          </thead>
-          <tbody>
-            {overrides.map((entry) => (
-              <tr key={entry.id}>
-                <td>{when(entry.timestamp)}</td>
-                <td>
-                  {entry.action_type.replaceAll('_', ' ')}
-                  {entry.new && (
-                    <span className="meta">
-                      {' '}
-                      {entry.previous ?? 'none'} → {entry.new}
-                    </span>
-                  )}
-                </td>
-                <td>{entry.performed_by_name ?? entry.performed_by_role}</td>
-                <td>{entry.reason ?? '—'}</td>
+        <ScrollRegion label="Manual changes" className="dt-scroll">
+          <table aria-label="Manual changes" className="dt-table">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">What</th>
+                <th scope="col">By</th>
+                <th scope="col">Reason</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {overrides.map((entry) => (
+                <tr key={entry.id}>
+                  <td>{when(entry.timestamp)}</td>
+                  <td>
+                    {entry.action_type.replaceAll('_', ' ')}
+                    {entry.new && (
+                      <span className="meta">
+                        {' '}
+                        {entry.previous ?? 'none'} → {entry.new}
+                      </span>
+                    )}
+                  </td>
+                  <td>{entry.performed_by_name ?? entry.performed_by_role}</td>
+                  <td>{entry.reason ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ScrollRegion>
       )}
     </section>
   );

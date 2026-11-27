@@ -104,7 +104,7 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
         }
       />
       {tip && (
-        <div role="tooltip" id="matrix-tip" className="mtip" style={{ left: tip.x, top: tip.y }}>
+        <div role="tooltip" id="matrix-tip" className={`mtip${tip.above ? ' above' : ''}`} style={{ left: tip.x, top: tip.y }}>
           <strong>{tip.text}</strong>
           {tip.lines.map((line) => (
             <span key={line}>{line}</span>
@@ -130,7 +130,10 @@ function MatrixCell({ row, index, session, active, onTip }) {
   const key = `${row.student.student_id}:${index}`;
   const show = (event) => {
     const box = event.currentTarget.getBoundingClientRect();
-    onTip({ key, text: view.text, lines, x: box.left + box.width / 2, y: box.bottom + 6 });
+    const halfWidth = Math.min(152, window.innerWidth / 2);
+    const x = Math.max(halfWidth, Math.min(box.left + box.width / 2, window.innerWidth - halfWidth));
+    const above = window.innerHeight - box.bottom < 140;
+    onTip({ key, text: view.text, lines, x, y: above ? box.top - 6 : box.bottom + 6, above });
   };
   const hide = () => onTip((current) => (current?.key === key ? null : current));
   return (
@@ -143,6 +146,10 @@ function MatrixCell({ row, index, session, active, onTip }) {
       onFocus={show}
       onMouseLeave={hide}
       onBlur={hide}
+      onClick={show}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') hide();
+      }}
     >
       <span aria-hidden="true">{view.symbol}</span>
     </button>
