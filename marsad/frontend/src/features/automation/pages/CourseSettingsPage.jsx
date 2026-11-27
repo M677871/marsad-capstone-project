@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Navigate } from 'react-router';
 
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';

@@ -73,12 +73,12 @@ const base = (extra = {}) => ({
 });
 
 describe('absence automation settings', () => {
-  it('is director-only', async () => {
-    mockApi(base({ 'GET /api/me': [200, INSTRUCTOR_ME] }));
+  it('is director-only: an instructor is sent to the dashboard and never sees it', async () => {
+    const { calls } = mockApi(base({ 'GET /api/me': [200, INSTRUCTOR_ME] }));
     renderApp('/course-settings', { session: sisSession });
-    expect(
-      await screen.findByText('Only a director can change these thresholds.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /Good/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Absence automation' })).not.toBeInTheDocument();
+    expect(calls.some((call) => call.path.includes('automation-config'))).toBe(false);
   });
 
   it('lists each course once, not each section', async () => {
