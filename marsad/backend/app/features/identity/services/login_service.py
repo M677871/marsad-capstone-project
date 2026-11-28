@@ -127,6 +127,7 @@ async def _authenticate(
             admin.id,
             secret=settings.admin_jwt_secret.get_secret_value(),
             ttl_seconds=settings.admin_jwt_ttl_seconds,
+            now=now,
         )
         return LoginResult("admin", token, settings.admin_jwt_ttl_seconds)
 

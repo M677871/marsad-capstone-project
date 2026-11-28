@@ -64,7 +64,8 @@ src/
 | Path | Who | What |
 |---|---|---|
 | `/` | everyone | the one sign-in form (`features/auth/components/LoginForm.jsx`) |
-| `/admin` | Platform Admin | onboard universities, run a sync |
+| `/admin` | Platform Admin (administrator or partner) | Universities: onboard, sync, activate or deactivate |
+| `/admin/settings` | Platform Admin (administrator or partner) | your account (name, email, password), the list of accounts, Add a partner |
 | `/camera` | a paired room camera | enters a pairing code and streams; it never sees names or rosters |
 | `/dashboard` | signed-in users | today's sessions that haven't finished, drop decisions |
 | `/attendance` | instructor, director | the auto-detected session, live marks, suggestions, Finalize |
@@ -114,6 +115,18 @@ so the header does not move between short and long pages; the sign-in page is le
 1024px the links move to a second row. Below 768px they move behind a Menu button and open as a
 panel over the page; a tap outside, Escape, or choosing a page closes it.
 
+**The Platform Admin console (2026-11-28)** uses the same header, colours, type and container as
+the university pages. `shared/layout/HeaderBar.jsx` is the one header bar; `Header` (university
+pages: the university's logo, the five spec items, the person's tools in their menu) and
+`features/admin/components/AdminShell.jsx` (Mrsad's own logo with a "Platform" tag, and two items:
+**Universities** and **Settings**) both build on it. The console reads `GET /api/admin/account` for
+the name in the header (and shows no avatar until it has one). If the API is older than the page
+and lacks the account routes, Settings says so and how to fix it (restart the API) instead of a
+bare "Not Found". Below 480px the "Platform" tag beside the logo is hidden. A partner still on the first password someone else chose sees a warning
+note on every console page until they change it. After a password change the tab carries on with
+the fresh token (`renewToken` in `AuthContext`): requests read the session from a ref that changes
+in the same moment, and a 401 for a token that has already been replaced does not sign anyone out.
+
 **The flag counter.** For instructors and directors, the Proctoring item carries a red count of the
 proctoring flags still waiting for review, across every exam they can see
 (`shared/api/flags.js`). No endpoint returns that number, so it is assembled from existing reads:
@@ -136,9 +149,14 @@ accessible name says the count in words.
    their first message, never in the URL.
 
 **The page** (`shared/layout/LoginLayout.jsx`, styles under "sign-in page" in
-`shared/styles/global.css`) is one colour from edge to edge: pure white on the light theme, pure
-black on the dark one. A single centred column holds the logo, the title, a hairline, and the
-form, which has underlined fields and one full-width button. The page has no sign-up or
+`shared/styles/global.css`) keeps its palette: a plain white page on the light theme, plain black on the dark one. Since
+2026-11-28 there is no card and no side panel: one open column holds the Mrsad logo, the title
+and the form, over a faint square grid that fades out towards the edges (a soft glow behind the
+column on the dark theme). The grid, the fade and the glow are background layers of the page
+itself, never a layer of their own, so the logo's blend (multiply on white, invert + screen on
+black) always has the page behind it. Boxed fields with a focus ring; a rounded full-width button
+that lifts on hover and shows a spinner while signing in; the pieces fade up in turn on load
+(none under `prefers-reduced-motion`). The page has no sign-up or
 password-reset links, because Mrsad has neither: accounts belong to the university's SIS.
 
 ## 5. Cameras

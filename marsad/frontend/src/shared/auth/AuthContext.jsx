@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError, apiRequest } from '../api/http.js';
 import { AuthContext } from './context.js';
@@ -7,12 +7,20 @@ import { clearSession, loadSession, saveSession } from './session.js';
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);
   const [profile, setProfile] = useState(null);
+  // The session every request uses. It changes in the same moment as the state, so a request
+  // started right after sign-in, sign-out or a token renewal (an admin's password change, after
+  // which the old token is refused) already carries the right token.
+  const latest = useRef(session);
+  const applySession = useCallback((next) => {
+    latest.current = next;
+    setSession(next);
+  }, []);
 
   const signOut = useCallback(() => {
     clearSession();
-    setSession(null);
+    applySession(null);
     setProfile(null);
-  }, []);
+  }, [applySession]);
 
   useEffect(() => {
     if (!session || session.kind !== 'sis') return undefined;
@@ -23,7 +31,7 @@ export function AuthProvider({ children }) {
         if (!active) return;
         if (error instanceof ApiError && error.status === 401) {
           clearSession();
-          setSession(null);
+          applySession(null);
           setProfile(null);
         } else {
           setProfile({ token: session.token, error });
@@ -32,7 +40,7 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [session]);
+  }, [session, applySession]);
 
   const signIn = useCallback(async (identifier, password) => {
     const result = await apiRequest('/api/auth/login', {
@@ -42,20 +50,36 @@ export function AuthProvider({ children }) {
     const next = { kind: result.kind === 'admin' ? 'admin' : 'sis', token: result.access_token };
     saveSession(next);
     setProfile(null);
-    setSession(next);
+    applySession(next);
     return next.kind;
-  }, []);
+  }, [applySession]);
+
+  // A Platform Admin who changes their password gets a fresh token for this session; every
+  // token issued before the change stops working on the server.
+  const renewToken = useCallback(
+    (token) => {
+      if (!latest.current) return;
+      const next = { ...latest.current, token };
+      saveSession(next);
+      applySession(next);
+    },
+    [applySession],
+  );
 
   const request = useCallback(
     async (path, options = {}) => {
+      const token = latest.current?.token;
       try {
-        return await apiRequest(path, { ...options, token: session?.token });
+        return await apiRequest(path, { ...options, token });
       } catch (error) {
-        if (error instanceof ApiError && error.status === 401) signOut();
+        // A 401 for a token that has since been replaced is not a reason to sign out.
+        if (error instanceof ApiError && error.status === 401 && latest.current?.token === token) {
+          signOut();
+        }
         throw error;
       }
     },
-    [session, signOut],
+    [signOut],
   );
 
   const value = useMemo(() => {
@@ -71,9 +95,10 @@ export function AuthProvider({ children }) {
       loadError: current?.error ?? null,
       signIn,
       signOut,
+      renewToken,
       request,
     };
-  }, [profile, session, signIn, signOut, request]);
+  }, [profile, session, signIn, signOut, renewToken, request]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

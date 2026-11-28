@@ -314,7 +314,12 @@ CREATE TABLE public.platform_admins (
     last_login_at timestamp with time zone,
     id uuid NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    display_name character varying(120),
+    kind character varying(32) DEFAULT 'administrator'::character varying NOT NULL,
+    added_by_id uuid,
+    password_changed_at timestamp with time zone,
+    CONSTRAINT ck_platform_admins_platform_account_kind CHECK (((kind)::text = ANY ((ARRAY['administrator'::character varying, 'partner'::character varying])::text[])))
 );
 
 --
@@ -1101,6 +1106,13 @@ ALTER TABLE ONLY public.semesters
 
 ALTER TABLE ONLY public.students
     ADD CONSTRAINT fk_students_university_id_universities FOREIGN KEY (university_id) REFERENCES public.universities(id) ON DELETE RESTRICT;
+
+--
+-- Name: platform_admins fk_platform_admins_added_by_id_platform_admins; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.platform_admins
+    ADD CONSTRAINT fk_platform_admins_added_by_id_platform_admins FOREIGN KEY (added_by_id) REFERENCES public.platform_admins(id) ON DELETE SET NULL;
 
 --
 -- Name: universities fk_universities_onboarded_by_platform_admins; Type: FK CONSTRAINT; Schema: public; Owner: -

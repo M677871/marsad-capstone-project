@@ -81,7 +81,7 @@ describe('the one sign-in page', () => {
     });
     renderApp('/');
     await fillAndSend(userEvent.setup(), 'admin@mrsad.example');
-    expect(await screen.findByText('Mrsad · Platform administration')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Universities' })).toBeInTheDocument();
     expect(JSON.parse(sessionStorage.getItem(SESSION_KEY))).toEqual({ kind: 'admin', token: 'admin-token' });
   });
 

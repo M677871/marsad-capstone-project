@@ -16,6 +16,10 @@ erDiagram
         uuid id PK
         timestamptz updated_at
         timestamptz created_at
+        varchar display_name
+        varchar kind "administrator | partner"
+        uuid added_by_id FK
+        timestamptz password_changed_at
     }
     universities {
         varchar sis_university_id UK
@@ -323,6 +327,7 @@ erDiagram
     instructors ||--o{ adhoc_attendance_sessions : "instructor_id"
     instructors ||--o{ instructor_assignments : "instructor_id"
     platform_admins |o--o{ universities : "onboarded_by"
+    platform_admins |o--o{ platform_admins : "added_by_id"
     proctoring_clips ||--o{ proctoring_clip_access_log : "clip_id"
     proctoring_events ||--o{ proctoring_clips : "event_id"
     semesters ||--o{ absence_automation_state : "semester_id"

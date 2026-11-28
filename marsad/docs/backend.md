@@ -87,7 +87,7 @@ their queries inline.
 | Feature | Main endpoints | Notes |
 |---|---|---|
 | identity | `POST /api/auth/login`, `GET /api/me`, `/api/branding`, `/api/sections` | the one-page sign-in; the logo is proxied from the SIS |
-| admin | `/api/admin/auth/login`, `/api/admin/universities` (+ `/sync`) | Platform Admin only |
+| admin | `/api/admin/auth/login`, `/api/admin/universities` (+ `/sync`), `/api/admin/accounts`, `/api/admin/account` (+ `/password`) | Platform Admin accounts only (administrators and partners alike) |
 | sync | `POST /api/sync` | re-reads the SIS on demand; also runs periodically and lazily |
 | scheduling | `/api/attendance/current`, `/api/dashboard/today`, `/api/adhoc-sessions` | session auto-detection in the university's timezone |
 | attendance | `/api/attendance/sessions` (+ `/end`, `/finalize`, `/records/{student}`, `/suggestions/{student}`), `/api/attendance/pending-finalization` | only Finalize creates absences |
@@ -116,6 +116,29 @@ The full list, about 70 operations, is in the OpenAPI page at `/docs`.
   `aud=mrsad`, `exp` and `sub`. The password is never stored or logged.
 - **Platform Admin:** a bcrypt check against `platform_admins`, and an HS256 token with
   `aud=mrsad-platform-admin`. **Each guard accepts only its own token type.**
+- **Platform accounts: administrators and partners (2026-11-28).** `platform_admins` holds every
+  local account. `kind` is `administrator` (made with `python -m app.cli create-platform-admin`)
+  or `partner` (added by another account in Settings, `added_by_id` records who). **Both kinds
+  have exactly the same access**, and neither ever reaches university data.
+  - `GET /api/admin/accounts` lists every account (no password material); `POST` adds a partner
+    (name, email, a first password of at least 12 characters, hashed off the event loop).
+  - `GET`/`PATCH /api/admin/account` read and change **your own** name and email;
+    `POST /api/admin/account/password` changes your own password. **There is no route that
+    changes or removes another account**, for any kind; `tests/test_api_admin_accounts.py`
+    checks that `PATCH`, `PUT` and `DELETE` on another account's id answer 404/405.
+  - Changing your email or password needs your current password, checked through the admin
+    failure limiter (per account, counted on arrival). A wrong one is 403 `wrong_password`.
+  - **A password change ends every older session.** It sets `password_changed_at` (whole seconds,
+    from the app clock), the guard refuses a token issued before it (401 `session_ended`), and the
+    response is a fresh token for the tab that made the change. Admin tokens now take their issue
+    time from the app clock too, so both sides of that comparison use one clock.
+  - A partner's email may not be another account's (409 `email_taken`) or a synced student's or
+    instructor's (409 `email_of_university_user`): the sign-in form tries platform accounts first,
+    so such an account would lock that person out. **Known limit:** only emails Mrsad has synced
+    can be checked; a director's email, or an SIS login name that differs from the person's
+    synced email, cannot be.
+  - Removing an account is not offered anywhere (it was not part of the request); today it needs
+    the database.
 - **Rate limits:** failures are counted per identifier and per client, on arrival, before the
   check. A wrong password always gets the same 401, after at least one second.
 - **Role and university come from the verified token,** never from stored data.

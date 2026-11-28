@@ -5,7 +5,7 @@ from app.core.enums.attendance import (
     AttendanceStatus,
 )
 from app.core.enums.automation import DropPromptStatus
-from app.core.enums.identity import Role, StudentStatus
+from app.core.enums.identity import PlatformAccountKind, Role, StudentStatus
 from app.core.enums.notifications import (
     NotificationChannel,
     NotificationStatus,
@@ -35,6 +35,7 @@ __all__ = [
     "NotificationChannel",
     "NotificationStatus",
     "NotificationType",
+    "PlatformAccountKind",
     "PreAttendanceStatus",
     "ProctoringEventType",
     "ProctoringReviewStatus",

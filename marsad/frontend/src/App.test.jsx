@@ -130,7 +130,7 @@ describe('auth callback', () => {
 });
 
 describe('platform admin console', () => {
-  it('is a separate surface: no university nav, and it can onboard a university', async () => {
+  it('has its own two pages, none of the university nav, and it can onboard a university', async () => {
     const universities = [];
     const { calls } = mockApi({
       'GET /api/admin/universities': () => [200, universities],
@@ -153,8 +153,12 @@ describe('platform admin console', () => {
     renderApp('/admin', { session: adminSession });
 
     expect(await screen.findByRole('heading', { name: 'Universities' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
-    expect(screen.getByText('Mrsad · Platform administration')).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Universities',
+      'Settings',
+    ]);
+    expect(screen.getByRole('img', { name: 'Mrsad' })).toBeInTheDocument();
 
     const user = userEvent.setup();
     const form = screen.getByRole('form', { name: 'Onboard university' });

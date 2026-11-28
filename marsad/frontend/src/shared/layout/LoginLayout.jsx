@@ -1,6 +1,8 @@
 import { Footer } from './Footer.jsx';
 import { ThemeToggle } from './ThemeToggle.jsx';
 
+// The sign-in page: one open column (the logo, the title, the form) on a plain white or black
+// page with a faint square grid behind it. No card, no side panel.
 export function LoginLayout({ children, admin = false }) {
   return (
     <div className={`shell login${admin ? ' admin' : ''}`}>

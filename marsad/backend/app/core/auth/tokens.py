@@ -99,8 +99,12 @@ async def verify_sis_token(
     )
 
 
-def issue_admin_token(admin_id: uuid.UUID, *, secret: str, ttl_seconds: int) -> str:
-    now = datetime.now(UTC)
+def issue_admin_token(
+    admin_id: uuid.UUID, *, secret: str, ttl_seconds: int, now: datetime | None = None
+) -> str:
+    """`now` is the app clock where the caller has one, so a token's issue time and a password
+    change are measured on the same clock."""
+    now = now or datetime.now(UTC)
     return jwt.encode(
         {
             "sub": str(admin_id),
@@ -115,7 +119,17 @@ def issue_admin_token(admin_id: uuid.UUID, *, secret: str, ttl_seconds: int) -> 
     )
 
 
+@dataclass(frozen=True)
+class AdminTokenClaims:
+    admin_id: uuid.UUID
+    issued_at: datetime
+
+
 def verify_admin_token(token: str, *, secret: str) -> uuid.UUID:
+    return verify_admin_token_claims(token, secret=secret).admin_id
+
+
+def verify_admin_token_claims(token: str, *, secret: str) -> AdminTokenClaims:
     invalid = _unauthorized("invalid_token", "Invalid Platform Admin session token")
     try:
         payload = jwt.decode(
@@ -133,6 +147,9 @@ def verify_admin_token(token: str, *, secret: str) -> uuid.UUID:
     if payload.get("scope") != ADMIN_TOKEN_SCOPE:
         raise invalid
     try:
-        return uuid.UUID(str(payload["sub"]))
-    except ValueError as exc:
+        return AdminTokenClaims(
+            admin_id=uuid.UUID(str(payload["sub"])),
+            issued_at=datetime.fromtimestamp(int(payload["iat"]), UTC),
+        )
+    except (TypeError, ValueError, OverflowError) as exc:
         raise invalid from exc

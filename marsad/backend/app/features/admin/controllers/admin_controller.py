@@ -1,5 +1,4 @@
 import uuid
-from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -10,6 +9,7 @@ from app.core.dependencies import (
     SIS,
     AppSettings,
     DBSession,
+    Now,
     PlatformAdminUser,
     Sync,
 )
@@ -34,6 +34,7 @@ async def admin_login(
     session: DBSession,
     settings: AppSettings,
     limiter: Annotated[FailureRateLimiter, Depends(get_admin_login_limiter)],
+    now: Now,
 ) -> AdminTokenResponse:
     email = body.email.strip().lower()
     client = request.client.host if request.client else "unknown"
@@ -53,12 +54,13 @@ async def admin_login(
         raise APIError(401, "invalid_credentials", "Invalid email or password")
 
     limiter.reset(limiter_key)
-    admin.last_login_at = datetime.now(UTC)
+    admin.last_login_at = now
     await session.commit()
     token = issue_admin_token(
         admin.id,
         secret=settings.admin_jwt_secret.get_secret_value(),
         ttl_seconds=settings.admin_jwt_ttl_seconds,
+        now=now,
     )
     return AdminTokenResponse(access_token=token, expires_in=settings.admin_jwt_ttl_seconds)
 

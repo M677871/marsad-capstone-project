@@ -370,10 +370,13 @@ describe('the admin console', () => {
     const client = renderPage('/admin', adminSession);
     const user = userEvent.setup();
     await screen.findByRole('button', { name: 'Sync now' });
+    // The console's shell also asks who is signed in (its header shows the name).
     await expectCalls(api, 0, [
       'GET /api/admin/universities | Bearer admin-token',
+      'GET /api/admin/account | Bearer admin-token',
     ]);
     expectCached(client, [
+      '["admin","account"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["admin","universities"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
     ]);
 
@@ -419,8 +422,10 @@ describe('the admin console', () => {
     renderPage('/admin', adminSession);
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Onboard university' });
+    // The console's shell also asks who is signed in (its header shows the name).
     await expectCalls(api, 0, [
       'GET /api/admin/universities | Bearer admin-token',
+      'GET /api/admin/account | Bearer admin-token',
     ]);
     await user.type(within(form).getByLabelText('SIS university id'), 'U2');
     const from = api.calls.length;

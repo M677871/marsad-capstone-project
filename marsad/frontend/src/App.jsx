@@ -24,7 +24,11 @@ import {
   ReportsPage as Reports,
   SessionReportPage as SessionReport,
 } from './features/reporting/index.js';
-import { AdminConsolePage as AdminConsole } from './features/admin/index.js';
+import {
+  AdminConsolePage as AdminConsole,
+  AdminSettingsPage as AdminSettings,
+  AdminShell,
+} from './features/admin/index.js';
 
 export default function App() {
   return (
@@ -33,7 +37,10 @@ export default function App() {
       <Route path="/auth/callback" element={<Navigate to="/" replace />} />
       <Route path="/camera" element={<CameraStation />} />
       <Route path="/admin/login" element={<Navigate to="/" replace />} />
-      <Route path="/admin" element={<AdminConsole />} />
+      <Route path="/admin" element={<AdminShell />}>
+        <Route index element={<AdminConsole />} />
+        <Route path="settings" element={<AdminSettings />} />
+      </Route>
 
       <Route element={<Shell />}>
         <Route path="/dashboard" element={<Dashboard />} />

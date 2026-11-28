@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.core.auth import verify_admin_token, verify_sis_token
+from app.core.auth import verify_admin_token_claims, verify_sis_token
 from app.core.dependencies.providers import SIS, AppSettings, DBSession, Sync
 from app.core.enums import Role
 from app.core.errors import APIError
@@ -63,13 +63,21 @@ async def require_platform_admin(
 ) -> PlatformAdmin:
     """Accepts ONLY a Mrsad-issued Platform Admin token (never an SIS token)."""
     token = _bearer_token(credentials)
-    admin_id = verify_admin_token(token, secret=settings.admin_jwt_secret.get_secret_value())
-    admin = await session.get(PlatformAdmin, admin_id)
+    claims = verify_admin_token_claims(token, secret=settings.admin_jwt_secret.get_secret_value())
+    admin = await session.get(PlatformAdmin, claims.admin_id)
     if admin is None:
         raise APIError(
             401,
             "invalid_token",
             "Invalid Platform Admin session token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    # A session that began before the holder's last password change ends with that change.
+    if admin.password_changed_at is not None and claims.issued_at < admin.password_changed_at:
+        raise APIError(
+            401,
+            "session_ended",
+            "This session ended when the account's password was changed",
             headers={"WWW-Authenticate": "Bearer"},
         )
     return admin

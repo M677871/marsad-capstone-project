@@ -58,10 +58,16 @@ service credential. It changes no Mrsad code.
 
 | Role | Can see and do | Signs in with |
 |---|---|---|
-| **Platform Admin** | Onboards universities (tenants) and runs their sync. Never sees university data. | Mrsad's own local account (`platform_admins`), the one local account |
+| **Platform Admin** (administrator or partner) | Onboards universities (tenants) and runs their sync; adds partners; manages only their own account. Never sees university data. | Mrsad's own local accounts (`platform_admins`), the only local accounts |
 | **Director** | Everything in their university: enrollment of faces, course thresholds, every course's reports | SIS account |
 | **Instructor** | Only the sections assigned to them: attendance, exams, flags, drop decisions, reports | SIS account |
 | **Student** | Only their own attendance and exam record | SIS account |
+
+**Platform accounts (amendment, 2026-11-28, team decision).** Besides the administrators made from
+the command line, any platform account can add a **partner** in Settings. Partners have exactly
+the same access as administrators. Every account can see the list of accounts and change its own
+name, email and password, and no account can change or remove another one. A password change
+signs that account out everywhere else.
 
 **Sign-in.** Everyone uses one sign-in form on Mrsad's home page.
 - **Platform Admin:** the password is checked locally and **never sent to the SIS**.
