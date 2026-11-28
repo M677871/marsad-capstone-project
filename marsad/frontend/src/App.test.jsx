@@ -20,20 +20,20 @@ const baseRoutes = {
 };
 
 describe('home page', () => {
-  it('offers one sign-in form with one Login button (2026-11-07, replacing the two buttons)', () => {
+  it('offers one sign-in form with one Login button and a password visibility toggle', () => {
     mockApi({});
     renderApp('/');
-    const buttons = screen
-      .getAllByRole('button')
-      .filter((b) => !/^Switch to (light|dark) mode$/.test(b.getAttribute('aria-label') ?? ''))
-      .map((b) => b.textContent);
-    expect(buttons).toEqual(['Login']);
+    const form = within(screen.getByRole('form', { name: 'Sign in' }));
+    expect(form.getAllByRole('button')).toEqual([
+      form.getByRole('button', { name: 'Show password' }),
+      form.getByRole('button', { name: 'Login' }),
+    ]);
   });
 
-  it('shows the Mrsad logo and says what to do', () => {
+  it('shows the Marsad logo and says what to do', () => {
     mockApi({});
     renderApp('/');
-    const logo = screen.getByRole('img', { name: 'Mrsad' });
+    const logo = screen.getByRole('img', { name: 'Marsad' });
     expect(logo).toHaveAttribute('src', '/images/logo.png');
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/Sign in with your university account/)).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('home page', () => {
   it('sends an old admin sign-in bookmark to the same frame and the one form', async () => {
     mockApi({});
     renderApp('/admin/login');
-    expect(screen.getByRole('img', { name: 'Mrsad' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Marsad' })).toBeInTheDocument();
     expect(screen.getByRole('form', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
   });
@@ -92,7 +92,7 @@ describe('shell', () => {
     ]);
     const logo = await screen.findByAltText('Demo University logo');
     expect(logo).toHaveAttribute('src', BRANDING.logo_url);
-    expect(screen.getByText('Mrsad v0.1.0')).toBeInTheDocument();
+    expect(screen.getByText('Marsad v0.1.0')).toBeInTheDocument();
   });
 
   it('sends anonymous visitors back to the home page', () => {
@@ -158,7 +158,7 @@ describe('platform admin console', () => {
       'Universities',
       'Settings',
     ]);
-    expect(screen.getByRole('img', { name: 'Mrsad' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Marsad' })).toBeInTheDocument();
 
     const user = userEvent.setup();
     const form = screen.getByRole('form', { name: 'Onboard university' });
