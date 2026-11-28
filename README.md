@@ -1,4 +1,4 @@
-# Mrsad
+# Marsad
 
 **AI-assisted classroom attendance and exam proctoring, built as an extension to a university's
 Student Information System.**
@@ -19,9 +19,9 @@ the instructor whether to drop the student. In exams, a room camera takes the re
 too long. Each flag comes with a short evidence clip. **Nothing the model produces is final
 until a person confirms it.**
 
-Mrsad plugs into a university's Student Information System (SIS). This repository includes a
+Marsad plugs into a university's Student Information System (SIS). This repository includes a
 **mock SIS** that plays that part. The two are completely separate systems: separate code and
-separate databases, linked only by HTTP. Mrsad reads from the SIS and writes to it exactly
+separate databases, linked only by HTTP. Marsad reads from the SIS and writes to it exactly
 once: dropping a student, after an instructor says Yes.
 
 ## Features
@@ -29,13 +29,13 @@ once: dropping a student, after an instructor says Yes.
 - **Passive attendance.** Faces are recognised from the webcam, and a student needs 3 confident
   sightings within 10 seconds before being marked. Borderline matches become suggestions, never
   marks.
-- **The right session, automatically.** Mrsad reads the SIS timetable in the university's
+- **The right session, automatically.** Marsad reads the SIS timetable in the university's
   timezone, so instructors never pick a course. They can add extra sessions.
 - **Exam proctoring per seat.** Automatic pre-attendance with a grace window, seat zones,
   face-not-visible / extra-person / phone checks measured in seconds, and evidence clips
-  watched only inside Mrsad.
+  watched only inside Marsad.
 - **Absence automation.** A warning letter (email + WhatsApp) at a threshold, then an
-  in-platform drop decision. A Yes drops the student in the SIS first, then in Mrsad.
+  in-platform drop decision. A Yes drops the student in the SIS first, then in Marsad.
 - **Reports, always pulled:**
   - the post-exam report;
   - the daily digest;
@@ -75,8 +75,8 @@ The screenshots were taken after the end-to-end run, on the demo university's se
 
 | Path | What | Port |
 |---|---|---|
-| `marsad/backend/` | Mrsad API (Python, FastAPI, SQLAlchemy, pgvector) | 8000 |
-| `marsad/frontend/` | Mrsad dashboard (React) | 5174 |
+| `marsad/backend/` | Marsad API (Python, FastAPI, SQLAlchemy, pgvector) | 8000 |
+| `marsad/frontend/` | Marsad dashboard (React) | 5174 |
 | `marsad/ML/` | the inference package `mrsad_ml`, evaluation scripts, the Colab training notebook | — |
 | `marsad/infra/` | production Dockerfiles, `docker-compose.prod.yml`, Caddy, AWS scripts | — |
 | `marsad/docs/` | the documentation, diagrams, UI reference, screenshots, ML results | — |
@@ -84,7 +84,7 @@ The screenshots were taken after the end-to-end run, on the demo university's se
 | `SIS/frontend_sis/` | mock SIS director console | 5173 |
 | `start.sh`, `stop.sh`, `scripts/` | start and stop everything locally (Windows, Git Bash) | — |
 
-The development databases run in Docker: the SIS on **5433**, and Mrsad (PostgreSQL + pgvector)
+The development databases run in Docker: the SIS on **5433**, and Marsad (PostgreSQL + pgvector)
 on **5434**.
 
 ## What you need
@@ -93,7 +93,7 @@ on **5434**.
 - **Node 22** and npm.
 - **Python 3.13** (on Windows the launcher is `py`).
 - **Chrome** (or Edge) for the camera pages, and a webcam for a live demo.
-- **Internet on Mrsad's first start.** It downloads the stock VGGFace2 weights into torch's cache,
+- **Internet on Marsad's first start.** It downloads the stock VGGFace2 weights into torch's cache,
   and YOLO's `yolo11n.pt` if it is missing. Neither is in git.
 
 Nothing here trains a model. Inference runs on the CPU.
@@ -119,10 +119,10 @@ npm run keys:generate   # the RS256 key pair the SIS signs logins with (keys/, g
 npm run db:migrate
 npm run db:seed         # "Demo University": a director, two instructors, eight students
 ```
-`db:seed` prints the university's id, which you need once, when Mrsad onboards it. Running it
+`db:seed` prints the university's id, which you need once, when Marsad onboards it. Running it
 again on a seeded database only prints the id.
 
-**3. The Mrsad API** (`marsad/backend`):
+**3. The Marsad API** (`marsad/backend`):
 ```bash
 py -3.13 -m venv .venv
 .venv/Scripts/python -m pip install -r requirements-dev.txt
@@ -151,7 +151,7 @@ Then add these lines to `marsad/backend/.env`:
 SMTP_HOST=localhost
 SMTP_PORT=1025
 SMTP_STARTTLS=false
-SMTP_FROM=Mrsad <mrsad@example.org>
+SMTP_FROM=Marsad <marsad@example.org>
 ```
 Letters appear at <http://localhost:8025>.
 
@@ -184,7 +184,7 @@ cd marsad/frontend  && npm run dev                                              
 Run the SIS API with `npm start`, not `npm run dev`. On Windows, `node --watch` (what `dev` runs)
 also restarts the server when a file is only *read*, because reading changes its last-access time.
 The first request with a body (normally your first login) loads a module for the first time, the
-watcher restarts the SIS mid-request, and Mrsad answers "The SIS is unreachable". Restart the SIS
+watcher restarts the SIS mid-request, and Marsad answers "The SIS is unreachable". Restart the SIS
 yourself after changing its code.
 
 Open <http://localhost:5174>. <http://localhost:8000/api/health> shows whether face recognition
@@ -199,7 +199,7 @@ bash scripts/dev-phone.sh        # Ctrl+C stops what it started
 It runs on Windows (Git Bash), macOS and Linux, after the same first-time setup as `start.sh`.
 Nothing in it is machine-specific:
 - It finds this computer's Wi-Fi address itself (override with `LAN_IP=…`).
-- It starts the Mrsad API and UI listening on the network, with the UI pointed at that address.
+- It starts the Marsad API and UI listening on the network, with the UI pointed at that address.
 - It prints the address to type into Safari on the phone, for example `http://192.168.0.196:5174`.
 
 Stop the normal stack first (`bash stop.sh`), because the ports are the same; a running SIS is
@@ -234,7 +234,7 @@ Every SIS account's password is the `SEED_PASSWORD` from `SIS/backend_sis/.env`.
 4. **Exam.** On **Proctoring**, start an exam for CS401-A and start the camera. Hold up a phone
    for a few seconds: a flag appears with its clip. **Confirm** or **Dismiss** it.
 5. **Drop decision.** The dashboard asks. **No** sends the student a reminder. **Yes** drops them
-   in the SIS first, then in Mrsad.
+   in the SIS first, then in Marsad.
 6. **Reports, then a student.** Open the reports, then sign in as an absent student: they see
    only themselves.
 
@@ -248,8 +248,8 @@ Every SIS account's password is the `SEED_PASSWORD` from `SIS/backend_sis/.env`.
 
 | What | Where | Command |
 |---|---|---|
-| Mrsad API | `marsad/backend` | `.venv/Scripts/python -m pytest` (uses `mrsad_test`; `tests/live` runs only when the SIS is up and freshly seeded), `ruff check .`, `mypy` |
-| Mrsad UI | `marsad/frontend` | `npm test`, `npm run lint`, `npm run build` |
+| Marsad API | `marsad/backend` | `.venv/Scripts/python -m pytest` (uses `mrsad_test`; `tests/live` runs only when the SIS is up and freshly seeded), `ruff check .`, `mypy` |
+| Marsad UI | `marsad/frontend` | `npm test`, `npm run lint`, `npm run build` |
 | SIS API | `SIS/backend_sis` | `npm test` (uses `sis_test`), `npm run lint` |
 | SIS UI | `SIS/frontend_sis` | `npm test`, `npm run lint`, `npm run build` |
 | End to end | `marsad/frontend`, `SIS/frontend_sis` | `npm run e2e` (below) |
@@ -272,12 +272,12 @@ cd SIS/backend_sis
 export DATABASE_URL=postgresql://sis:e2e@localhost:15433/sis
 npx prisma migrate deploy && npm run db:seed && npm start
 
-# Mrsad on them
+# Marsad on them
 cd marsad/backend
 export DATABASE_URL=postgresql+asyncpg://mrsad:e2e@localhost:15434/mrsad
 .venv/Scripts/python -m alembic upgrade head
 .venv/Scripts/python -m app.cli create-platform-admin --email admin@e2e.example.org
-SMTP_HOST=localhost SMTP_PORT=1025 SMTP_STARTTLS=false SMTP_FROM="Mrsad <mrsad@e2e.example.org>" \
+SMTP_HOST=localhost SMTP_PORT=1025 SMTP_STARTTLS=false SMTP_FROM="Marsad <marsad@e2e.example.org>" \
   .venv/Scripts/python -m uvicorn app.main:app --port 8000
 
 # both UIs: npm run dev in each
@@ -318,13 +318,36 @@ The beginner's guide, from an AWS account to HTTPS, is in
 
 | Document | What it covers |
 |---|---|
-| [project-overview.md](marsad/docs/project-overview.md) | what Mrsad does and why: roles, workflows, rules |
+| [project-overview.md](marsad/docs/project-overview.md) | what Marsad does and why: roles, workflows, rules |
 | [backend.md](marsad/docs/backend.md) | the API: layout, endpoints, auth, runtime, configuration, tests |
 | [frontend.md](marsad/docs/frontend.md) | the UI: layout, routes, sign-in, cameras, tests |
 | [ml.md](marsad/docs/ml.md) | the models, thresholds, twins, proctoring checks, evaluation, limits |
 | [deployment.md](marsad/docs/deployment.md) | optional production deployment on AWS |
 | [design/](marsad/docs/design/) | numbered Mermaid diagrams with SVG exports |
 | [tutorials/](marsad/docs/tutorials/) | step-by-step walkthroughs of attendance and proctoring |
+
+### Legacy identifiers
+
+The product name is **Marsad**. Some technical references retain the former spelling for compatibility.
+
+| Location | Reason |
+|---|---|
+| `marsad/backend/app/core/auth/tokens.py`, `marsad/backend/app/core/config/sis.py`, `SIS/backend_sis/src/config.js` | Preserve the JWT issuers and audiences used by both applications and their fixtures. |
+| `marsad/frontend/src/shared/auth/session.js`, `marsad/frontend/src/shared/hooks/useTheme.js`, `marsad/frontend/src/features/proctoring/components/LiveExam.jsx` | Preserve existing browser sessions, theme preferences, and exam acknowledgements. |
+| `marsad/backend/app/features/absence_automation/services/drop_decision_service.py` | Preserve the drop order value recorded in audit logs. |
+| `marsad/ML/pyproject.toml`, `marsad/ML/mrsad_ml/` and their importers | Preserve the installable distribution, Python import paths, and exported exception name. |
+| `marsad/ML/evaluation/harness/` and `marsad/ML/senior.ipynb` | Preserve environment settings, cached data, deterministic evaluation splits, and saved checkpoint paths. |
+| `.github/workflows/`, `marsad/infra/`, Compose files, env examples, nginx files, launch scripts and deployment docs | Preserve service and image names, volumes, database connection settings, environment keys, hostnames, and operational paths. |
+| `marsad/docs/design/02-erd-mrsad.*`, design diagrams, tutorial citations, and the original specification reference | Preserve document links, diagram IDs, and historical branch and file names. |
+| `marsad/docs/architecture/Marsad_Federated_Diagram.png` | Preserve the historical federation diagram and its embedded draw.io source. The current design is documented in `marsad/docs/design/03-auth-login.mmd`. |
+| Test and end-to-end fixtures | Preserve test identities, hostnames, and expectations for the compatibility values above. |
+
+To list the exact file and line for every remaining tracked text match and find legacy path names, run these read-only commands from the repository root.
+
+```powershell
+git grep -I -i -n -o mrsad
+git ls-files | rg -i mrsad
+```
 
 ## Team
 
