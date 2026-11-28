@@ -55,7 +55,9 @@ async def resolve_principal(
         select(University).where(University.sis_university_id == claims.university_id)
     )
     if university is None or not university.is_active:
-        raise APIError(403, "university_not_onboarded", "Your university is not onboarded to Mrsad")
+        raise APIError(
+            403, "university_not_onboarded", "Your university is not onboarded to Marsad"
+        )
 
     if claims.role is Role.DIRECTOR:
         return Principal(token=token, claims=claims, university=university)
@@ -68,7 +70,7 @@ async def resolve_principal(
         raise APIError(
             403,
             "profile_not_found",
-            "Your SIS account is not in Mrsad's synced data yet. Ask your director to sync the "
+            "Your SIS account is not in Marsad's synced data yet. Ask your director to sync the "
             "university, then try again.",
         )
 
