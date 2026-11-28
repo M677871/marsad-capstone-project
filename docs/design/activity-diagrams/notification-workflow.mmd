@@ -1,0 +1,36 @@
+flowchart TB
+    accTitle: Notification routing and delivery
+    start([Workflow produces a notice or live alert])
+    route{"Outcome type?"}
+    inApp([Publish drop prompt or proctoring flag inside Marsad])
+    warning["Absence warning or exam absence<br/>Student and the assigned instructor when present"]
+    reminder["Drop explicitly declined<br/>Student reminder"]
+    format["Build template and recipient<br/>Evaluate Email and WhatsApp independently"]
+    duplicate{"Identical notice logged?"}
+    skip([Skip duplicate attempt])
+    pending["Write pending notification log and commit<br/>Then deliver in background task or ticker path"]
+    ready{"Channel and address usable?"}
+    send["Send via SMTP or Twilio WhatsApp"]
+    accept{"Provider accepted the attempt?"}
+    sent["Log sent with timestamp"]
+    failed["Log failed with reason"]
+    done([Scoped Notifications view shows the result])
+
+    start --> route
+    route -->|Drop prompt or proctoring flag| inApp
+    route -->|Warning or exam absence| warning --> format
+    route -->|No, keep student| reminder --> format
+    format --> duplicate
+    duplicate -->|Yes| skip
+    duplicate -->|No| pending --> ready
+    ready -->|Yes| send --> accept
+    ready -->|No| failed
+    accept -->|Yes| sent --> done
+    accept -->|No| failed --> done
+
+    classDef terminal fill:#d8e8ff,stroke:#245399,color:#102443
+    classDef decision fill:#fff1cf,stroke:#90631b,color:#412b0c
+    classDef failure fill:#fbe5e6,stroke:#904652,color:#481b24
+    class start,inApp,skip,done terminal
+    class route,duplicate,ready,accept decision
+    class failed failure

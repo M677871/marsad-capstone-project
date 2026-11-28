@@ -1,0 +1,28 @@
+flowchart LR
+    accTitle: Marsad system context
+    student["Student"]
+    instructor["Instructor"]
+    director["Director"]
+    admin["Platform Admin<br/>(administrator or partner)"]
+    capture["Camera-equipped browser<br/>(local or paired exam station)"]
+    marsad(["Marsad"])
+    sis["University SIS<br/>(bundled Mock SIS implementation)"]
+    smtp["SMTP email service"]
+    twilio["Twilio WhatsApp service"]
+    weights["Pretrained model repositories<br/>(when weights must be fetched)"]
+
+    student <-->|Sign-in, dashboard and own records| marsad
+    instructor <-->|Sign-in, attendance, exams, decisions and reports| marsad
+    director <-->|University operations, policies and reports| marsad
+    admin <-->|Local sign-in, tenants, sync and platform accounts| marsad
+    capture <-->|Photos, JPEG frames, pairing and stream status| marsad
+    marsad <-->|SIS sign-in, signed tokens and public key| sis
+    marsad <-->|Academic reference and roster data; authorized drop and result| sis
+    marsad -->|Student and instructor notices when configured| smtp
+    marsad -->|Student and instructor notices when configured| twilio
+    weights -->|Weights cached for local inference| marsad
+
+    classDef system fill:#d8e8ff,stroke:#245399,color:#102443,stroke-width:2px
+    classDef external fill:#eef2f7,stroke:#53657a,color:#17263a
+    class marsad system
+    class student,instructor,director,admin,capture,sis,smtp,twilio,weights external

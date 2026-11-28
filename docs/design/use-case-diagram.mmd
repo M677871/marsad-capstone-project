@@ -1,0 +1,51 @@
+flowchart LR
+    accTitle: Marsad use cases by actor
+    student["Student"]
+    instructor["Instructor"]
+    director["Director"]
+    admin["Platform Admin<br/>(administrator or partner)"]
+    station["Paired camera station"]
+
+    subgraph system["Marsad"]
+        direction TB
+        shared(["Use SIS sign-in, dashboard and help<br/>Read course thresholds via API"])
+        own(["Read own attendance and exam record"])
+        teachingScope["In-scope teaching access"]
+        attendance(["Take, adjust and finalize attendance<br/>Manage extra sessions"])
+        exams(["Start and manage exams<br/>Pair cameras and flag incidents"])
+        review(["Confirm or dismiss proctoring events<br/>Play clips within evidence scope"])
+        decisions(["Decide open drop prompts<br/>View scoped notification log"])
+        reports(["View scoped reports and export CSV or Excel"])
+        enrollment(["Enroll, verify or remove face embeddings"])
+        policies(["Set course absence thresholds<br/>Request own-university sync via API"])
+        platform(["Sign in locally<br/>Onboard, configure and sync tenants"])
+        accounts(["List platform accounts and add partners<br/>Manage own profile, email and password"])
+        pair(["Redeem exam code and upload live frames"])
+
+        teachingScope --- attendance
+        teachingScope --- exams
+        teachingScope --- review
+        teachingScope --- decisions
+        teachingScope --- reports
+    end
+
+    student --- shared
+    student --- own
+    instructor --- shared
+    director --- shared
+    instructor --- teachingScope
+    director --- teachingScope
+    director --- enrollment
+    director --- policies
+    admin --- platform
+    admin --- accounts
+    station --- pair
+
+    classDef actor fill:#eef2f7,stroke:#53657a,color:#17263a
+    classDef common fill:#d8e8ff,stroke:#245399,color:#102443
+    classDef scoped fill:#e0f2ed,stroke:#397468,color:#122f2a
+    classDef specific fill:#f3e8ff,stroke:#6b4b8c,color:#322145
+    class student,instructor,director,admin,station actor
+    class shared common
+    class teachingScope,attendance,exams,review,decisions,reports scoped
+    class own,enrollment,policies,platform,accounts,pair specific

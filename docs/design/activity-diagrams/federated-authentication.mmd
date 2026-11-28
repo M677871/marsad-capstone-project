@@ -1,0 +1,41 @@
+flowchart TB
+    accTitle: Federated authentication and local platform sign-in
+    start([Open Marsad sign-in])
+    submit["Enter credentials in Marsad<br/>POST /api/auth/login"]
+    validate{"Valid input and within limits?"}
+    local{"Local platform account?"}
+    bcrypt{"Password matches?"}
+    adminToken["Issue Marsad HS256 Platform Admin bearer<br/>Store it in browser sessionStorage"]
+    sisAuth["Forward credentials server to server<br/>SIS POST /auth/login checks credentials and active student status"]
+    sisResult{"SIS issued token?"}
+    verify{"SIS key verifies RS256 and claims?"}
+    universityToken["Return SIS bearer unchanged<br/>Store it in browser sessionStorage"]
+    profile["Resolve active onboarded tenant and eligible SIS profile<br/>Attempt lazy sync for a missing student or instructor"]
+    adminGuard{"Local bearer and account valid?"}
+    universityGuard{"University access allowed?"}
+    platform([Open Platform Admin console])
+    university([Open university dashboard with SIS role and scope])
+    refusal([Show sign-in or access error])
+
+    start --> submit --> validate
+    validate -->|Yes| local
+    validate -->|No| refusal
+    local -->|Yes| bcrypt
+    local -->|No| sisAuth --> sisResult
+    bcrypt -->|Yes| adminToken -->|Protected admin request| adminGuard
+    bcrypt -->|No| refusal
+    sisResult -->|Token issued| verify
+    sisResult -->|Refused or unavailable| refusal
+    verify -->|Yes| universityToken -->|Protected university request| profile --> universityGuard
+    verify -->|No| refusal
+    adminGuard -->|Yes| platform
+    adminGuard -->|No| refusal
+    universityGuard -->|Yes| university
+    universityGuard -->|No| refusal
+
+    classDef terminal fill:#d8e8ff,stroke:#245399,color:#102443
+    classDef decision fill:#fff1cf,stroke:#90631b,color:#412b0c
+    classDef failure fill:#fbe5e6,stroke:#904652,color:#481b24
+    class start,platform,university terminal
+    class validate,local,bcrypt,sisResult,verify,adminGuard,universityGuard decision
+    class refusal failure
