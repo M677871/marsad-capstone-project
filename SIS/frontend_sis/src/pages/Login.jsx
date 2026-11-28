@@ -6,6 +6,7 @@ import { useAuth } from '../auth/context.js';
 import { buildCallbackUrl, parseLoginParams } from '../auth/hostedLogin.js';
 import { navigateAway } from '../auth/navigation.js';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
+import { PasswordField } from '../components/PasswordField.jsx';
 
 const FRIENDLY_ERRORS = {
   invalid_redirect_uri:
@@ -22,7 +23,7 @@ function friendly(error) {
 /**
  * Two modes, chosen by the URL:
  *  - /login                                   → director sign-in to this admin console
- *  - /login?redirect_uri=…&state=…            → hosted sign-in for a relying party (Mrsad),
+ *  - /login?redirect_uri=…&state=…            → hosted sign-in for a relying party (Marsad),
  *                                               IMPLEMENTATION_PLAN.md §6.2
  */
 export default function Login() {
@@ -98,16 +99,14 @@ export default function Login() {
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
-        <label>
-          Password
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
         <ErrorMessage error={error} />
         <button type="submit" disabled={submitting}>
           {submitting ? 'Signing in…' : 'Sign in'}
