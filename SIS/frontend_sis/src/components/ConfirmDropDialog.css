@@ -1,0 +1,66 @@
+.drop-dialog {
+  color-scheme: light dark;
+  box-sizing: border-box;
+  inline-size: min(27rem, calc(100% - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  padding: 1rem;
+  border: 1px solid light-dark(#ccc, #555);
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+.drop-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+body:has(.drop-dialog[open]) {
+  overflow: hidden;
+}
+
+.drop-dialog-heading,
+.drop-dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.drop-dialog-heading {
+  justify-content: space-between;
+}
+
+.drop-dialog-heading h2 {
+  margin: 0;
+}
+
+.drop-dialog-heading button {
+  min-inline-size: 2.75rem;
+  font-size: 1.25rem;
+}
+
+.drop-dialog-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.drop-dialog button {
+  min-block-size: 2.75rem;
+  cursor: pointer;
+}
+
+.drop-dialog button:focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: 2px;
+}
+
+.drop-dialog .drop-confirm {
+  color: light-dark(#a00000, #ff9292);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+
+.drop-dialog .drop-confirm:is(:hover, :active) {
+  background: light-dark(#ffeded, #3e2020);
+}
