@@ -19,7 +19,7 @@ test.describe('director console', () => {
     // Sign in to the console
     await page.goto('/login');
     await page.getByLabel('Email').fill(env.directorEmail);
-    await page.getByLabel('Password').fill(env.password);
+    await page.getByLabel('Password', { exact: true }).fill(env.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('heading', { name: 'University' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
@@ -95,10 +95,17 @@ test.describe('director console', () => {
     expect(await get(`/sections/${section.id}/roster`)).toEqual([sara.id]);
 
     // Drop through the UI (with confirmation), then re-enroll.
-    page.once('dialog', (dialog) => dialog.accept());
     const reloaded = page.getByRole('region', { name: `Section ${code}-Z` });
     const row = reloaded.getByRole('table', { name: 'Roster' }).getByRole('row').filter({ hasText: 'Sara Nassar' });
     await row.getByRole('button', { name: 'Drop' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Drop Student' });
+    await expect(dialog.getByRole('button', { name: 'No, Cancel' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(row.getByRole('button', { name: 'Drop' })).toBeFocused();
+    expect(await get(`/sections/${section.id}/roster`)).toEqual([sara.id]);
+    await row.getByRole('button', { name: 'Drop' }).click();
+    await dialog.getByRole('button', { name: 'Yes, Drop Student' }).click();
     await expect(row).toContainText('dropped');
     expect(await get(`/sections/${section.id}/roster`)).toEqual([]);
     await row.getByRole('button', { name: 'Re-enroll' }).click();
