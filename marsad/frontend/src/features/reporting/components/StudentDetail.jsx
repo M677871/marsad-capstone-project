@@ -22,7 +22,7 @@ export default function StudentDetail({ filters, studentId, onClose }) {
 
   const title = data ? `${data.student.name} (${data.student.student_number})` : 'Student';
   return (
-    <Modal className="drawer" titleId={titleId} onDismiss={onClose}>
+    <Modal className="drawer reports-drawer" titleId={titleId} onDismiss={onClose}>
       <div className="drawer-head">
         <h2 id={titleId}>{title}</h2>
         <button type="button" onClick={onClose}>
@@ -93,7 +93,7 @@ function Timeline({ timeline }) {
                 <th scope="col">Session</th>
                 <th scope="col">Status</th>
                 <th scope="col">Recorded</th>
-                <th scope="col">Confidence</th>
+                <th scope="col" className="dt-number">Confidence</th>
                 <th scope="col">Marked by</th>
               </tr>
             </thead>
@@ -107,14 +107,14 @@ function Timeline({ timeline }) {
                       {!session.finalized && <span className="badge-draft">Draft</span>}
                     </td>
                     <td>
-                      <span className={`mcell ${view.kind}`} aria-hidden="true">
-                        {view.symbol}
-                      </span>{' '}
-                      {view.text}
+                      <span className="dt-indicator">
+                        <span className={`mcell ${view.kind}`} aria-hidden="true">{view.symbol}</span>
+                        {view.text}
+                      </span>
                     </td>
                     <td>{cell ? onlyTime(cell.timestamp) : '—'}</td>
-                    <td>{cell?.confidence != null ? `${Math.round(cell.confidence * 100)}%` : '—'}</td>
-                    <td>{markedBy(cell)}</td>
+                    <td className="dt-number">{cell?.confidence != null ? `${Math.round(cell.confidence * 100)}%` : '—'}</td>
+                    <td><div className="dt-text">{markedBy(cell)}</div></td>
                   </tr>
                 );
               })}
@@ -146,7 +146,7 @@ function Automation({ data }) {
             <thead>
               <tr>
                 <th scope="col">Asked</th>
-                <th scope="col">At absences</th>
+                <th scope="col" className="dt-number">At absences</th>
                 <th scope="col">Decision</th>
                 <th scope="col">Decided</th>
               </tr>
@@ -155,14 +155,14 @@ function Automation({ data }) {
               {prompts.map((prompt) => (
                 <tr key={prompt.id}>
                   <td>{when(prompt.created_at)}</td>
-                  <td>{prompt.absence_count}</td>
+                  <td className="dt-number">{prompt.absence_count}</td>
                   <td>
                     {PROMPT_LABEL[prompt.status] ?? prompt.status}
-                    {prompt.last_error && <span className="meta"> — {prompt.last_error}</span>}
+                    {prompt.last_error && <div className="meta dt-text">{prompt.last_error}</div>}
                   </td>
                   <td>
                     {prompt.decided_at ? when(prompt.decided_at) : '—'}
-                    {prompt.decided_by_name && <span className="meta"> by {prompt.decided_by_name}</span>}
+                    {prompt.decided_by_name && <div className="meta dt-text">by {prompt.decided_by_name}</div>}
                   </td>
                 </tr>
               ))}
@@ -195,7 +195,7 @@ function Automation({ data }) {
                     <StatusPill tone={notice.status === 'sent' ? 'success' : notice.status === 'failed' ? 'danger' : 'neutral'}>
                       {notice.status}
                     </StatusPill>
-                    {notice.error && <span className="meta"> {notice.error}</span>}
+                    {notice.error && <div className="meta dt-text">{notice.error}</div>}
                   </td>
                   <td>{when(notice.sent_at ?? notice.created_at)}</td>
                 </tr>
@@ -256,7 +256,7 @@ function Overrides({ overrides }) {
               {overrides.map((entry) => (
                 <tr key={entry.id}>
                   <td>{when(entry.timestamp)}</td>
-                  <td>
+                  <td><div className="dt-text">
                     {entry.action_type.replaceAll('_', ' ')}
                     {entry.new && (
                       <span className="meta">
@@ -264,9 +264,9 @@ function Overrides({ overrides }) {
                         {entry.previous ?? 'none'} → {entry.new}
                       </span>
                     )}
-                  </td>
-                  <td>{entry.performed_by_name ?? entry.performed_by_role}</td>
-                  <td>{entry.reason ?? '—'}</td>
+                  </div></td>
+                  <td><div className="dt-text">{entry.performed_by_name ?? entry.performed_by_role}</div></td>
+                  <td><div className="dt-text">{entry.reason ?? '—'}</div></td>
                 </tr>
               ))}
             </tbody>

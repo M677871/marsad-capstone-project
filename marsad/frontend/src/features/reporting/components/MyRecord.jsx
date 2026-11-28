@@ -1,13 +1,13 @@
 import { Card, ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useMyRecords } from '../services/reporting.service.js';
-import { percent, when } from '../utils/present.js';
+import { percent, shortDate, when } from '../utils/present.js';
 
 export default function MyRecord() {
   const records = useMyRecords();
 
   const data = records.data;
   return (
-    <div className="feature-page">
+    <div className="feature-page reports-record">
       <div className="page-intro">
         <h1>My attendance</h1>
         <p className="meta">Your own record. Only sessions your instructor has finalized appear.</p>
@@ -22,23 +22,23 @@ export default function MyRecord() {
             {!data.courses?.length ? (
               <p className="meta">You are not enrolled in anything yet.</p>
             ) : (
-              <ScrollRegion label="My courses">
-                <table className="data" aria-label="My courses">
+              <ScrollRegion label="My courses" className="dt-scroll">
+                <table className="dt-table" aria-label="My courses">
                   <thead>
                     <tr>
                       <th scope="col">Course</th>
-                      <th scope="col">Absences</th>
-                      <th scope="col">Attended</th>
+                      <th scope="col" className="dt-number">Absences</th>
+                      <th scope="col" className="dt-number">Attended</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.courses.map((row) => (
                       <tr key={`${row.course.id}-${row.semester.id}`}>
-                        <td>
-                          {row.course.course_code} <span className="meta">{row.course.course_name}</span>
-                        </td>
-                        <td>{row.absences}</td>
-                        <td>
+                        <th scope="row">
+                          {row.course.course_code} <div className="meta dt-text">{row.course.course_name}</div>
+                        </th>
+                        <td className="dt-number">{row.absences}</td>
+                        <td className="dt-number">
                           {percent(row.attendance_rate)} <span className="meta">of {row.occasions}</span>
                         </td>
                       </tr>
@@ -54,8 +54,8 @@ export default function MyRecord() {
             {!data.sessions?.length ? (
               <p className="meta">Nothing finalized yet.</p>
             ) : (
-              <ScrollRegion label="My sessions">
-                <table className="data" aria-label="My sessions">
+              <ScrollRegion label="My sessions" className="dt-scroll">
+                <table className="dt-table" aria-label="My sessions">
                   <thead>
                     <tr>
                       <th scope="col">Date</th>
@@ -66,7 +66,7 @@ export default function MyRecord() {
                   <tbody>
                     {data.sessions.map((row) => (
                       <tr key={row.session_id}>
-                        <td>{row.session_date}</td>
+                        <td>{shortDate(row.session_date, true)}</td>
                         <td>{row.course_code}</td>
                         <td>
                           <StatusPill tone={row.status === 'present' ? 'success' : 'neutral'}>
@@ -84,8 +84,8 @@ export default function MyRecord() {
           {data.exams?.length > 0 && (
             <Card>
               <SectionLabel>Exams</SectionLabel>
-              <ScrollRegion label="My exams">
-                <table className="data" aria-label="My exams">
+              <ScrollRegion label="My exams" className="dt-scroll">
+                <table className="dt-table" aria-label="My exams">
                   <thead>
                     <tr>
                       <th scope="col">Started</th>

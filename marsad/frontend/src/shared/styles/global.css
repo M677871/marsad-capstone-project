@@ -1016,7 +1016,7 @@ table.data tbody tr:last-child > * {
   margin: 0.6rem 0;
 }
 
-.success {
+.success:not(:where(.pill)) {
   background: var(--success-bg);
   color: var(--success-ink);
   border-radius: var(--radius-sm);

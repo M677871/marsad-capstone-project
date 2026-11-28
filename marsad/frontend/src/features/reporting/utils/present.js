@@ -36,9 +36,13 @@ export const when = (iso) => {
 };
 export const onlyTime = (iso) =>
   iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
-export const shortDate = (isoDate) =>
+export const shortDate = (isoDate, includeYear = false) =>
   isoDate
-    ? new Date(`${isoDate}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' })
+    ? new Date(`${isoDate}T00:00:00`).toLocaleDateString([], {
+      day: 'numeric',
+      month: 'short',
+      ...(includeYear ? { year: 'numeric' } : {}),
+    })
     : '—';
 
 export function cellView(cell, { inSession, finalized }) {

@@ -11,7 +11,6 @@ import Tabs from './Tabs.jsx';
 import { useHistoryIndex } from '../services/reporting.service.js';
 import { TABS, dateRangeProblem, hasScope, readFilters, readTab, withChanges } from '../utils/filters.js';
 import { initialTable } from '../utils/table.js';
-import '../styles/reports.css';
 
 export default function ReportsWorkspace() {
   const [params, setParams] = useSearchParams();

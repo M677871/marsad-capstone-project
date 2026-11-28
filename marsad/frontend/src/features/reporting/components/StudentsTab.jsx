@@ -24,7 +24,7 @@ export default function StudentsTab({ filters, table, openStudent, onOpenStudent
       label: 'Student',
       required: true,
       sortable: true,
-      className: 'sticky-col',
+      wrap: 'dt-name',
       render: (row) => (
         <>
           <button type="button" className="text-button link" onClick={() => onOpenStudent(row.student_id)}>
@@ -35,17 +35,19 @@ export default function StudentsTab({ filters, table, openStudent, onOpenStudent
       ),
     },
     { key: 'student_number', label: 'Number', sortable: true, render: (row) => row.student_number },
-    { key: 'section', label: 'Section', sortable: true, render: (row) => row.section_name },
+    { key: 'section', label: 'Section', sortable: true, wrap: 'dt-text dt-section', render: (row) => row.section_name },
     {
       key: 'sessions_attended',
       label: 'Sessions attended',
+      numeric: true,
       sortable: true,
       render: (row) => row.sessions_attended,
     },
-    { key: 'absences', label: 'Absences', sortable: true, render: (row) => row.absences },
+    { key: 'absences', label: 'Absences', numeric: true, sortable: true, render: (row) => row.absences },
     {
       key: 'attendance_rate',
       label: 'Attendance %',
+      numeric: true,
       sortable: true,
       render: (row) => (
         <>
@@ -67,7 +69,9 @@ export default function StudentsTab({ filters, table, openStudent, onOpenStudent
       key: 'warning_sent_at',
       label: 'Warning sent',
       sortable: true,
-      render: (row) => (row.warning_sent_at ? `Yes, ${when(row.warning_sent_at)}` : 'No'),
+      render: (row) => row.warning_sent_at ? (
+        <>Yes<div className="meta dt-secondary">{when(row.warning_sent_at)}</div></>
+      ) : 'No',
     },
     {
       key: 'drop_prompt_status',
@@ -77,22 +81,20 @@ export default function StudentsTab({ filters, table, openStudent, onOpenStudent
         row.drop_prompt_status ? (
           <>
             {PROMPT_LABEL[row.drop_prompt_status] ?? row.drop_prompt_status}
-            {row.drop_decided_at && (
-              <span className="meta">
-                {' '}
-                {when(row.drop_decided_at)}
-                {row.drop_decided_by_name ? ` by ${row.drop_decided_by_name}` : ''}
-              </span>
+            {row.drop_decided_at && <div className="meta dt-secondary">{when(row.drop_decided_at)}</div>}
+            {row.drop_decided_at && row.drop_decided_by_name && (
+              <div className="meta dt-text">by {row.drop_decided_by_name}</div>
             )}
           </>
         ) : (
           'None'
         ),
     },
-    { key: 'exam_absences', label: 'Exam absences', sortable: true, render: (row) => row.exam_absences },
+    { key: 'exam_absences', label: 'Exam absences', numeric: true, sortable: true, render: (row) => row.exam_absences },
     {
       key: 'flags',
       label: 'Flagged for review',
+      numeric: true,
       sortable: true,
       render: (row) =>
         row.flags ? (

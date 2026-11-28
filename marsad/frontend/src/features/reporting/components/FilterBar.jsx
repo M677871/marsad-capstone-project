@@ -10,18 +10,25 @@ export default function FilterBar({ index, filters, dateProblem, onChange }) {
   const courses = semester?.courses ?? [];
   const course = courses.find((c) => c.id === filters.course) ?? courses[0];
   const sections = useSections(filters);
+  const sectionOptions = sections.data?.sections ?? [];
+
+  const selectSemester = (id) => {
+    const firstCourse = semesters.find((entry) => entry.semester.id === id)?.courses[0];
+    onChange({ semester: id, course: firstCourse?.id ?? '' });
+  };
 
   return (
-    <Card>
+    <Card className="ws-filter-card">
       <SectionLabel>Semester, course and section</SectionLabel>
       <ErrorMessage error={index.error ?? sections.error} />
-      <div className="row ws-filters">
+      <div className="ws-filters">
         <label>
           Semester
           <select
             aria-label="Semester"
+            title={semester?.semester.name}
             value={semester?.semester.id ?? ''}
-            onChange={(event) => onChange({ semester: event.target.value })}
+            onChange={(event) => selectSemester(event.target.value)}
           >
             {semesters.map((entry) => (
               <option key={entry.semester.id} value={entry.semester.id}>
@@ -34,6 +41,7 @@ export default function FilterBar({ index, filters, dateProblem, onChange }) {
           Course
           <select
             aria-label="Course"
+            title={course ? `${course.course_code} — ${course.course_name}` : undefined}
             value={course?.id ?? ''}
             onChange={(event) => onChange({ course: event.target.value })}
           >
@@ -48,44 +56,47 @@ export default function FilterBar({ index, filters, dateProblem, onChange }) {
           Section
           <select
             aria-label="Section"
+            title={sectionOptions.find((section) => section.id === filters.section)?.section_name}
             value={filters.section}
             onChange={(event) => onChange({ section: event.target.value })}
           >
             <option value="">All sections</option>
-            {(sections.data?.sections ?? []).map((section) => (
+            {sectionOptions.map((section) => (
               <option key={section.id} value={section.id}>
                 {section.section_name}
               </option>
             ))}
           </select>
         </label>
-        <label>
-          From
-          <input
-            type="date"
-            aria-label="From"
-            aria-invalid={dateProblem ? true : undefined}
-            aria-describedby={dateProblem ? errorId : undefined}
-            value={filters.from}
-            onChange={(event) => onChange({ from: event.target.value }, { replace: true })}
-          />
-        </label>
-        <label>
-          To
-          <input
-            type="date"
-            aria-label="To"
-            aria-invalid={dateProblem ? true : undefined}
-            aria-describedby={dateProblem ? errorId : undefined}
-            value={filters.to}
-            onChange={(event) => onChange({ to: event.target.value }, { replace: true })}
-          />
-        </label>
-        {(filters.from || filters.to) && (
-          <button type="button" onClick={() => onChange({ from: '', to: '' })}>
-            Clear dates
-          </button>
-        )}
+        <div className="ws-dates">
+          <label>
+            From
+            <input
+              type="date"
+              aria-label="From"
+              aria-invalid={dateProblem ? true : undefined}
+              aria-describedby={dateProblem ? errorId : undefined}
+              value={filters.from}
+              onChange={(event) => onChange({ from: event.target.value }, { replace: true })}
+            />
+          </label>
+          <label>
+            To
+            <input
+              type="date"
+              aria-label="To"
+              aria-invalid={dateProblem ? true : undefined}
+              aria-describedby={dateProblem ? errorId : undefined}
+              value={filters.to}
+              onChange={(event) => onChange({ to: event.target.value }, { replace: true })}
+            />
+          </label>
+          {(filters.from || filters.to) && (
+            <button type="button" onClick={() => onChange({ from: '', to: '' })}>
+              Clear dates
+            </button>
+          )}
+        </div>
       </div>
       {dateProblem && <p id={errorId} role="alert" className="error">{dateProblem}</p>}
       {index.isPending && <Loading>Loading report filters…</Loading>}

@@ -18,8 +18,8 @@ export function ReportClip({ examId, event, canDecide, onDecide, pending }) {
         {open ? 'Hide clip' : 'Watch clip'}
       </button>
       {open && (
-        <>
-          {meta.isLoading && <span className="meta"> Loading…</span>}
+        <div className="report-clip-content">
+          {meta.isLoading && <p className="meta" role="status">Loading…</p>}
           {meta.error && (
             <p className="meta clip-state">
               {meta.error.code === 'clip_not_found'
@@ -31,7 +31,7 @@ export function ReportClip({ examId, event, canDecide, onDecide, pending }) {
           {view?.kind === 'ready' && (
             <ClipPanel examId={examId} eventId={event.id} clip={meta.data} actions={decision} />
           )}
-        </>
+        </div>
       )}
     </div>
   );
