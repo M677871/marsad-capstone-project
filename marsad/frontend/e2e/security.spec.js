@@ -58,7 +58,7 @@ test.describe('the running stack', () => {
       const alert = page.getByRole('alert');
       await expect(alert).toBeVisible();
       answers.push(await alert.innerText());
-      await expect(page.getByLabel('Password')).toHaveValue('');
+      await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
       expect(page.url().startsWith(env.baseUrl)).toBe(true);
       expect(await page.evaluate(() => sessionStorage.getItem('mrsad.session'))).toBeNull();
     }
