@@ -1,7 +1,5 @@
-/* Reports and the site header share a wider column for the staff workspace. */
-.shell:has(> .content > .reports-workspace) {
-  --content-max: 108rem;
-}
+/* Reports uses the same page container as every other page (--page-max); a wide table scrolls
+   inside its own box instead of widening the page. */
 
 :is(.reports-workspace, .reports-record, .reports-drawer) .pill {
   flex: none;
@@ -23,52 +21,53 @@
   container-type: inline-size;
 }
 
+/* The filter row wraps: each control has a comfortable minimum and grows into the space left,
+   so nothing is ever clipped. The two dates travel together and stack on a phone; Clear dates
+   sits beside them, or under them when there is no room. */
 .ws-filters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
-  gap: var(--space-sm) var(--space);
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+
+.ws-filters > label {
+  flex: 1 1 10rem;
+}
+
+.ws-filters > label:nth-child(2) {
+  flex: 2 1 15rem;
 }
 
 .ws-dates {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  flex: 2 1 22rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: inherit;
-  inline-size: min(100%, 28rem);
+  min-inline-size: 0;
 }
 
-@container (min-width: 34rem) {
-  .ws-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (min-width: 56rem) {
-  .ws-filters {
-    grid-template-columns: minmax(8rem, 1fr) minmax(12rem, 1.9fr) minmax(9rem, 1.1fr) minmax(18rem, 1.45fr);
-  }
-
-  .ws-dates {
-    grid-column: auto;
-    inline-size: auto;
-  }
+.ws-dates > label {
+  flex: 1 1 10.5rem;
 }
 
 .ws-filters label {
   display: inline-flex;
   min-inline-size: 0;
   flex-direction: column;
-  gap: 0.2rem;
-  font-size: 12px;
-  color: var(--text-muted);
+  gap: var(--space-1);
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--muted-strong);
 }
 
 .ws-filters label select,
 .ws-filters label input {
   color: var(--text);
-  font-size: 0.9375rem;
+  font-size: var(--text-body);
   inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .ws-filters select {
@@ -76,8 +75,25 @@
 }
 
 .ws-dates > button {
-  grid-column: 1 / -1;
-  justify-self: start;
+  flex: 0 0 auto;
+}
+
+/* An empty date shows the browser's own placeholder (dd/mm/yyyy); make it read as one. */
+input[type='date'][data-empty]::-webkit-datetime-edit {
+  color: var(--text-muted);
+}
+
+input[type='date'][data-empty] {
+  color: var(--text-muted);
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 /* ---- tabs --------------------------------------------------------------------------------- */
@@ -117,10 +133,41 @@
 
 /* ---- overview tiles ----------------------------------------------------------------------- */
 
+/* Four tiles of one height: label, then the number, then what it means. Colour only marks
+   something that needs attention, and always comes with words. */
 .ws-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-auto-rows: 1fr;
   gap: var(--space);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 9rem;
+}
+
+.tile .section-label {
+  margin-bottom: var(--space-1);
+}
+
+.tile:is(.warning, .accent-warning) {
+  border-color: var(--warning-border);
+  box-shadow: inset 0 3px 0 var(--warning-solid);
+}
+
+.tile:is(.danger, .accent-danger) {
+  border-color: var(--critical-border);
+  box-shadow: inset 0 3px 0 var(--critical-solid);
+}
+
+.tile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
 }
 
 .ws-tiles .card + .card {
@@ -128,11 +175,12 @@
 }
 
 .tile .figure {
-  font-size: clamp(1.65rem, 1.4rem + 1vw, 2.2rem);
+  font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   line-height: 1.1;
-  margin: 0.15rem 0 0.35rem;
+  margin: 0 0 var(--space-1);
 }
 
 .tile.warning .figure {
@@ -145,11 +193,11 @@
 
 .tile .meta {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-xs);
 }
 
 .ws-tiles-note {
-  margin: 0.75rem 0 0;
+  margin: var(--space-4) 0 0;
 }
 
 .tile.hero .figure {
@@ -223,9 +271,13 @@
 }
 
 .chart-subtitle {
-  margin: 0 0 0.9rem;
-  font-size: 13px;
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-xs);
   color: var(--text-muted);
+}
+
+.chart-card .alert-card {
+  margin-block-end: var(--space-3);
 }
 
 .chart-footnote {
@@ -663,7 +715,11 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--text-muted);
+  color: var(--muted-strong);
+}
+
+.dt-scroll .dt-state.empty-state {
+  margin: var(--space-3);
 }
 
 @media (min-width: 29rem) {

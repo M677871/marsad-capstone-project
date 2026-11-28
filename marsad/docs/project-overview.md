@@ -222,7 +222,18 @@ shows up in every later view.
 - **Look:** clean and uncluttered, following the reference in
   [ui-ux/dashboard-design-reference.png](ui-ux/dashboard-design-reference.png).
 - **Where they differ:** when the spec and the image disagree, the spec wins. For example, an
-  empty dashboard is truly empty.
+  empty dashboard was once truly empty.
+  **Amendment (2026-11-28, team decision):** a day with nothing left to teach now says
+  **No classes scheduled today**, with links to Attendance and Reports. It lists no session and
+  invents none.
+- **Severity at a glance:** one visual language on every page. Critical is red with an icon,
+  warning is amber, info is blue, success is green, and colour is always paired with words and an
+  icon or dot. In a live exam each flag waiting for review is a red alert that stays until the
+  instructor acts on it, the flagged student's rows stay tinted until the flag is reviewed, and the
+  Proctoring menu item shows how many flags are waiting. All of it is presentation of the existing
+  data; the review itself is unchanged and still the instructor's alone.
+- **One page container:** the header and every page share one width and gutter, so their edges
+  line up at every screen size (details in [frontend.md](frontend.md) §2 and §6).
 - **The mock SIS UI** is deliberately plain. Mrsad's design does not apply to it.
 
 ## 6. Diagrams

@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, Loading, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Loading, Note, PageHeader, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { SessionCard } from '../../../shared/ui/SessionCard.jsx';
 import {
   ATTENDANCE_KEY,
   startAttendanceSession,
@@ -18,19 +19,23 @@ export default function Attendance() {
   const { me, request } = useAuth();
   const queryClient = useQueryClient();
   const [started, setStarted] = useState(null);
+  const [finalized, setFinalized] = useState(false);
   const isTeaching = me?.role === 'instructor' || me?.role === 'director';
 
   const current = useCurrentSession(isTeaching);
 
   const startSession = useMutation({
     mutationFn: (sessionKey) => startAttendanceSession(request, sessionKey),
-    onSuccess: (data) => setStarted(data.session.id),
+    onSuccess: (data) => {
+      setFinalized(false);
+      setStarted(data.session.id);
+    },
   });
 
   if (!isTeaching) {
     return (
       <>
-        <h1>Attendance</h1>
+        <PageHeader title="Attendance" />
         <p className="notice">
           Your attendance is recorded automatically by your instructor&apos;s classroom camera. You
           do not need to do anything, and your own records will appear under Reports.
@@ -42,43 +47,34 @@ export default function Attendance() {
   const session = current.data?.session ?? null;
   return (
     <>
-      <div className="page-intro">
-        <h1>Attendance</h1>
-        <p className="meta">
-          Mrsad picks the class happening now from your timetable. Start it, let the classroom
-          camera take the register, then review and finalize.
-        </p>
-      </div>
+      <PageHeader
+        title="Attendance"
+        subtitle="Mrsad picks the class happening now from your timetable. Start it, let the classroom camera take the register, then review and finalize."
+      />
       <ErrorMessage error={current.error ?? startSession.error} />
+      {finalized && !started && (
+        <Note severity="success">
+          <strong>Attendance finalized.</strong> Its absences are now recorded and count towards
+          the course&apos;s thresholds.
+        </Note>
+      )}
 
       <section className="attendance-block" aria-label="Right now">
         <SectionLabel>Right now</SectionLabel>
-        {current.isLoading && <Loading>Checking the schedule…</Loading>}
+        {current.isLoading && (
+          <Loading shape="cards" rows={1}>
+            Checking the schedule…
+          </Loading>
+        )}
         {current.isSuccess && !session && <NoSessionNow />}
         {session && (
-          <Card>
-            <StatusPill tone="success">In progress</StatusPill>
-            <h3>
-              {session.course.course_code} — {session.course.course_name}
-            </h3>
-            <p className="session-time">
-              {session.start_time}–{session.end_time}
-            </p>
-            <p className="meta">
-              {session.sections.length > 1
-                ? `Sections ${session.sections.map((s) => s.section_name).join(', ')}`
-                : `Section ${session.sections[0].section_name}`}
-              {session.rooms.length > 0 && ` · ${session.rooms.join(', ')}`}
-              {session.source === 'adhoc' && ' · extra session'}
-            </p>
-            {current.data.other_matches > 0 && (
-              <p className="meta">
-                {current.data.other_matches} other session
-                {current.data.other_matches > 1 ? 's' : ''} also overlap this time.
-              </p>
-            )}
-            {!started && (
-              <div className="card-actions">
+          <SessionCard
+            session={session}
+            now={current.data.now}
+            state="in_progress"
+            showInstructor={false}
+            action={
+              !started && (
                 <button
                   type="button"
                   className="primary"
@@ -87,9 +83,16 @@ export default function Attendance() {
                 >
                   {startSession.isPending ? 'Starting…' : 'Take attendance'}
                 </button>
-              </div>
+              )
+            }
+          >
+            {current.data.other_matches > 0 && (
+              <p className="meta">
+                {current.data.other_matches} other session
+                {current.data.other_matches > 1 ? 's' : ''} also overlap this time.
+              </p>
             )}
-          </Card>
+          </SessionCard>
         )}
       </section>
 
@@ -98,6 +101,7 @@ export default function Attendance() {
           sessionId={started}
           onClosed={() => {
             setStarted(null);
+            setFinalized(true);
             queryClient.invalidateQueries({ queryKey: ATTENDANCE_KEY });
           }}
         />

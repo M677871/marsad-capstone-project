@@ -29,7 +29,7 @@ export default function CourseSettings() {
         </p>
       </div>
       <ErrorMessage error={sections.error} />
-      {sections.isLoading && <Loading>Loading courses…</Loading>}
+      {sections.isLoading && <Loading shape="lines">Loading courses…</Loading>}
       {sections.isSuccess && courses.length === 0 && (
         <p className="notice">No courses are available to configure.</p>
       )}

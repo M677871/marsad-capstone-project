@@ -36,8 +36,9 @@ const DASHBOARD = {
     <>
       <p>
         The dashboard lists today&apos;s sessions that have not finished yet. A session disappears
-        from it as soon as it ends, and a day with nothing scheduled is simply empty — that is not
-        an error.
+        from it as soon as it ends. On a day with nothing left to teach it says{' '}
+        <strong>No classes scheduled today</strong> — that is not an error — with shortcuts to
+        Attendance and Reports.
       </p>
       <p>
         Drop decisions waiting for you also appear here, grouped by course, under{' '}
@@ -159,6 +160,14 @@ const EXAMS = {
         conclusion. Only you decide: <strong>Confirm</strong> or <strong>Dismiss</strong>. A
         detection that could not be tied to a seat is kept and shown as <em>not identified</em>{' '}
         rather than guessed at.
+      </p>
+      <p>
+        A new flag also appears at the top of the exam as a red card with the student, what was
+        seen, the time and the confidence. It stays until you act: <strong>Review</strong> takes
+        you to its row, and <strong>Acknowledge</strong> hides the card in this tab while the flag
+        itself stays unreviewed. Until you review it, the student&apos;s rows are tinted red. The
+        red number beside <strong>Proctoring</strong> in the menu counts every flag still waiting
+        for review, across your exams.
       </p>
       <p>
         <strong>Each flag has a short clip</strong>: from a few seconds before the condition

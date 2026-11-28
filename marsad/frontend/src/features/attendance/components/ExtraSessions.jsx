@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useVisibleSections } from '../../../shared/api/sections.js';
 import { useAuth } from '../../../shared/auth/context.js';
 import { ConfirmAction } from '../../../shared/ui/ConfirmAction.jsx';
-import { ErrorMessage, SectionLabel, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
+import { EmptyState, ErrorMessage, Loading, SectionLabel, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import { TODAY_KEY } from '../../../shared/api/query-keys.js';
 import {
   ADHOC_SESSIONS_KEY,
@@ -79,6 +79,14 @@ export function ExtraSessions() {
       </p>
       <ErrorMessage error={error ?? adhoc.error ?? sections.error} />
 
+      {adhoc.isLoading && (
+        <Loading shape="table" rows={2}>
+          Loading extra sessions…
+        </Loading>
+      )}
+      {adhoc.isSuccess && rows.length === 0 && (
+        <EmptyState compact icon="calendar" title="No extra sessions scheduled." />
+      )}
       {rows.length > 0 && (
         <ScrollRegion label="Scheduled extra sessions">
           <table className="data extra-list">

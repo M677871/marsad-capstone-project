@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { openEventStream } from '../../../shared/api/ws.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
+import { Card, EmptyState, ErrorMessage, Loading, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import { useCameraStream } from '../../../shared/hooks/useCameraStream.js';
 import {
   ATTENDANCE_KEY,
@@ -90,7 +90,7 @@ export default function LiveAttendance({ sessionId, onClosed }) {
     onError: setLiveError,
   });
 
-  if (state.isLoading) return <p>Loading the session…</p>;
+  if (state.isLoading) return <Loading shape="table">Loading the session…</Loading>;
   if (state.error) return <ErrorMessage error={state.error} />;
 
   const { session, records, suggestions, not_yet_seen: notSeen } = state.data;
@@ -98,7 +98,7 @@ export default function LiveAttendance({ sessionId, onClosed }) {
   const live = streaming === 'streaming';
 
   return (
-    <section aria-label="Taking attendance">
+    <section aria-label="Taking attendance" className="live-view">
       <Card>
         <StatusPill tone={session.status === 'active' ? 'success' : 'neutral'}>
           {session.status === 'active' ? 'Taking attendance' : 'Ended — not finalized'}
@@ -206,7 +206,7 @@ export default function LiveAttendance({ sessionId, onClosed }) {
 
       <SectionLabel>Present ({present.length})</SectionLabel>
       {present.length === 0 ? (
-        <p className="meta">Nobody has been recognised yet.</p>
+        <EmptyState compact icon="camera" title="Nobody has been recognised yet." />
       ) : (
         <ScrollRegion label="Present">
           <table className="data" aria-label="Present">

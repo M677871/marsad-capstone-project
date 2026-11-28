@@ -80,7 +80,7 @@ export default function Enrollment() {
             onChoose={choose}
           />
         ) : students.isLoading ? (
-          <Loading>Loading students…</Loading>
+          <Loading shape="table">Loading students…</Loading>
         ) : students.isSuccess && students.data.students.length === 0 ? (
           <p className="notice">No students are available to enroll.</p>
         ) : (

@@ -45,7 +45,7 @@ export default function Notifications() {
 
       <SectionLabel>Recent attempts</SectionLabel>
       {notifications.isLoading ? (
-        <Loading>Loading notification attempts…</Loading>
+        <Loading shape="table">Loading notification attempts…</Loading>
       ) : rows.length === 0 ? (
         !notifications.error && <p className="notice">Nothing has been sent yet.</p>
       ) : (

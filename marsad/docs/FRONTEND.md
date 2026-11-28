@@ -36,12 +36,15 @@ src/
   config/env.js     API_URL and WS_URL
   shared/           imports no feature
     api/            http.js (fetch + Bearer token), ws.js (camera and event sockets),
-                    branding.js, sections.js, clips.js, query-keys.js
+                    branding.js, sections.js, clips.js, query-keys.js,
+                    flags.js (the count of proctoring flags waiting for review)
     auth/           AuthContext, session (kept in sessionStorage)
     data/           navigation.js (the five header items)
     hooks/          useCamera, useCameraStream, useClipVideo, useTheme
     layout/         Shell, Header, Footer, UserMenu, ThemeToggle, LoginLayout, NotFound
-    ui/             BrandLogo, Pieces (cards, pills, errors), ClipPanel, Decision
+    ui/             BrandLogo, Pieces (PageHeader, Card, StatusBadge/StatusPill, AlertCard,
+                    Note, EmptyState, Loading with skeletons, ErrorMessage), Icon,
+                    SessionCard, ClipPanel, Decision
     styles/         global.css, tokens.css, clips.css
     utils/          clip-state.js
   features/<area>/  pages/ components/ hooks/ services/ utils/ styles/ as each needs
@@ -87,19 +90,41 @@ goes to that course's Reports page.
 
 The pages only directors use are in that menu. The footer is on every page.
 
-**Layout.** One `Header` (`shared/layout/Header.jsx`) serves every page through `Shell`. From
-1024px wide it is a three-column grid (`minmax(0, 1fr) auto minmax(0, 1fr)`) across the whole
-window:
-- the logo is at the far left;
-- the five links are centred on the window;
-- the controls are at the far right: theme toggle, avatar, name, menu arrow, Sign out.
+**One page container (2026-11-28).** Every signed-in page renders inside `main.content`, which is
+`--page-max` (80rem) wide at most, centred, with `--gutter` inside it. The header's row uses the
+same width and gutter, so the logo's left edge, every page's title and content, and the user
+menu's right edge share one line at every width. Reports uses the same container (it used to be
+wider); a wide table scrolls inside its own box. The blocks of a page are spaced by one rule
+(`--section-gap`); a live exam or attendance session uses `.live-view` for an even gap between
+its card, alerts, camera and tables.
 
-The logo and Sign out sit the same small distance from their edges (`clamp(0.75rem, 1vw,
-1.25rem)`, narrower than the page's gutter). The outer columns are always equal, so the links stay
-centred whatever the logo or name measures. When room is short, the name shortens with an ellipsis.
+**Layout.** One `Header` (`shared/layout/Header.jsx`) serves every page through `Shell`. From
+1024px wide it is a three-column grid (`minmax(0, 1fr) auto minmax(0, 1fr)`) inside the
+container:
+- the logo is at the left edge of the content;
+- the five links are centred;
+- the controls are at the right edge of the content: theme toggle, avatar, name, menu arrow,
+  Sign out.
+
+The outer columns are always equal, so the links stay centred whatever the logo or name measures.
+When room is short, the name shortens with an ellipsis. The current page has a 3px rule on the
+header's bottom border (hover shows a faint one); the weight never changes, so nothing shifts.
 Signed-in pages always show the scrollbar (`html:has(.shell:not(.login)) { overflow-y: scroll }`),
 so the header does not move between short and long pages; the sign-in page is left alone. Below
-1024px the links move to a second row, and below 768px they move behind a Menu button.
+1024px the links move to a second row. Below 768px they move behind a Menu button and open as a
+panel over the page; a tap outside, Escape, or choosing a page closes it.
+
+**The flag counter.** For instructors and directors, the Proctoring item carries a red count of the
+proctoring flags still waiting for review, across every exam they can see
+(`shared/api/flags.js`). No endpoint returns that number, so it is assembled from existing reads:
+an ended exam's `unreviewed_count` (`GET /api/exams/awaiting-review`) plus the unreviewed events of
+each running exam (`GET /api/exams`, then `GET /api/exams/:id`). These are the Proctoring page's
+own cache entries, so a review made there updates the count at once. The header listens on
+`/ws/events` for `proctoring.*` and `exam.*` events and refetches every 60 seconds as a
+fallback. That is a second event socket per signed-in tab and a few extra reads on every page;
+`src/features/api.characterization.test.jsx` pins them in its proctoring tests and leaves them
+out of the other pages' pins. The link's
+accessible name says the count in words.
 
 ## 4. Sign-in and session
 
@@ -128,8 +153,43 @@ password-reset links, because Mrsad has neither: accounts belong to the universi
 
 ## 6. Look and feel
 
-- **Tokens:** colours, spacing and radii are CSS variables in `shared/styles/tokens.css`, with
-  a dark theme.
+- **Tokens:** every colour, space, radius, shadow and type size is a CSS variable in
+  `shared/styles/tokens.css`, redefined for the dark theme. The identity is fixed: the warm
+  off-white ground, near-black primary buttons, Jost.
+  - **Spacing:** a 4px-based scale, `--space-1` … `--space-8` (4, 8, 12, 16, 24, 32, 48, 64px).
+    The older names (`--space-xs`, `--space-sm`, `--space`, `--space-lg`) are aliases of it.
+  - **Type:** `--title` (page title), `--text-h2`, `--text-card-title`, `--text-body`,
+    `--text-meta`, `--text-label` (the uppercase section labels).
+  - **Severity:** four sets, `critical`, `warning`, `info`, `success`, each with `-bg`,
+    `-text`, `-border`, `-solid` and `-on`. `danger` is the older name for critical. Every text
+    pair is WCAG AA (4.5:1 or better) in both themes; the lowest is 4.94.
+- **Severity, one language everywhere.** Colour is never the only signal: a badge always has
+  words and a dot or an icon. Colour marks only what needs attention.
+  - **Critical** (red, bold, icon): a proctoring flag waiting for review, a student at the drop
+    threshold, dropped students.
+  - **Warning** (amber): a student past the warning threshold, sessions not finalized, ended
+    exams with flags to review, a class starting in five minutes or less.
+  - **Info** (blue): an extra session, explanatory notes.
+  - **Success** (green): in progress, present, all flags reviewed, attendance finalized.
+- **Components** (`shared/ui/Pieces.jsx`): `PageHeader` (title, subtitle, an aside such as a
+  counter), `StatusBadge severity=… icon=…` (`StatusPill tone=…` is the older dot-only form),
+  `AlertCard` (stays until someone acts; never dismisses itself), `Note`, `EmptyState` (full,
+  or `compact` inside a card or table), and `Loading shape="lines|table|cards|tiles|chart"`,
+  a skeleton of what is coming whose text stays for screen readers. `SessionCard`
+  (`shared/ui/SessionCard.jsx`) draws a class the same on Dashboard and Attendance.
+- **Live proctoring alerts.** In a live exam, each unreviewed flag is a red `AlertCard` at the
+  top: the student in bold, what was seen ("Phone detected"), the time and the confidence.
+  **Review** jumps to its row; **Acknowledge** hides the card in this tab only (sessionStorage)
+  and leaves the flag unreviewed. The student's register row and the flag row stay tinted red
+  with a dot until an instructor confirms or dismisses it; a confirmed flag keeps a red
+  "Confirmed" badge, a dismissed one goes grey.
+- **Empty and loading states.** Every list, table and chart has a skeleton while it loads and an
+  `EmptyState` when there is nothing to show. The Dashboard on a day with nothing left says
+  **No classes scheduled today**, with links to Attendance and Reports (team decision,
+  2026-11-28; it used to stay blank). It shows no "next session": the dashboard endpoint returns
+  only today's, so a class on a later day would need a new endpoint.
+- **Motion:** 160–200ms transitions; the pulsing dot and skeleton shimmer stop under
+  `prefers-reduced-motion`.
 - **Reference:** [ui-ux/dashboard-design-reference.png](ui-ux/dashboard-design-reference.png).
 - **Wording:** the UI never accuses. A proctoring event is *Flagged for review*, never
   "cheating", and a test checks for those words.

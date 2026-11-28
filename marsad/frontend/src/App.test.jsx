@@ -210,12 +210,41 @@ describe('dashboard', () => {
     expect(screen.getByText(/^Today · .*21/)).toBeInTheDocument();
   });
 
-  it('is genuinely empty on a day with nothing scheduled', async () => {
+  // Since 2026-11-28 (team decision) an empty day says so, with somewhere to go next, instead of
+  // leaving the page blank. It still lists no session and invents none.
+  it('says plainly when nothing is scheduled today, and offers the next places to go', async () => {
     mockApi(baseRoutes);
     renderApp('/dashboard', { session: sisSession });
     await screen.findByRole('heading', { name: /Good (morning|afternoon|evening)/ });
+    const empty = await screen.findByRole('region', { name: 'Nothing scheduled today' });
+    expect(empty).toHaveTextContent('No classes scheduled today');
+    expect(within(empty).getByRole('link', { name: 'Attendance' })).toHaveAttribute('href', '/attendance');
+    expect(within(empty).getByRole('link', { name: 'Reports' })).toHaveAttribute('href', '/reports');
     expect(screen.queryByRole('region', { name: 'Today' })).not.toBeInTheDocument();
     expect(document.querySelectorAll('main .card')).toHaveLength(0);
-    expect(screen.queryByText(/no sessions|nothing scheduled|empty/i)).not.toBeInTheDocument();
+  });
+
+  it('tags an extra session and flags a start that is minutes away', async () => {
+    const soon = {
+      ...SESSION,
+      key: 'adhoc:1',
+      source: 'adhoc',
+      state: 'upcoming',
+      starts_at: '2026-09-21T05:18:00Z',
+      ends_at: '2026-09-21T06:00:00Z',
+    };
+    mockApi({
+      ...baseRoutes,
+      'GET /api/dashboard/today': [
+        200,
+        { date: '2026-09-21', timezone: 'Asia/Beirut', now: '2026-09-21T05:15:00Z', sessions: [soon] },
+      ],
+    });
+    renderApp('/dashboard', { session: sisSession });
+    const card = (await screen.findByText(/CSIS222 — Data Structures/)).closest('.card');
+    expect(card).toHaveTextContent('Upcoming');
+    expect(within(card).getByText('Extra session')).toHaveClass('pill', 'info');
+    expect(within(card).getByText('starts in 3 min')).toHaveClass('urgent');
+    expect(within(card).queryByRole('link', { name: 'Take attendance' })).not.toBeInTheDocument();
   });
 });

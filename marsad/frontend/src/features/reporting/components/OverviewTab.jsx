@@ -1,6 +1,16 @@
 import { useState } from 'react';
 
-import { Card, ErrorMessage, Loading, ScrollRegion, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import {
+  AlertCard,
+  Card,
+  EmptyState,
+  ErrorMessage,
+  Loading,
+  Note,
+  ScrollRegion,
+  SectionLabel,
+  StatusBadge,
+} from '../../../shared/ui/Pieces.jsx';
 import {
   useDailyDigest,
   useOverview,
@@ -39,7 +49,13 @@ export default function OverviewTab({ filters }) {
 function Summary({ overview }) {
   const data = overview.data;
   if (overview.error) return <ErrorMessage error={overview.error} />;
-  if (!data) return <Loading>Loading the report summary…</Loading>;
+  if (!data) {
+    return (
+      <div className="ws-summary">
+        <Loading shape="tiles">Loading the report summary…</Loading>
+      </div>
+    );
+  }
   const { thresholds } = data;
   return (
     <section aria-label="Summary" className="ws-summary">
@@ -47,13 +63,37 @@ function Summary({ overview }) {
         <Tile label="Attendance" figure={percent(data.attendance_rate)} hero>
           of {data.records_settled} settled records
         </Tile>
-        <Tile label="Students" figure={data.students}>
-          {data.dropped_students > 0 ? `${data.dropped_students} dropped` : 'enrolled'}
+        <Tile
+          label="Students"
+          figure={data.students}
+          tone={data.at_or_above_drop > 0 ? 'accent-danger' : data.at_or_above_warning > 0 ? 'accent-warning' : ''}
+          badges={
+            <>
+              {data.dropped_students > 0 && (
+                <StatusBadge severity="critical">{data.dropped_students} dropped</StatusBadge>
+              )}
+              {data.at_or_above_drop > 0 ? (
+                <StatusBadge severity="critical">{data.at_or_above_drop} at the drop threshold</StatusBadge>
+              ) : (
+                data.at_or_above_warning > 0 && (
+                  <StatusBadge severity="warning">{data.at_or_above_warning} past the warning</StatusBadge>
+                )
+              )}
+            </>
+          }
+        >
+          enrolled
         </Tile>
-        <Tile label="Sessions held" figure={data.sessions_finalized}>
-          {data.sessions_unfinalized > 0
-            ? `${data.sessions_unfinalized} not finalized yet`
-            : 'all finalized'}
+        <Tile
+          label="Sessions held"
+          figure={data.sessions_finalized}
+          badges={
+            data.sessions_unfinalized > 0 && (
+              <StatusBadge severity="warning">{data.sessions_unfinalized} not finalized yet</StatusBadge>
+            )
+          }
+        >
+          {data.sessions_unfinalized > 0 ? 'finalized' : 'all finalized'}
         </Tile>
         <Tile
           label="Exam flags to review"
@@ -63,21 +103,22 @@ function Summary({ overview }) {
           {data.events_awaiting_review ? 'waiting for your review' : 'all reviewed'}
         </Tile>
       </div>
-      <p className="meta ws-tiles-note">
-        Thresholds: warning at {thresholds.warning}, drop at {thresholds.drop}
+      <Note className="ws-tiles-note">
+        <strong>Thresholds:</strong> warning at {thresholds.warning}, drop at {thresholds.drop}
         {thresholds.is_default ? ' (the defaults — nobody has set them for this course)' : ''}. Counts
         against them are the official absence totals for the whole semester.
-      </p>
+      </Note>
     </section>
   );
 }
 
-function Tile({ label, figure, tone = '', hero = false, children }) {
+function Tile({ label, figure, tone = '', hero = false, badges = null, children }) {
   return (
     <div className={`card tile ${tone} ${hero ? 'hero' : ''}`.replace(/\s+/g, ' ').trim()}>
       <p className="section-label">{label}</p>
       <p className="figure">{figure}</p>
       <p className="meta">{children}</p>
+      {badges && <div className="tile-badges">{badges}</div>}
     </div>
   );
 }
@@ -101,7 +142,7 @@ function Standing({ overview }) {
             {data.failed_drop_decisions > 0 && `, ${data.failed_drop_decisions} failed in the SIS`}
           </p>
         </>
-      ) : overview.isPending ? <Loading>Loading absence standing…</Loading> : null}
+      ) : overview.isPending ? <Loading shape="chart">Loading absence standing…</Loading> : null}
     </Card>
   );
 }
@@ -127,7 +168,7 @@ function AttendanceTrend({ filters, average }) {
       <SectionLabel>Attendance per session</SectionLabel>
       <p className="chart-subtitle">Share of the roster present at each finalized session.</p>
       <ErrorMessage error={sessions.error} />
-      {sessions.isPending && <Loading>Loading attendance sessions…</Loading>}
+      {sessions.isPending && <Loading shape="chart">Loading attendance sessions…</Loading>}
       {sessions.data && <SessionTrend sessions={finalized} average={average} />}
       {drafts > 0 && (
         <p className="meta chart-footnote">
@@ -173,11 +214,11 @@ function SemesterSummary({ courseId, semesterId, thresholds }) {
       </div>
       <ErrorMessage error={summary.error} />
       {summary.isPending ? (
-        <Loading>Loading semester absences…</Loading>
+        <Loading shape="chart">Loading semester absences…</Loading>
       ) : summary.data && rows.length === 0 ? (
-        <p className="meta">
+        <EmptyState compact icon="success">
           No absences recorded yet for any of the {summary.data.students_considered ?? 0} students on this course.
-        </p>
+        </EmptyState>
       ) : rows.length === 0 ? null : view === 'chart' ? (
         <AbsenceBars rows={rows} thresholds={thresholds} />
       ) : (
@@ -241,19 +282,19 @@ function DailyDigest({ courseId }) {
       <ErrorMessage error={digest.error} />
 
       {pending > 0 && (
-        <p role="alert" className="error">
+        <AlertCard severity="warning" role="alert" title="This day is incomplete">
           {pending} {pending === 1 ? 'session' : 'sessions'} that day {pending === 1 ? 'has' : 'have'}{' '}
           not been finalized, so {pending === 1 ? 'its' : 'their'} absences do not exist yet. This
           list is incomplete until you finalize.
-        </p>
+        </AlertCard>
       )}
 
       {day && digest.isPending ? (
-        <Loading>Loading daily absences…</Loading>
+        <Loading shape="table" rows={3}>Loading daily absences…</Loading>
       ) : digest.data && absences.length === 0 ? (
-        <p className="meta">
+        <EmptyState compact icon={digest.data.sessions_finalized ? 'success' : 'calendar'}>
           {digest.data.sessions_finalized ? 'Nobody was absent that day.' : 'No finalized sessions that day.'}
-        </p>
+        </EmptyState>
       ) : absences.length > 0 && (
         <ScrollRegion label="Absent that day" className="dt-scroll">
           <table aria-label="Absent that day" className="dt-table">

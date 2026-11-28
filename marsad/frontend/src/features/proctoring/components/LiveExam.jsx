@@ -3,7 +3,17 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { openEventStream } from '../../../shared/api/ws.js';
 import { useAuth } from '../../../shared/auth/context.js';
-import { Card, ErrorMessage, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
+import {
+  AlertCard,
+  Card,
+  EmptyState,
+  ErrorMessage,
+  Loading,
+  SectionLabel,
+  StatusBadge,
+  StatusPill,
+  ScrollRegion,
+} from '../../../shared/ui/Pieces.jsx';
 import FlagRow from './FlagRow.jsx';
 import { useFlagIncident } from '../services/clips.service.js';
 import { useCameraStream } from '../../../shared/hooks/useCameraStream.js';
@@ -19,6 +29,24 @@ import {
 import { time } from '../utils/proctoring-format.js';
 import { PairedCameras } from './PairedCameras.jsx';
 
+// What the alert at the top says. It describes what was seen, never a judgement about it.
+const ALERT_LABEL = {
+  face_not_visible: 'Face not visible',
+  multiple_persons: 'More than one person',
+  phone_detected: 'Phone detected',
+  instructor_flag: 'Flagged by an instructor',
+};
+
+const ackKey = (examId) => `mrsad.proctoring.acknowledged.${examId}`;
+
+function readAcknowledged(examId) {
+  try {
+    return new Set(JSON.parse(sessionStorage.getItem(ackKey(examId)) ?? '[]'));
+  } catch {
+    return new Set();
+  }
+}
+
 const EVENT_LABEL = {
   face_not_visible: 'Face not visible',
   multiple_persons: 'More than one person',
@@ -31,6 +59,19 @@ export function LiveExam({ examId, onClosed }) {
   const queryClient = useQueryClient();
   const [error, setError] = useState(null);
   const [lastAck, setLastAck] = useState(null);
+  // Acknowledging an alert only hides its card in this tab; the flag stays unreviewed until an
+  // instructor confirms or dismisses it.
+  const [acknowledged, setAcknowledged] = useState(() => readAcknowledged(examId));
+  const acknowledge = (eventId) =>
+    setAcknowledged((current) => {
+      const next = new Set(current).add(eventId);
+      try {
+        sessionStorage.setItem(ackKey(examId), JSON.stringify([...next]));
+      } catch {
+        // Storage refused (a private window): the card stays hidden until the page reloads.
+      }
+      return next;
+    });
 
   const state = useExam(examId);
 
@@ -100,19 +141,23 @@ export function LiveExam({ examId, onClosed }) {
       },
     });
 
-  if (state.isLoading) return <p>Loading the exam…</p>;
+  if (state.isLoading) return <Loading shape="table">Loading the exam…</Loading>;
   if (state.error) return <ErrorMessage error={state.error} />;
 
   const { exam, students, events } = state.data;
   const arriving = exam.status === 'pre_attendance';
   const live = streaming === 'streaming';
   const unreviewed = events.filter((event) => event.review_status === 'unreviewed');
+  const alerts = unreviewed
+    .filter((event) => !acknowledged.has(event.id))
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+  const flaggedStudents = new Set(unreviewed.map((event) => event.student_id).filter(Boolean));
   const feeds = state.data.camera_feeds ?? [];
   const seated = new Set(state.data.seated_student_ids ?? []);
   const running = exam.status !== 'ended';
 
   return (
-    <section aria-label="Exam">
+    <section aria-label="Exam" className="live-view">
       <Card>
         <StatusPill
           tone={arriving ? 'warning' : exam.status === 'ended' ? 'neutral' : 'success'}
@@ -132,6 +177,36 @@ export function LiveExam({ examId, onClosed }) {
       </Card>
 
       <ErrorMessage error={error} />
+
+      <div className="alert-stack" aria-live="assertive" aria-label="New flags">
+        {alerts.map((event) => (
+          <AlertCard
+            key={event.id}
+            severity="critical"
+            title={
+              <>
+                <strong>{event.student_name ?? 'Student not identified'}</strong>
+                {' — '}
+                {ALERT_LABEL[event.event_type] ?? event.event_type}
+              </>
+            }
+            actions={
+              <>
+                <a className="button" href={`#flag-${event.id}`}>
+                  Review
+                </a>
+                <button type="button" onClick={() => acknowledge(event.id)}>
+                  Acknowledge
+                </button>
+              </>
+            }
+          >
+            <span>{time(event.timestamp)}</span>
+            {event.confidence != null && <span>confidence {event.confidence.toFixed(2)}</span>}
+            <span>flagged for review</span>
+          </AlertCard>
+        ))}
+      </div>
 
       {exam.status !== 'ended' && (
         <div className="camera">
@@ -195,9 +270,16 @@ export function LiveExam({ examId, onClosed }) {
 
       {exam.status !== 'ended' && <PairedCameras examId={examId} />}
 
-      <SectionLabel>Flagged for review ({unreviewed.length})</SectionLabel>
+      <div className="label-row">
+        <SectionLabel>Flagged for review ({unreviewed.length})</SectionLabel>
+        {events.length > 0 && unreviewed.length === 0 && (
+          <StatusBadge severity="success" icon="success">
+            All reviewed
+          </StatusBadge>
+        )}
+      </div>
       {events.length === 0 ? (
-        <p className="meta">Nothing has been flagged.</p>
+        <EmptyState compact icon="success" title="Nothing has been flagged." />
       ) : (
         <ScrollRegion label="Proctoring events">
           <table className="data" aria-label="Proctoring events">
@@ -244,9 +326,21 @@ export function LiveExam({ examId, onClosed }) {
         <table className="data" aria-label="Exam register">
           <tbody>
             {students.map((student) => (
-              <tr key={student.student_id}>
+              <tr
+                key={student.student_id}
+                className={flaggedStudents.has(student.student_id) ? 'row-flagged' : undefined}
+              >
                 <td>
+                  {flaggedStudents.has(student.student_id) && (
+                    <span className="pulse-dot" aria-hidden="true" />
+                  )}
                   {student.name} <span className="meta">{student.student_number}</span>
+                  {flaggedStudents.has(student.student_id) && (
+                    <>
+                      {' '}
+                      <StatusBadge severity="critical">Flagged for review</StatusBadge>
+                    </>
+                  )}
                 </td>
                 <td className="meta">{student.course.course_code}</td>
                 <td>

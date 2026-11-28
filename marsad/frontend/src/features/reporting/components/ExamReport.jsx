@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { ErrorMessage, Loading, SectionLabel, StatusPill, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
+import { EmptyState, ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { ReportClip } from './ReportClip.jsx';
 import { useReviewFlag } from '../services/clips.service.js';
 import DataTable from './DataTable.jsx';
@@ -42,7 +42,7 @@ export default function ExamReport({ examId, filters }) {
       </div>
       <ErrorMessage error={header.error} />
       {!header.data ? (
-        !header.error && <Loading>Loading the exam report…</Loading>
+        !header.error && <Loading shape="table">Loading the exam report…</Loading>
       ) : (
         <>
           {exam.provisional && (
@@ -185,7 +185,7 @@ function Groups({ examId, filters, groups }) {
       />
       <SectionLabel>Flagged for review ({groups.flagged})</SectionLabel>
       {groups.flagged === 0 ? (
-        <p className="meta">Nothing was flagged during this exam.</p>
+        <EmptyState compact icon="success">Nothing was flagged during this exam.</EmptyState>
       ) : (
         <DataTable
           label="Flagged for review"
@@ -313,7 +313,7 @@ function Register({ examId, filters }) {
         row.events.length ? (
           <EventTable label={`Flagged for review: ${row.name}`} examId={examId} events={row.events} />
         ) : (
-          <p className="meta">Nothing was flagged for this student.</p>
+          <EmptyState compact icon="success">Nothing was flagged for this student.</EmptyState>
         )
       }
       onExport={exportFor(token, examId, filters, group, state, columns)}

@@ -1,4 +1,4 @@
-import { Card, ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { Card, EmptyState, ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { useMyRecords } from '../services/reporting.service.js';
 import { percent, shortDate, when } from '../utils/present.js';
 
@@ -13,7 +13,7 @@ export default function MyRecord() {
         <p className="meta">Your own record. Only sessions your instructor has finalized appear.</p>
       </div>
       <ErrorMessage error={records.error} />
-      {records.isPending && <Loading>Loading your attendance record…</Loading>}
+      {records.isPending && <Loading shape="table">Loading your attendance record…</Loading>}
 
       {data && (
         <>
@@ -52,7 +52,7 @@ export default function MyRecord() {
           <Card>
             <SectionLabel>Sessions</SectionLabel>
             {!data.sessions?.length ? (
-              <p className="meta">Nothing finalized yet.</p>
+              <EmptyState compact icon="calendar">Nothing finalized yet.</EmptyState>
             ) : (
               <ScrollRegion label="My sessions" className="dt-scroll">
                 <table className="dt-table" aria-label="My sessions">

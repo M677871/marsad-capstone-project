@@ -12,7 +12,7 @@ export default function FlagRow({ examId, event, cells, onDecide, pending }) {
 
   return (
     <>
-      <tr>
+      <tr id={`flag-${event.id}`} className={`flag-row ${event.review_status}`}>
         {cells}
         <td>
           <ClipCell clip={event.clip} open={watching} onToggle={() => setOpen((current) => !current)} />

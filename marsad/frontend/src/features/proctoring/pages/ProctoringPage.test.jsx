@@ -235,6 +235,32 @@ describe('reviewing proctoring events', () => {
     expect(table).not.toHaveTextContent(/cheat|violation|caught/i);
   });
 
+  it('raises a new flag as an alert that stays until it is acknowledged', async () => {
+    const { user } = await openMonitoring();
+    const alert = screen.getByText(/Phone detected/).closest('.alert-card');
+    expect(alert).toHaveTextContent('Sara Nassar');
+    expect(alert).toHaveTextContent('confidence 0.82');
+    expect(alert).toHaveTextContent('flagged for review');
+    expect(alert).not.toHaveTextContent(/cheat|violation|caught/i);
+    expect(within(alert).getByRole('link', { name: 'Review' })).toHaveAttribute('href', '#flag-ev-1');
+
+    await user.click(within(alert).getByRole('button', { name: 'Acknowledge' }));
+    expect(screen.queryByText(/Phone detected/)).not.toBeInTheDocument();
+    // Acknowledging hides the card only: the flag is still waiting, and so is its student's row.
+    expect(screen.getByText('Flagged for review (1)')).toBeInTheDocument();
+    const register = screen.getByRole('table', { name: 'Exam register' });
+    const row = within(register).getByText('Sara Nassar').closest('tr');
+    expect(row).toHaveClass('row-flagged');
+    expect(row).toHaveTextContent('Flagged for review');
+  });
+
+  it('counts the flags waiting for review on the page and on the Proctoring nav item', async () => {
+    await openMonitoring();
+    expect(await screen.findByText('1 flag to review')).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: /Proctoring.*1 flag to review/ })).toBeInTheDocument();
+  });
+
   it('sends a confirmation to the API', async () => {
     const { api, user } = await openMonitoring({
       'PATCH /api/exams/exam-1/events/ev-1': [200, { ...EVENT, review_status: 'confirmed' }],

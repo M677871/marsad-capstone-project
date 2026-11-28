@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useState } from 'react';
 
-import { ErrorMessage, Loading, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
+import { EmptyState, ErrorMessage, Loading, ScrollRegion } from '../../../shared/ui/Pieces.jsx';
 import {
   PAGE_SIZES,
   ariaSort,
@@ -128,10 +128,14 @@ export default function DataTable({
               })}
             </tbody>
           </table>
-          {rows.length === 0 && <p className="meta dt-state" role="status">{emptyText}</p>}
+          {rows.length === 0 && (
+            <EmptyState compact className="dt-state" role="status">
+              {emptyText}
+            </EmptyState>
+          )}
         </ScrollRegion>
       )}
-      {!data && result.isPending && <Loading />}
+      {!data && result.isPending && <Loading shape="table" />}
       {data && total > 0 && (
         <Pager state={state} onState={onState} total={total} page={data.page ?? state.page} />
       )}

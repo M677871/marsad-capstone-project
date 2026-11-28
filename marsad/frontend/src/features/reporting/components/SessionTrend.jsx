@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { EmptyState } from '../../../shared/ui/Pieces.jsx';
 
 import { ChartTooltip } from './ChartTooltip.jsx';
 import { useChartWidth } from '../hooks/useChartWidth.js';
@@ -11,7 +12,7 @@ export function SessionTrend({ sessions, average }) {
   const [tip, setTip] = useState(null);
   const [ref, width] = useChartWidth(640);
   if (sessions.length === 0) {
-    return <p className="meta">No finalized sessions yet. A session counts here once it is finalized.</p>;
+    return <EmptyState compact icon="chart">No finalized sessions yet. A session counts here once it is finalized.</EmptyState>;
   }
   const { height, left, right, top, bottom } = TREND;
   const plotW = width - left - right;

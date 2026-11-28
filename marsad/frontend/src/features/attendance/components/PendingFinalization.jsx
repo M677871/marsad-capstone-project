@@ -1,4 +1,4 @@
-import { ErrorMessage, ScrollRegion, SectionLabel } from '../../../shared/ui/Pieces.jsx';
+import { ErrorMessage, Note, ScrollRegion, SectionLabel, StatusBadge } from '../../../shared/ui/Pieces.jsx';
 import { usePendingFinalization } from '../services/attendance.service.js';
 
 export function PendingFinalization({ onOpen, openId }) {
@@ -11,10 +11,10 @@ export function PendingFinalization({ onOpen, openId }) {
   return (
     <section aria-label="Waiting to be finalized">
       <SectionLabel>Waiting to be finalized</SectionLabel>
-      <p className="meta">
+      <Note severity="warning">
         These sessions have ended. Their absences are not recorded until you review and finalize
         them.
-      </p>
+      </Note>
       <ScrollRegion label="Sessions awaiting finalization">
         <table className="data pending-list">
           <tbody>
@@ -25,6 +25,11 @@ export function PendingFinalization({ onOpen, openId }) {
                 </th>
                 <td>
                   {item.present_count} of {item.roster_count} seen
+                </td>
+                <td>
+                  <StatusBadge severity="warning" icon={false}>
+                    Not finalized
+                  </StatusBadge>
                 </td>
                 <td>
                   <button type="button" onClick={() => onOpen(item.id)}>

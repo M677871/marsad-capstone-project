@@ -31,6 +31,7 @@ flowchart TB
     subgraph SHARED["shared"]
         HTTP["api/http.js<br/>fetch + Bearer token"]
         WSC["api/ws.js<br/>camera stream, event stream"]
+        FLAGS["api/flags.js<br/>the header's count of flags to review"]
         AUTHC["auth<br/>session in sessionStorage"]
         HOOKS["hooks<br/>useCamera, useCameraStream, useClipVideo, useTheme"]
         LAYOUT["layout and ui pieces"]
@@ -39,6 +40,9 @@ flowchart TB
     PAGES --> HOOKS --> WSC
     PAGES --> LAYOUT
     HTTP --> AUTHC
+    SHELL --> FLAGS
+    FLAGS --> HTTP
+    FLAGS --> WSC
 
     HTTP -- "REST /api/*" --> API["Mrsad API"]
     WSC -- "/ws/camera, /ws/events" --> API

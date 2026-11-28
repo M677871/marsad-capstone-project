@@ -40,7 +40,22 @@ function line({ method, path, search, headers, body, form }) {
   return parts.join(' | ');
 }
 
+// The header's flag counter (shared/api/flags.js) reads the exam lists on every teaching page
+// (refetchInterval 60000 marks its observers). Its own test, 'the header's flag counter', pins
+// those reads. Elsewhere they are left out, so each test still pins exactly its page's calls;
+// the proctoring tests keep them (pinHeaderReads), because there they are the page's own reads too.
+let pinHeaderReads = false;
+const isHeaderRead = (call) =>
+  call.method === 'GET' && /^\/api\/exams(\/awaiting-review|\/[^/]+)?$/.test(call.path);
+const isHeaderObserver = (entry) => /^\["exams?"[^|]*\| enabled=[^|]* \| refetchInterval=60000 \|/.test(entry);
+const pageCalls = (calls) => (pinHeaderReads ? calls : calls.filter((call) => !isHeaderRead(call)));
+
 function cached(client) {
+  const entries = allCached(client);
+  return pinHeaderReads ? entries : entries.filter((entry) => !isHeaderObserver(entry));
+}
+
+function allCached(client) {
   return client
     .getQueryCache()
     .getAll()
@@ -62,7 +77,7 @@ function cached(client) {
 const same = (text) => text;
 
 async function expectCalls(api, from, expected, normalize = same) {
-  const made = () => api.calls.slice(from).map(line).map(normalize);
+  const made = () => pageCalls(api.calls.slice(from)).map(line).map(normalize);
   await waitFor(() => expect(made()).toEqual(expected));
   await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
   expect(made()).toEqual(expected);
@@ -819,6 +834,13 @@ describe('face enrollment', () => {
 });
 
 describe('proctoring', () => {
+  beforeEach(() => {
+    pinHeaderReads = true;
+  });
+  afterEach(() => {
+    pinHeaderReads = false;
+  });
+
   it('starts an exam, settles it, reviews a flag, pairs a camera and ends it', async () => {
     const api = mockApi({
       ...signedIn(INSTRUCTOR_ME),
@@ -839,18 +861,23 @@ describe('proctoring', () => {
     const client = renderPage('/proctoring', sisSession);
     const user = userEvent.setup();
     const section = await screen.findByLabelText(/CSIS222-A/);
+    // The header's flag counter asks for the two exam lists first; the page shares those reads.
     await expectCalls(api, 0, [
       'GET /api/me | Bearer sis-token',
+      'GET /api/exams | Bearer sis-token',
+      'GET /api/exams/awaiting-review | Bearer sis-token',
       'GET /api/branding | Bearer sis-token',
       'GET /api/proctoring/clip-policy | Bearer sis-token',
       'GET /api/sections | Bearer sis-token',
-      'GET /api/exams | Bearer sis-token',
-      'GET /api/exams/awaiting-review | Bearer sis-token',
     ]);
     expectCached(client, [
-      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
+      '["exams"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
       '["exams"] | enabled=true | refetchInterval=30000 | staleTime=undefined | retry=false',
+      '["exams"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
+      '["exams","awaiting-review"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
       '["exams","awaiting-review"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
+      '["exams","awaiting-review"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
+      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
       '["sections"] | enabled=undefined | refetchInterval=undefined | staleTime=undefined | retry=false',
       '["clip-policy"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
     ]);
@@ -867,9 +894,13 @@ describe('proctoring', () => {
       'GET /api/exams/exam-1/camera-codes | Bearer sis-token',
     ]);
     expectCached(client, [
-      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
+      '["exams"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
       '["exams"] | enabled=true | refetchInterval=30000 | staleTime=undefined | retry=false',
+      '["exams"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
+      '["exams","awaiting-review"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
       '["exams","awaiting-review"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
+      '["exams","awaiting-review"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
+      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
       '["sections"] | unobserved',
       '["clip-policy"] | unobserved',
       '["exam","exam-1"] | enabled=undefined | refetchInterval=15000 | staleTime=undefined | retry=false',
@@ -910,9 +941,13 @@ describe('proctoring', () => {
       'GET /api/exams/exam-1 | Bearer sis-token',
     ]);
     expectCached(client, [
-      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
+      '["exams"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
       '["exams"] | enabled=true | refetchInterval=30000 | staleTime=undefined | retry=false',
+      '["exams"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
+      '["exams","awaiting-review"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
       '["exams","awaiting-review"] | enabled=true | refetchInterval=undefined | staleTime=undefined | retry=false',
+      '["exams","awaiting-review"] | enabled=true | refetchInterval=60000 | staleTime=undefined | retry=false',
+      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
       '["sections"] | unobserved',
       '["clip-policy"] | unobserved',
       '["exam","exam-1"] | enabled=undefined | refetchInterval=15000 | staleTime=undefined | retry=false',
@@ -1028,9 +1063,9 @@ describe('a page a role may not use asks the API for nothing', () => {
       'GET /api/me | Bearer sis-token',
       'GET /api/branding | Bearer sis-token',
     ], [
-      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
       '["exams"] | enabled=false | refetchInterval=30000 | staleTime=undefined | retry=false',
       '["exams","awaiting-review"] | enabled=false | refetchInterval=undefined | staleTime=undefined | retry=false',
+      '["branding"] | enabled=undefined | refetchInterval=undefined | staleTime=300000 | retry=false',
     ]],
     ['/notifications', 'student', [
       'GET /api/me | Bearer sis-token',

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
-import { StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { EmptyState, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import DataTable from './DataTable.jsx';
 import { downloadExport, useMatrix } from '../services/reporting.service.js';
 import { apiFilters } from '../utils/filters.js';
@@ -147,7 +147,7 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
         </div>
       )}
       {matrix.data && sessions.length === 0 && (
-        <p className="meta">No attendance sessions in this range yet.</p>
+        <EmptyState compact icon="calendar">No attendance sessions in this range yet.</EmptyState>
       )}
       <p className="meta">
         Present, Absent and Attendance % are the official totals for the semester, from finalized

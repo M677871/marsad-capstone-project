@@ -19,8 +19,9 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: var(--text-body);
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3 {
@@ -35,8 +36,8 @@ h1 {
 }
 
 h2 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.2rem, 1.13rem + 0.35vw, 1.5rem);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-h2);
 }
 
 h3 {
@@ -72,7 +73,17 @@ a.button {
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: pointer;
-  transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
+  transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+button.primary,
+a.button.primary {
+  font-weight: 500;
+}
+
+.icon {
+  flex: none;
 }
 
 button.primary,
@@ -90,6 +101,7 @@ button:disabled {
 @media (hover: hover) {
   :is(button, a.button):not(:disabled, .primary):hover {
     background-color: var(--surface-muted);
+    border-color: color-mix(in srgb, var(--control-border) 70%, var(--text));
   }
 
   :is(button, a.button).primary:not(:disabled):hover {
@@ -168,17 +180,22 @@ img, video {
 
 /* Same ground as the page, separated by a single rule, as in the dashboard reference. */
 .site-header {
+  position: relative;
+  z-index: 30;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
 
-/* The bar runs the full width of the window. From 1024px it is three columns: the logo at the
-   far left, the navigation in the middle, the controls at the far right. The two outer columns
-   are always equal (minmax(0, 1fr): neither may grow past the other), so the navigation is
-   centred on the window whatever the logo and the name measure. When room runs short, the
-   user's name shortens with an ellipsis rather than pushing anything. The placements are in the
-   min-width query below, so the smaller layouts keep their own grids. */
+/* The bar sits in the same container as the page (--page-max wide, --gutter inside it), so the
+   logo's left edge, the content's left edge and the user menu's right edge share one line. From
+   1024px it is three columns: logo, navigation, controls. The two outer columns are always equal
+   (minmax(0, 1fr): neither may grow past the other), so the navigation is centred whatever the
+   logo and the name measure. When room runs short, the user's name shortens with an ellipsis
+   rather than pushing anything. The placements are in the min-width query below, so the smaller
+   layouts keep their own grids. */
 .site-header-inner {
+  max-width: var(--page-max);
+  margin-inline: auto;
   padding: 0 var(--gutter);
   min-height: 64px;
   display: grid;
@@ -188,12 +205,6 @@ img, video {
 }
 
 @media (min-width: 1024px) {
-  /* Closer to the window's edges than the page's gutter: the logo hugs the left, the controls
-     the right, and the centred links get more room on both sides. */
-  .site-header-inner {
-    padding-inline: clamp(0.75rem, 1vw, 1.25rem);
-  }
-
   .site-header .brand {
     grid-column: 1;
     justify-self: start;
@@ -259,9 +270,12 @@ img, video {
   position: relative;
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
   color: var(--text-muted);
   font-weight: 500;
   text-decoration: none;
+  transition: color var(--motion-fast);
 }
 
 .site-header nav a:hover,
@@ -269,17 +283,49 @@ img, video {
   color: var(--text);
 }
 
-/* The current page is marked by a rule that sits on the header's own bottom border. Its weight
-   is deliberately unchanged, so nothing shifts sideways as you move between pages. */
-.site-header nav a.active::after {
+/* The current page is marked by a rule that sits on the header's own bottom border; hovering
+   another item shows a faint one in the same place. The weight is deliberately unchanged, so
+   nothing shifts sideways as you move between pages. */
+.site-header nav a::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: -1px;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transition: background-color var(--motion-fast);
+}
+
+.site-header nav a:hover::after {
+  background: var(--border-strong);
+}
+
+.site-header nav a.active::after {
   background: var(--accent);
+}
+
+.site-header nav a:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+/* The count of flags waiting for review, on the Proctoring item. The number is decoration; the
+   link's accessible name carries the same count in words. */
+.nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding-inline: 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--critical-solid);
+  color: var(--critical-on);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .header-actions {
@@ -467,23 +513,35 @@ img, video {
     display: none;
   }
 
+  /* The menu opens as a panel over the page, under the bar, rather than pushing the page down. */
   .site-header nav[data-expanded='true'] {
+    position: absolute;
+    inset: 100% 0 auto;
     display: grid;
-    gap: 0.2rem;
-    border-top: 1px solid var(--border);
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--gutter) var(--space-3);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow-raised);
   }
 
   .site-header nav a {
-    padding: 0.5rem 0.75rem;
+    padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-sm);
   }
 
-  .site-header nav a.active::after {
-    inset: 0.5rem auto 0.5rem 0;
-    width: 2px;
+  .site-header nav a::after {
+    inset: var(--space-2) auto var(--space-2) 0;
+    width: 3px;
     height: auto;
+  }
+
+  .site-header nav a:hover::after {
+    background: transparent;
+  }
+
+  .site-header nav a:hover {
+    background: var(--surface-muted);
   }
 
   .site-header nav a.active {
@@ -543,13 +601,21 @@ img, video {
   }
 }
 
+/* The one page container. Every signed-in page renders inside it, and the header row uses the
+   same width and gutter, so everything starts on the same left edge. */
 main.content {
   flex: 1;
   width: 100%;
-  max-width: var(--content-max);
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 2.75rem) var(--gutter) clamp(2rem, 5vw, 3rem);
+  padding: clamp(var(--space-5), 4vw, var(--space-7)) var(--gutter) clamp(var(--space-6), 5vw, var(--space-7));
   overflow-wrap: anywhere;
+}
+
+/* Vertical rhythm: one gap between the blocks of a page (zero specificity, so a block that
+   sets its own spacing keeps it). */
+:where(main.content, .feature-page) > :where(* + *) {
+  margin-block-start: var(--section-gap);
 }
 
 .site-footer {
@@ -575,17 +641,29 @@ main.content {
 
 /* ---- pieces --------------------------------------------------------------------------- */
 
-.greeting {
-  margin-block-end: var(--section-gap);
+.greeting h1 {
+  margin-block-end: var(--space-1);
 }
 
 .section-label {
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 600;
   color: var(--text-muted);
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--space-3);
+}
+
+.label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.label-row .section-label {
+  margin: 0;
 }
 
 .card {
@@ -598,54 +676,113 @@ main.content {
 }
 
 .card + .card {
-  margin-top: 0.9rem;
+  margin-top: var(--space-4);
 }
 
 .card h3 {
-  margin: 0.35rem 0 0.2rem;
-  font-size: 1.15rem;
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--text-card-title);
   font-weight: 600;
+  line-height: 1.3;
 }
 
 .card .meta {
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--text-meta);
 }
 
-/* A session card: when first and loudest, then where and who. */
+/* ---- session cards (shared/ui/SessionCard.jsx) ----------------------------------------------
+   State and tags first, then the course, then when (bold, loudest), then where and who, and the
+   one action pinned to the bottom so it sits in the same place on every card of a row. */
+.session-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.session-card > .card-actions {
+  margin-top: auto;
+  padding-top: var(--space-4);
+}
+
+.session-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .card .session-time {
-  margin: 0.15rem 0 0.1rem;
-  font-size: 15px;
-  font-weight: 500;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: var(--space-1) 0;
+  font-size: var(--text-body);
 }
 
-.card .session-relative {
+.session-range {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.session-relative {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Under five minutes to the start: amber and a clock, never colour alone. */
+.session-relative.urgent {
+  color: var(--warning-text);
+}
+
+.session-relative .icon {
+  align-self: center;
+}
+
+.meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meta-list > li + li::before {
+  content: '·';
+  padding-inline: var(--space-2);
   color: var(--text-muted);
-  font-weight: 400;
 }
 
 .card .card-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.9rem;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 }
 
+/* ---- status badges (StatusBadge / StatusPill) --------------------------------------------
+   Colour plus a dot or an icon plus the words, so no state is told by colour alone. */
 .pill {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 0.125rem 0.6rem;
+  font-size: var(--text-label);
   font-weight: 500;
+  line-height: 1.4;
   background: var(--surface-muted);
-  color: var(--text-muted);
+  color: var(--muted-strong);
+  white-space: nowrap;
 }
 
 .pill.success {
   background: var(--success-bg);
-  color: var(--success-ink);
+  color: var(--success-text);
 }
 
 .pill.warning {
@@ -653,7 +790,28 @@ main.content {
   color: var(--warning-text);
 }
 
-.pill::before {
+.pill.info {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.pill:is(.critical, .danger) {
+  background: var(--critical-bg);
+  color: var(--critical-text);
+}
+
+/* An icon badge is a finding, not a label: bolder, with its own edge. */
+.pill.has-icon {
+  font-weight: 600;
+  padding-inline-start: 0.45rem;
+}
+
+.pill.has-icon.critical { border-color: var(--critical-border); }
+.pill.has-icon.warning { border-color: var(--warning-border); }
+.pill.has-icon.info { border-color: var(--info-border); }
+.pill.has-icon.success { border-color: var(--success-border); }
+
+.pill:not(.has-icon)::before {
   content: '';
   flex: none;
   width: 6px;
@@ -662,19 +820,352 @@ main.content {
   background: currentcolor;
 }
 
+.pill.review-status {
+  text-transform: capitalize;
+}
+
+.pill.counter {
+  font-size: var(--text-xs);
+  padding-block: 0.25rem;
+}
+
 .error {
-  background: var(--danger-bg);
-  color: var(--danger-text);
+  background: var(--critical-bg);
+  color: var(--critical-text);
+  border: 1px solid var(--critical-border);
   border-radius: var(--radius-sm);
-  padding: 0.6rem 0.8rem;
+  padding: var(--space-3) var(--space-4);
 }
 
 .notice {
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: var(--radius-sm);
-  padding: 0.8rem 1rem;
+  padding: var(--space-3) var(--space-4);
+  color: var(--muted-strong);
+}
+
+/* ---- alerts, notes, empty states, skeletons ------------------------------------------------ */
+
+.alert-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--info-border);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  color: var(--text);
+}
+
+.alert-card.critical { border-color: var(--critical-border); border-inline-start-color: var(--critical-solid); background: var(--critical-bg); }
+.alert-card.warning { border-color: var(--warning-border); border-inline-start-color: var(--warning-solid); background: var(--warning-bg); }
+.alert-card.success { border-color: var(--success-border); border-inline-start-color: var(--success-solid); background: var(--success-bg); }
+.alert-card.info { border-inline-start-color: var(--info-solid); }
+
+.alert-icon {
+  display: grid;
+  padding-top: 0.1rem;
+}
+
+.alert-card.critical .alert-icon { color: var(--critical-text); }
+.alert-card.warning .alert-icon { color: var(--warning-text); }
+.alert-card.success .alert-icon { color: var(--success-text); }
+.alert-card.info .alert-icon { color: var(--info-text); }
+
+.alert-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-weight: 600;
+}
+
+.alert-card.critical .alert-title { color: var(--critical-text); }
+.alert-card.warning .alert-title { color: var(--warning-text); }
+
+.alert-title strong {
+  color: var(--text);
+}
+
+.alert-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--text-meta);
+  color: var(--muted-strong);
+}
+
+.alert-text > span + span::before {
+  content: '·';
+  padding-inline-end: var(--space-2);
+}
+
+.alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.alert-actions :is(button, a.button) {
+  min-block-size: 2.25rem;
+  padding-block: 0.3rem;
+  background: var(--surface);
+}
+
+@media (max-width: 560px) {
+  .alert-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .alert-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.alert-stack {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.alert-stack:empty {
+  display: none;
+}
+
+/* A pulsing dot beside something waiting for a person; still under reduced motion. */
+.pulse-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--critical-solid);
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--critical-solid);
+    animation: pulse-ring 1.6s ease-out infinite;
+  }
+
+  @keyframes pulse-ring {
+    from { opacity: 0.6; transform: scale(1); }
+    to { opacity: 0; transform: scale(2.6); }
+  }
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  background: var(--info-bg);
+  color: var(--text);
+  font-size: var(--text-meta);
+}
+
+.note > .icon {
+  margin-top: 0.15rem;
+  color: var(--info-text);
+}
+
+.note.warning { border-color: var(--warning-border); background: var(--warning-bg); }
+.note.warning > .icon { color: var(--warning-text); }
+.note.success { border-color: var(--success-border); background: var(--success-bg); }
+.note.success > .icon { color: var(--success-text); }
+.note.critical { border-color: var(--critical-border); background: var(--critical-bg); }
+.note.critical > .icon { color: var(--critical-text); }
+
+.note > div > :first-child { margin-top: 0; }
+.note > div > :last-child { margin-bottom: 0; }
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: clamp(var(--space-6), 6vw, var(--space-8)) var(--card-padding);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  color: var(--muted-strong);
+}
+
+.empty-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  max-inline-size: 34rem;
+}
+
+.empty-title {
+  margin: 0;
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.empty-text {
   color: var(--text-muted);
+  font-size: var(--text-meta);
+}
+
+.empty-text > p {
+  margin: 0;
+}
+
+.empty-text > p + p {
+  margin-top: var(--space-2);
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Inside a card or a table: one quiet line with a small icon. */
+.empty-state.compact {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: start;
+}
+
+.empty-state.compact .empty-icon {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+.empty-state.compact .empty-body {
+  justify-items: start;
+  gap: 0;
+}
+
+.empty-state.compact .empty-title {
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.empty-state.compact .empty-text {
+  color: var(--muted-strong);
+}
+
+.skeleton-group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.skeleton-cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-4);
+}
+
+.skeleton-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--space-4);
+}
+
+.skeleton-table {
+  gap: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.skeleton {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--skeleton);
+}
+
+.skeleton-lines .skeleton { block-size: 0.9rem; }
+.skeleton-lines .skeleton:nth-child(3n) { inline-size: 60%; }
+.skeleton-chart .skeleton { block-size: 12rem; }
+
+.skeleton-table .skeleton {
+  block-size: 2.75rem;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.skeleton-table .skeleton:first-of-type { background: var(--surface-muted); }
+
+.skeleton-table .skeleton:not(:first-of-type)::before {
+  content: '';
+  position: absolute;
+  inset: 0.95rem auto 0.95rem var(--space-3);
+  inline-size: 45%;
+  border-radius: var(--radius-xs);
+  background: var(--skeleton);
+}
+
+:is(.skeleton-cards, .skeleton-tiles) .skeleton {
+  padding: var(--card-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.skeleton-cards .skeleton { min-block-size: 9.5rem; }
+
+.skeleton-line {
+  display: block;
+  block-size: 0.85rem;
+  border-radius: var(--radius-xs);
+  background: var(--skeleton);
+}
+
+.skeleton-line.short { inline-size: 30%; }
+.skeleton-line.wide { inline-size: 75%; block-size: 1.15rem; }
+.skeleton-line.figure { inline-size: 45%; block-size: 2rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--skeleton-shine), transparent);
+    translate: -100% 0;
+    animation: skeleton-shine 1.4s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-shine {
+    to { translate: 100% 0; }
+  }
 }
 
 form.stack {
@@ -1031,12 +1522,52 @@ table.data td {
 table.data thead th {
   background: var(--surface-muted);
   font-weight: 600;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--muted-strong);
+  white-space: nowrap;
+}
+
+table.data tbody tr {
+  transition: background-color var(--motion-fast);
 }
 
 table.data tbody tr:hover {
   background: color-mix(in srgb, var(--surface-muted) 60%, var(--surface));
+}
+
+/* Proctoring: a student with a flag nobody has reviewed yet, and the flags themselves. A flag
+   waiting for review is red with a pulsing dot; a confirmed one keeps its red badge; a dismissed
+   one goes quiet. */
+table.data tbody tr.row-flagged,
+table.data tbody tr.flag-row.unreviewed {
+  background: var(--critical-bg);
+  box-shadow: inset 3px 0 0 var(--critical-solid);
+}
+
+table.data tbody tr.flag-row.unreviewed > td:first-child::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--critical-solid);
+  vertical-align: middle;
+}
+
+table.data tbody tr.flag-row.dismissed > td {
+  color: var(--text-muted);
+}
+
+tr.flag-row {
+  scroll-margin-block: 6rem;
+}
+
+tr.flag-row:target {
+  outline: 2px solid var(--critical-solid);
+  outline-offset: -2px;
 }
 
 table.data tbody tr:last-child > * {
@@ -1234,11 +1765,39 @@ ul.decisions li p {
 
 /* Page states and action surfaces */
 .page-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
   margin-block-end: var(--section-gap);
+}
+
+.page-intro > :not(.page-intro-aside) {
+  flex: 1 1 100%;
+}
+
+.page-intro:has(> .page-intro-aside) > .page-intro-text {
+  flex: 1 1 20rem;
+}
+
+.page-intro-text {
+  min-inline-size: 0;
 }
 
 .page-intro h1 {
   margin-block-end: var(--space-xs);
+}
+
+.page-intro h1:last-child {
+  margin-block-end: 0;
+}
+
+.page-intro-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .page-intro p,
@@ -1407,4 +1966,50 @@ label.checkbox {
   .contact-details dd {
     margin-bottom: 0.6rem;
   }
+}
+
+/* ---- polish (2026-11-28) --------------------------------------------------------------- */
+
+/* A note inside a block keeps a small gap to whatever follows it. */
+.note + :is(.table-wrap, .dt-scroll, .card, form, p),
+.section-label + .alert-card {
+  margin-block-start: var(--space-3);
+}
+
+/* A running exam with flags waiting for review is marked on its card too. */
+.exam-card.has-flags {
+  border-color: var(--critical-border);
+  box-shadow: inset 0 3px 0 var(--critical-solid);
+}
+
+/* Links inside running text: visible underline, clear hover. */
+main.content :where(p, li, dd) a:not(.button) {
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+  transition: text-decoration-color var(--motion-fast);
+}
+
+main.content :where(p, li, dd) a:not(.button):hover {
+  text-decoration-color: currentcolor;
+}
+
+.help-contents ol {
+  margin-top: var(--space-2);
+}
+
+/* A live exam or attendance session: one even gap between its blocks (card, alerts, camera,
+   tables). A section label sits closer to the table it names. */
+.live-view > * + * {
+  margin-block-start: var(--space-4);
+}
+
+.live-view > :is(.section-label, .label-row) {
+  margin-block: var(--space-5) var(--space-2);
+}
+
+.live-view > :is(.section-label, .label-row) + * {
+  margin-block-start: 0;
+}
+
+.live-view > .section-label + .meta {
+  margin-block: 0 var(--space-2);
 }

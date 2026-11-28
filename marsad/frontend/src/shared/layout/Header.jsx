@@ -1,7 +1,8 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 
 import { useBranding } from '../api/branding.js';
+import { useUnreviewedFlagCount } from '../api/flags.js';
 import { useAuth } from '../auth/context.js';
 import { NAV } from '../data/navigation.js';
 import { BrandLogo } from '../ui/BrandLogo.jsx';
@@ -14,6 +15,18 @@ export function Header() {
   const [expanded, setExpanded] = useState(false);
   const toggle = useRef(null);
   const navId = useId();
+  const inner = useRef(null);
+  const flagsToReview = useUnreviewedFlagCount().total;
+
+  // On a phone the menu opens over the page; a tap anywhere outside the header closes it.
+  useEffect(() => {
+    if (!expanded) return undefined;
+    const onPointerDown = (event) => {
+      if (!inner.current?.contains(event.target)) setExpanded(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [expanded]);
 
   const branding = useBranding();
   useFavicon(branding.data?.logo_url);
@@ -33,6 +46,7 @@ export function Header() {
     <header className="site-header">
       <div
         className="site-header-inner"
+        ref={inner}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && expanded && toggle.current?.offsetWidth) {
             setExpanded(false);
@@ -75,6 +89,16 @@ export function Header() {
               }}
             >
               {label}
+              {to === '/proctoring' && flagsToReview > 0 && (
+                <>
+                  <span className="nav-badge" aria-hidden="true">
+                    {flagsToReview > 99 ? '99+' : flagsToReview}
+                  </span>
+                  <span className="visually-hidden">
+                    , {flagsToReview} {flagsToReview === 1 ? 'flag' : 'flags'} to review
+                  </span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>

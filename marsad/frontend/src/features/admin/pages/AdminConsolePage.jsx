@@ -108,7 +108,7 @@ export default function AdminConsole() {
           <ErrorMessage error={universities.error} />
           <ErrorMessage error={rowError} />
 
-          {universities.isLoading && <Loading>Loading universities…</Loading>}
+          {universities.isLoading && <Loading shape="table">Loading universities…</Loading>}
           {!universities.isLoading && !universities.error && rows.length === 0 && (
             <p className="notice">No universities yet. Onboard the first one below.</p>
           )}

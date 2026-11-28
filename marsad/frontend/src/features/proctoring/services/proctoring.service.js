@@ -2,10 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { apiRequest } from '../../../shared/api/http.js';
 import { useAuth } from '../../../shared/auth/context.js';
+import { EXAMS_AWAITING_REVIEW_KEY, EXAMS_KEY, examKey } from '../../../shared/api/query-keys.js';
 
-export const EXAMS_KEY = ['exams'];
-export const EXAMS_AWAITING_REVIEW_KEY = ['exams', 'awaiting-review'];
-export const examKey = (examId) => ['exam', examId];
+export { EXAMS_AWAITING_REVIEW_KEY, EXAMS_KEY, examKey };
 export const cameraCodesKey = (examId) => ['camera-codes', examId];
 
 export function useRunningExams(enabled) {

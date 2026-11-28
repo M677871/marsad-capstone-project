@@ -1,11 +1,17 @@
-import { StatusPill } from './Pieces.jsx';
+import { StatusBadge } from './Pieces.jsx';
 
+// A reviewed flag keeps its outcome in words: confirmed stays red, a dismissed one goes grey.
 export function Decision({ event, onDecide, pending }) {
   if (event.review_status !== 'unreviewed') {
+    const confirmed = event.review_status === 'confirmed';
     return (
-      <StatusPill tone={event.review_status === 'confirmed' ? 'danger' : 'neutral'}>
+      <StatusBadge
+        severity={confirmed ? 'critical' : 'neutral'}
+        icon={confirmed ? 'critical' : false}
+        className="review-status"
+      >
         {event.review_status}
-      </StatusPill>
+      </StatusBadge>
     );
   }
   return (

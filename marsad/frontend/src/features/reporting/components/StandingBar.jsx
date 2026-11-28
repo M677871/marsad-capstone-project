@@ -1,4 +1,5 @@
 import { percent } from '../utils/present.js';
+import { EmptyState } from '../../../shared/ui/Pieces.jsx';
 
 const STANDING = [
   { key: 'ok', label: 'Below warning', className: 'seg-good' },
@@ -12,7 +13,7 @@ export function StandingBar({ students, atWarning, atDrop }) {
     warning: Math.max(0, atWarning - atDrop),
     drop: atDrop,
   };
-  if (students === 0) return <p className="meta">No students enrolled yet.</p>;
+  if (students === 0) return <EmptyState compact icon="inbox">No students enrolled yet.</EmptyState>;
   return (
     <figure className="standing" aria-label="Students by absence standing">
       <div className="standing-bar" aria-hidden="true">

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import { ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { EmptyState, ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { Modal } from '../../../shared/ui/Modal.jsx';
 import { useStudentDetail } from '../services/reporting.service.js';
 import {
@@ -31,7 +31,7 @@ export default function StudentDetail({ filters, studentId, onClose }) {
       </div>
       <ErrorMessage error={detail.error} />
       {!data ? (
-        !detail.error && <Loading>Loading student record…</Loading>
+        !detail.error && <Loading shape="table">Loading student record…</Loading>
       ) : (
         <>
           <Summary data={data} />
@@ -84,7 +84,7 @@ function Timeline({ timeline }) {
     <section className="drawer-section">
       <SectionLabel>Attendance timeline</SectionLabel>
       {timeline.length === 0 ? (
-        <p className="meta">No sessions yet.</p>
+        <EmptyState compact icon="calendar">No sessions yet.</EmptyState>
       ) : (
         <ScrollRegion label="Attendance timeline" className="dt-scroll">
           <table aria-label="Attendance timeline" className="dt-table">
@@ -213,7 +213,7 @@ function Exams({ exams }) {
     <section className="drawer-section">
       <SectionLabel>Exams</SectionLabel>
       {exams.length === 0 ? (
-        <p className="meta">No exams yet.</p>
+        <EmptyState compact icon="inbox">No exams yet.</EmptyState>
       ) : (
         exams.map((exam) => (
           <div key={exam.exam_id} className="drawer-exam">
@@ -240,7 +240,7 @@ function Overrides({ overrides }) {
     <section className="drawer-section">
       <SectionLabel>Manual changes</SectionLabel>
       {overrides.length === 0 ? (
-        <p className="meta">Nothing was changed by hand.</p>
+        <EmptyState compact icon="success">Nothing was changed by hand.</EmptyState>
       ) : (
         <ScrollRegion label="Manual changes" className="dt-scroll">
           <table aria-label="Manual changes" className="dt-table">
