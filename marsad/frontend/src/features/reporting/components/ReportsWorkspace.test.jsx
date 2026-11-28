@@ -343,6 +343,25 @@ describe('the report workspace', () => {
     expect(within(register).getByRole('row', { name: /Sara Nassar/ })).toHaveTextContent('AI');
   });
 
+  it('opens the register on a page of its own, and Back returns to the sessions as left', async () => {
+    mockApi(routes());
+    renderApp('/reports?semester=sem-1&course=c-1&tab=sessions', { session: sisSession });
+    const user = userEvent.setup();
+    const sessions = await screen.findByRole('table', { name: 'Sessions' });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Session status' }), 'finalized');
+
+    await user.click(await within(sessions).findByRole('button', { name: 'View register' }));
+    expect(await screen.findByRole('table', { name: 'Session register' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Session register' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Sessions' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back to Reports' }));
+    expect(await screen.findByRole('table', { name: 'Sessions' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Sessions' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('combobox', { name: 'Session status' })).toHaveValue('finalized');
+    expect(screen.queryByRole('table', { name: 'Session register' })).not.toBeInTheDocument();
+  });
+
   it('keeps the filters as you move between tabs', async () => {
     const { calls } = mockApi(routes());
     renderApp('/reports?semester=sem-1&course=c-1', { session: sisSession });

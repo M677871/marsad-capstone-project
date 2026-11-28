@@ -41,6 +41,20 @@ export function withChanges(params, patch) {
   return next;
 }
 
+/** The Reports page's own query (filters and tab), without an exam or session to open. */
+export function reportsSearch(params) {
+  const next = new URLSearchParams(params);
+  next.delete('exam');
+  next.delete('session');
+  const text = next.toString();
+  return text ? `?${text}` : '';
+}
+
+/** Where one exam report or session register lives: a page of its own, carrying the filters. */
+export function detailPath(kind, id, params) {
+  return `/reports/${kind}/${encodeURIComponent(id)}${reportsSearch(params)}`;
+}
+
 export function apiFilters(filters) {
   const query = { semester_id: filters.semester, course_id: filters.course };
   if (filters.section) query.section_id = filters.section;

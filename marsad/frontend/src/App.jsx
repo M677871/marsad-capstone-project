@@ -19,7 +19,11 @@ import {
 } from './features/help/index.js';
 import Home from './features/auth/Home.jsx';
 import NotFound from './shared/layout/NotFound.jsx';
-import { ReportsPage as Reports } from './features/reporting/index.js';
+import {
+  ExamReportPage as ExamReport,
+  ReportsPage as Reports,
+  SessionReportPage as SessionReport,
+} from './features/reporting/index.js';
 import { AdminConsolePage as AdminConsole } from './features/admin/index.js';
 
 export default function App() {
@@ -39,6 +43,8 @@ export default function App() {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/proctoring" element={<Proctoring />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/reports/exams/:examId" element={<ExamReport />} />
+        <Route path="/reports/sessions/:sessionId" element={<SessionReport />} />
         <Route path="/help" element={<Help />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/contact" element={<Contact />} />

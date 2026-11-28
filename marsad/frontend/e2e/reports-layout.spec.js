@@ -11,7 +11,9 @@ async function checkLayout(page) {
     const surfaceBounds = surface.getBoundingClientRect();
     const tables = [...surface.querySelectorAll('.dt-scroll')];
     return {
-      pageOverflow: viewport.scrollWidth - viewport.clientWidth,
+      // Never below 0: a page narrower than the window (as with a reserved scrollbar) is not an
+      // overflow.
+      pageOverflow: Math.max(0, viewport.scrollWidth - viewport.clientWidth),
       surfaceOverflow: surface.scrollWidth - surface.clientWidth,
       tableRegionsOutsideSurface: tables.filter((region) => {
         const bounds = region.getBoundingClientRect();
@@ -96,7 +98,8 @@ for (const role of ['instructor', 'director']) {
       await examRegister.getByRole('button', { name: 'Show details' }).first().click();
       await expect(table(page, `Flagged for review: ${longName}`)).toBeVisible();
       await checkWidths(page, 'Exam register and flag details');
-      await page.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('button', { name: 'Back to Reports' }).click();
+      await expect(table(page, 'Past exams')).toBeVisible();
 
       await tab(page, 'Sessions').click();
       const sessions = table(page, 'Sessions');
@@ -104,7 +107,8 @@ for (const role of ['instructor', 'director']) {
       await sessions.getByRole('button', { name: 'View register' }).first().click();
       await expect(table(page, 'Session register').getByText('Present, overridden by an instructor')).toBeVisible();
       await checkWidths(page, 'Sessions and session register');
-      await page.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('button', { name: 'Back to Reports' }).click();
+      await expect(table(page, 'Sessions')).toBeVisible();
       expect(errors).toEqual([]);
     });
   }

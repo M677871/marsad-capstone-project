@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-
 import { useAuth } from '../../../shared/auth/context.js';
-import { SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
+import { StatusPill } from '../../../shared/ui/Pieces.jsx';
 import DataTable from './DataTable.jsx';
-import { downloadExport, useSessionStudents, useSessions } from '../services/reporting.service.js';
+import { downloadExport, useSessions } from '../services/reporting.service.js';
 import { apiFilters } from '../utils/filters.js';
-import { cellView, markedBy, onlyTime, shortDate, when } from '../utils/present.js';
-import { exportQuery, initialTable } from '../utils/table.js';
+import { SESSION_STATUS_TEXT, SESSION_STATUS_TONE, onlyTime, shortDate, when } from '../utils/present.js';
+import { exportQuery } from '../utils/table.js';
 
-const STATUS_TONE = { finalized: 'success', ended: 'warning', active: 'neutral' };
-const STATUS_TEXT = { finalized: 'finalized', ended: 'ended, not finalized', active: 'in progress' };
-
-export default function SessionsTab({ filters, table, openSession, onOpenSession }) {
+export default function SessionsTab({ filters, table, statusFilter, onOpenSession }) {
   const { token } = useAuth();
   const [state, setState] = table;
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = statusFilter;
   const sessions = useSessions(filters, state, status ? { status } : {});
 
   const columns = [
@@ -32,7 +27,7 @@ export default function SessionsTab({ filters, table, openSession, onOpenSession
       label: 'Status',
       sortable: true,
       render: (row) => (
-        <StatusPill tone={STATUS_TONE[row.session.status]}>{STATUS_TEXT[row.session.status]}</StatusPill>
+        <StatusPill tone={SESSION_STATUS_TONE[row.session.status]}>{SESSION_STATUS_TEXT[row.session.status]}</StatusPill>
       ),
     },
     { key: 'present', label: 'Present', numeric: true, sortable: true, render: (row) => row.present },
@@ -61,157 +56,47 @@ export default function SessionsTab({ filters, table, openSession, onOpenSession
       key: 'open',
       label: 'Register',
       required: true,
-      render: (row) => {
-        const open = openSession === row.session.session_id;
-        return (
-          <button
-            type="button"
-            className={open ? 'is-open' : undefined}
-            aria-pressed={open}
-            onClick={() => onOpenSession(open ? '' : row.session.session_id)}
-          >
-            {open ? 'Viewing' : 'View register'}
-          </button>
-        );
-      },
-    },
-  ];
-
-  return (
-    <>
-      <div className="card">
-        <p className="section-label">Sessions</p>
-        <DataTable
-          label="Sessions"
-          columns={columns}
-          rowKey={(row) => row.session.session_id}
-          result={sessions}
-          state={state}
-          onState={setState}
-          searchLabel="Search sessions"
-          emptyText="No attendance sessions in this range."
-          toolbar={
-            <select aria-label="Session status" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">Any status</option>
-              <option value="finalized">Finalized</option>
-              <option value="ended">Ended, not finalized</option>
-              <option value="active">In progress</option>
-            </select>
-          }
-          onExport={(format) =>
-            downloadExport(token, '/api/reports/export/sessions', {
-              ...apiFilters(filters),
-              ...exportQuery(state, columns.filter((c) => c.key !== 'open')),
-              ...(status ? { status } : {}),
-              format,
-            })
-          }
-        />
-        <p className="meta">
-          Absences exist only once a session is finalized; until then the session is a draft and
-          counts for nothing.
-        </p>
-      </div>
-      {openSession && <SessionReport sessionId={openSession} onClose={() => onOpenSession('')} />}
-    </>
-  );
-}
-
-function SessionReport({ sessionId, onClose }) {
-  const { token } = useAuth();
-  const [state, setState] = useState(() => initialTable());
-  const result = useSessionStudents(sessionId, state);
-  const header = result.data?.session;
-  const panel = useRef(null);
-
-  useEffect(() => {
-    const node = panel.current;
-    if (!node) return;
-    node.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    node.focus({ preventScroll: true });
-  }, [sessionId]);
-
-  const columns = [
-    { key: 'name', label: 'Student', required: true, sortable: true, wrap: 'dt-name', render: (row) => row.name },
-    { key: 'student_number', label: 'Number', sortable: true, render: (row) => row.student_number },
-    { key: 'section', label: 'Section', sortable: true, wrap: 'dt-text dt-section', render: (row) => row.section_name },
-    {
-      key: 'status',
-      label: 'Status',
-      sortable: true,
-      render: (row) => {
-        const view = cellView(row.cell, { inSession: true, finalized: header?.session.finalized ?? true });
-        return (
-          <span className="dt-indicator">
-            <span className={`mcell ${view.kind}`} aria-hidden="true">
-              {view.symbol}
-            </span>
-            {view.text}
-          </span>
-        );
-      },
-    },
-    { key: 'timestamp', label: 'Recorded', sortable: true, render: (row) => (row.cell ? onlyTime(row.cell.timestamp) : '—') },
-    {
-      key: 'confidence',
-      label: 'Confidence',
-      numeric: true,
-      sortable: true,
-      render: (row) => (row.cell?.confidence != null ? `${Math.round(row.cell.confidence * 100)}%` : '—'),
-    },
-    { key: 'marked_by', label: 'Marked by', wrap: 'dt-text', render: (row) => markedBy(row.cell) },
-    { key: 'review_status', label: 'Review', render: (row) => row.cell?.review_status ?? '—' },
-  ];
-
-  return (
-    <div
-      className="card session-register"
-      ref={panel}
-      tabIndex={-1}
-      role="region"
-      aria-label="Session register"
-    >
-      <div className="row">
-        <SectionLabel>Session register</SectionLabel>
-        {header && (
-          <StatusPill tone={STATUS_TONE[header.session.status]}>
-            {STATUS_TEXT[header.session.status]}
-          </StatusPill>
-        )}
-        {header && (
-          <span className="meta">
-            {shortDate(header.session.session_date)} {onlyTime(header.session.start_time)} ·{' '}
-            {header.session.section_names.join(', ')} · {header.present} present
-            {header.session.finalized ? ` · ${header.absent} absent` : ' · not finalized'}
-          </span>
-        )}
-        <span className="spacer" />
-        <button type="button" onClick={onClose}>
-          Close
+      render: (row) => (
+        <button type="button" onClick={() => onOpenSession(row.session.session_id)}>
+          View register
         </button>
-      </div>
-      {header && !header.session.finalized && (
-        <p role="alert" className="error">
-          This session has not been finalized, so these are drafts: nobody here has an absence yet.
-        </p>
-      )}
+      ),
+    },
+  ];
+
+  return (
+    <div className="card">
+      <p className="section-label">Sessions</p>
       <DataTable
-        label="Session register"
+        label="Sessions"
         columns={columns}
-        rowKey={(row) => row.student_id}
-        result={result}
+        rowKey={(row) => row.session.session_id}
+        result={sessions}
         state={state}
         onState={setState}
-        stickyFirst
-        searchLabel="Search students"
-        emptyText="No students in this session."
+        searchLabel="Search sessions"
+        emptyText="No attendance sessions in this range."
+        toolbar={
+          <select aria-label="Session status" value={status} onChange={(event) => setStatus(event.target.value)}>
+            <option value="">Any status</option>
+            <option value="finalized">Finalized</option>
+            <option value="ended">Ended, not finalized</option>
+            <option value="active">In progress</option>
+          </select>
+        }
         onExport={(format) =>
-          downloadExport(token, `/api/reports/sessions/${sessionId}/export`, {
-            ...exportQuery(state, columns),
+          downloadExport(token, '/api/reports/export/sessions', {
+            ...apiFilters(filters),
+            ...exportQuery(state, columns.filter((c) => c.key !== 'open')),
+            ...(status ? { status } : {}),
             format,
           })
         }
       />
+      <p className="meta">
+        Absences exist only once a session is finalized; until then the session is a draft and
+        counts for nothing.
+      </p>
     </div>
   );
 }

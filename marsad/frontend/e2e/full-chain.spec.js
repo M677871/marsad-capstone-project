@@ -453,6 +453,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
     await expect(register).toContainText(chain.kept.name);
     await expect(register).not.toContainText(chain.seen.name);
 
+    await page.getByRole('button', { name: 'Back to Reports' }).click();
     await page.getByRole('tab', { name: 'Students' }).click();
     await page.getByRole('searchbox', { name: 'Search students' }).fill(chain.kept.name);
     await expect(page.getByRole('table', { name: 'Students' })).not.toContainText(chain.seen.name);

@@ -1,13 +1,12 @@
 import { useAuth } from '../../../shared/auth/context.js';
 import { StatusPill } from '../../../shared/ui/Pieces.jsx';
 import DataTable from './DataTable.jsx';
-import ExamReport from './ExamReport.jsx';
 import { downloadExport, useExams } from '../services/reporting.service.js';
 import { apiFilters } from '../utils/filters.js';
 import { when } from '../utils/present.js';
 import { exportQuery } from '../utils/table.js';
 
-export default function ExamsTab({ filters, table, openExam, onOpenExam }) {
+export default function ExamsTab({ filters, table, onOpenExam }) {
   const { token } = useAuth();
   const [state, setState] = table;
   const exams = useExams(filters, state);
@@ -49,28 +48,25 @@ export default function ExamsTab({ filters, table, openExam, onOpenExam }) {
   ];
 
   return (
-    <>
-      <div className="card">
-        <p className="section-label">Past exams</p>
-        <DataTable
-          label="Past exams"
-          columns={columns}
-          rowKey={(row) => row.exam_id}
-          result={exams}
-          state={state}
-          onState={setState}
-          searchLabel="Search exams"
-          emptyText="No exams held in this range."
-          onExport={(format) =>
-            downloadExport(token, '/api/reports/export/exams', {
-              ...apiFilters(filters),
-              ...exportQuery(state, columns.filter((c) => c.key !== 'open')),
-              format,
-            })
-          }
-        />
-      </div>
-      {openExam && <ExamReport examId={openExam} filters={filters} onClose={() => onOpenExam('')} />}
-    </>
+    <div className="card">
+      <p className="section-label">Past exams</p>
+      <DataTable
+        label="Past exams"
+        columns={columns}
+        rowKey={(row) => row.exam_id}
+        result={exams}
+        state={state}
+        onState={setState}
+        searchLabel="Search exams"
+        emptyText="No exams held in this range."
+        onExport={(format) =>
+          downloadExport(token, '/api/reports/export/exams', {
+            ...apiFilters(filters),
+            ...exportQuery(state, columns.filter((c) => c.key !== 'open')),
+            format,
+          })
+        }
+      />
+    </div>
   );
 }

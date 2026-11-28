@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -289,6 +289,50 @@ describe('reports', () => {
     const flagged = screen.getByRole('table', { name: 'Flagged for review' });
     expect(within(flagged).getByText('Phone')).toBeInTheDocument();
     expect(within(flagged).getByText('unreviewed')).toBeInTheDocument();
+  });
+
+  it('opens the exam report on a page of its own, and Back returns to the exams as left', async () => {
+    const { calls } = mockApi(base());
+    renderApp('/reports', { session: sisSession });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('tab', { name: 'Exams' }));
+    const exams = await screen.findByRole('table', { name: 'Past exams' });
+    await user.type(screen.getByRole('searchbox', { name: 'Search exams' }), 'Sep');
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === '/api/reports/exams' && c.search.includes('q=Sep'))).toBe(true),
+    );
+    await user.click(within(exams).getByRole('button', { name: 'Open report' }));
+
+    expect(await screen.findByRole('table', { name: 'Present at the exam' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Exam report' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Past exams' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Exams' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back to Reports' }));
+    expect(await screen.findByRole('table', { name: 'Past exams' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Exams' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('searchbox', { name: 'Search exams' })).toHaveValue('Sep');
+    expect(screen.queryByRole('table', { name: 'Present at the exam' })).not.toBeInTheDocument();
+  });
+
+  it('opens an exam report from its address, and Back goes to that course’s exams', async () => {
+    mockApi(base());
+    renderApp('/reports/exams/ex-1?semester=sem-1&course=c-1&tab=exams', { session: sisSession });
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole('table', { name: 'Present at the exam' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Back to Reports' }));
+    expect(await screen.findByRole('table', { name: 'Past exams' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Course' })).toHaveValue('c-1');
+  });
+
+  it('sends an older …&exam= address to the exam report page', async () => {
+    mockApi(base());
+    renderApp('/reports?semester=sem-1&course=c-1&tab=exams&exam=ex-1', { session: sisSession });
+
+    expect(await screen.findByRole('table', { name: 'Present at the exam' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back to Reports' })).toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Past exams' })).not.toBeInTheDocument();
   });
 
   it('presents a flag as something to look at, not a verdict', async () => {

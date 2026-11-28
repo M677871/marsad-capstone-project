@@ -70,9 +70,15 @@ src/
 | `/course-settings` | director | absence thresholds per course |
 | `/notifications` | instructor, director | the send log and channel status |
 | `/reports` | everyone | course reports; a student sees only their own record |
+| `/reports/exams/:id` | instructor, director | one exam report on its own page ("Open report"), with Back to Reports |
+| `/reports/sessions/:id` | instructor, director | one session register on its own page ("View register"), with Back to Reports |
 | `/help` | everyone | a guide written for the signed-in role |
 
-`/auth/callback` and `/admin/login` are old addresses that now lead to `/`.
+`/auth/callback` and `/admin/login` are old addresses that now lead to `/`. So do older report
+addresses, `/reports?…&exam=<id>` and `…&session=<id>`, which lead to the matching page. A report
+page carries the Reports filters in its query. Back returns to the Reports page with its tab,
+tables, search and scroll position as they were left. A report page opened from a link instead
+goes to that course's Reports page.
 
 **The header** follows spec §7:
 - the university logo, fetched live from `/api/branding`;
@@ -80,6 +86,20 @@ src/
 - a user menu with an avatar, a light/dark toggle and sign out.
 
 The pages only directors use are in that menu. The footer is on every page.
+
+**Layout.** One `Header` (`shared/layout/Header.jsx`) serves every page through `Shell`. From
+1024px wide it is a three-column grid (`minmax(0, 1fr) auto minmax(0, 1fr)`) across the whole
+window:
+- the logo is at the far left;
+- the five links are centred on the window;
+- the controls are at the far right: theme toggle, avatar, name, menu arrow, Sign out.
+
+The logo and Sign out sit the same small distance from their edges (`clamp(0.75rem, 1vw,
+1.25rem)`, narrower than the page's gutter). The outer columns are always equal, so the links stay
+centred whatever the logo or name measures. When room is short, the name shortens with an ellipsis.
+Signed-in pages always show the scrollbar (`html:has(.shell:not(.login)) { overflow-y: scroll }`),
+so the header does not move between short and long pages; the sign-in page is left alone. Below
+1024px the links move to a second row, and below 768px they move behind a Menu button.
 
 ## 4. Sign-in and session
 

@@ -7,6 +7,13 @@
   box-sizing: border-box;
 }
 
+/* Signed-in pages always show the scrollbar, so a short page and a long one are the same width
+   and the centred header does not move when you switch between them. (Not scrollbar-gutter:
+   that leaves an empty strip beside the header on short pages.) The sign-in page is untouched. */
+html:has(.shell:not(.login)) {
+  overflow-y: scroll;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -165,17 +172,42 @@ img, video {
   border-bottom: 1px solid var(--border);
 }
 
-/* The contents sit in the same column as the page below, so the logo lines up with the page
-   title and Sign out with the right-hand edge of the content. The bar itself (its ground and
-   its rule) still runs edge to edge. */
+/* The bar runs the full width of the window. From 1024px it is three columns: the logo at the
+   far left, the navigation in the middle, the controls at the far right. The two outer columns
+   are always equal (minmax(0, 1fr): neither may grow past the other), so the navigation is
+   centred on the window whatever the logo and the name measure. When room runs short, the
+   user's name shortens with an ellipsis rather than pushing anything. The placements are in the
+   min-width query below, so the smaller layouts keep their own grids. */
 .site-header-inner {
-  max-width: var(--content-max);
-  margin: 0 auto;
   padding: 0 var(--gutter);
   min-height: 64px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: clamp(0.75rem, 1.6vw, 1.5rem);
+}
+
+@media (min-width: 1024px) {
+  /* Closer to the window's edges than the page's gutter: the logo hugs the left, the controls
+     the right, and the centred links get more room on both sides. */
+  .site-header-inner {
+    padding-inline: clamp(0.75rem, 1vw, 1.25rem);
+  }
+
+  .site-header .brand {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .site-header nav {
+    grid-column: 2;
+  }
+
+  .header-actions {
+    grid-column: 3;
+    min-width: 0;
+    justify-content: flex-end;
+  }
 }
 
 .site-header .brand {
@@ -251,7 +283,6 @@ img, video {
 }
 
 .header-actions {
-  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -310,12 +341,22 @@ img, video {
   font-weight: 600;
 }
 
+/* min-width: 0 down the chain lets the name (overflow: hidden, ellipsis) be what shrinks when
+   the header is tight; Sign out and the theme toggle keep their size. */
 .user-menu {
   position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+.header-actions .text-button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .user-trigger,
 .user-identity {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.6rem;

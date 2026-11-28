@@ -17,7 +17,7 @@ const GROUPS = [
   ['flagged', 'Flagged for Review'],
 ];
 
-export default function ExamReport({ examId, filters, onClose }) {
+export default function ExamReport({ examId, filters }) {
   const [view, setView] = useState('groups');
   const header = useExamStudents(examId, { ...initialTable(), pageSize: 1 }, {
     ...(filters.section ? { section_id: filters.section } : {}),
@@ -39,9 +39,6 @@ export default function ExamReport({ examId, filters, onClose }) {
             All students
           </button>
         </div>
-        <button type="button" onClick={onClose}>
-          Close
-        </button>
       </div>
       <ErrorMessage error={header.error} />
       {!header.data ? (

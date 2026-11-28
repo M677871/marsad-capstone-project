@@ -17,6 +17,13 @@ export const THRESHOLD = {
   drop: { label: 'At drop threshold', tone: 'danger' },
 };
 
+export const SESSION_STATUS_TONE = { finalized: 'success', ended: 'warning', active: 'neutral' };
+export const SESSION_STATUS_TEXT = {
+  finalized: 'finalized',
+  ended: 'ended, not finalized',
+  active: 'in progress',
+};
+
 export const PROMPT_LABEL = {
   pending: 'Awaiting decision',
   yes: 'Dropped (Yes)',

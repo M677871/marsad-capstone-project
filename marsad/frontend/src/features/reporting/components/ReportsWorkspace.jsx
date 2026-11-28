@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import ExamsTab from './ExamsTab.jsx';
 import FilterBar from './FilterBar.jsx';
@@ -9,7 +9,15 @@ import SessionsTab from './SessionsTab.jsx';
 import StudentsTab from './StudentsTab.jsx';
 import Tabs from './Tabs.jsx';
 import { useHistoryIndex } from '../services/reporting.service.js';
-import { TABS, dateRangeProblem, hasScope, readFilters, readTab, withChanges } from '../utils/filters.js';
+import {
+  TABS,
+  dateRangeProblem,
+  detailPath,
+  hasScope,
+  readFilters,
+  readTab,
+  withChanges,
+} from '../utils/filters.js';
 import { initialTable } from '../utils/table.js';
 
 export default function ReportsWorkspace() {
@@ -34,16 +42,51 @@ export default function ReportsWorkspace() {
     }
   }, [scoped, filters.semester, filters.course, index.data, update]);
 
-  const [tables, setTables] = useState(() => ({
-    matrix: initialTable(),
-    students: initialTable(),
-    exams: initialTable(),
-    sessions: initialTable(),
-  }));
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [tables, setTables] = useState(
+    () =>
+      location.state?.reportTables ?? {
+        matrix: initialTable(),
+        students: initialTable(),
+        exams: initialTable(),
+        sessions: initialTable(),
+        sessionStatus: '',
+      },
+  );
   const tableFor = (key) => [tables[key], (next) => setTables((all) => ({ ...all, [key]: next }))];
+
+  // Back from a report page lands on this history entry: put the page where it was left.
+  const savedScroll = location.state?.reportScroll;
+  useEffect(() => {
+    if (savedScroll === undefined) return undefined;
+    const frame = requestAnimationFrame(() => {
+      document.documentElement.scrollTop = savedScroll;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [savedScroll]);
+
+  // An exam report or a session register opens as a page of its own. This entry first keeps the
+  // tables and the scroll position, so stepping back returns to them unchanged.
+  const openDetail = (kind, id) => {
+    navigate(
+      { pathname: location.pathname, search: location.search },
+      {
+        replace: true,
+        state: { reportTables: tables, reportScroll: document.documentElement.scrollTop },
+      },
+    );
+    navigate(detailPath(kind, id, params), { state: { fromReports: true } });
+  };
 
   const problem = dateRangeProblem(filters);
   const ready = hasScope(filters) && !problem;
+
+  // Addresses from before the report pages (…&exam=… or …&session=…) still open the report.
+  if (params.get('exam')) return <Navigate to={detailPath('exams', params.get('exam'), params)} replace />;
+  if (params.get('session')) {
+    return <Navigate to={detailPath('sessions', params.get('session'), params)} replace />;
+  }
 
   return (
     <div className="feature-page reports-workspace">
@@ -69,19 +112,14 @@ export default function ReportsWorkspace() {
           />
         )}
         {ready && tab === 'exams' && (
-          <ExamsTab
-            filters={filters}
-            table={tableFor('exams')}
-            openExam={params.get('exam')}
-            onOpenExam={(id) => update({ exam: id })}
-          />
+          <ExamsTab filters={filters} table={tableFor('exams')} onOpenExam={(id) => openDetail('exams', id)} />
         )}
         {ready && tab === 'sessions' && (
           <SessionsTab
             filters={filters}
             table={tableFor('sessions')}
-            openSession={params.get('session')}
-            onOpenSession={(id) => update({ session: id })}
+            statusFilter={tableFor('sessionStatus')}
+            onOpenSession={(id) => openDetail('sessions', id)}
           />
         )}
       </Tabs>

@@ -175,14 +175,41 @@ bash stop.sh           # stops the four apps (add --all to stop the databases to
 
 Or by hand, in four terminals (with the databases already up):
 ```bash
-cd SIS/backend_sis  && npm run dev                                              # :4000
+cd SIS/backend_sis  && npm start                                                # :4000
 cd SIS/frontend_sis && npm run dev                                              # :5173
 cd marsad/backend   && .venv/Scripts/python -m uvicorn app.main:app --port 8000 # :8000, ONE worker
 cd marsad/frontend  && npm run dev                                              # :5174
 ```
 
+Run the SIS API with `npm start`, not `npm run dev`. On Windows, `node --watch` (what `dev` runs)
+also restarts the server when a file is only *read*, because reading changes its last-access time.
+The first request with a body (normally your first login) loads a module for the first time, the
+watcher restarts the SIS mid-request, and Mrsad answers "The SIS is unreachable". Restart the SIS
+yourself after changing its code.
+
 Open <http://localhost:5174>. <http://localhost:8000/api/health> shows whether face recognition
 is ready and which notification channels are set up.
+
+### On a phone (same Wi-Fi)
+
+```bash
+bash scripts/dev-phone.sh        # Ctrl+C stops what it started
+```
+
+It runs on Windows (Git Bash), macOS and Linux, after the same first-time setup as `start.sh`.
+Nothing in it is machine-specific:
+- It finds this computer's Wi-Fi address itself (override with `LAN_IP=…`).
+- It starts the Mrsad API and UI listening on the network, with the UI pointed at that address.
+- It prints the address to type into Safari on the phone, for example `http://192.168.0.196:5174`.
+
+Stop the normal stack first (`bash stop.sh`), because the ports are the same; a running SIS is
+reused. Change the ports with `UI_PORT`, `API_PORT` and `SIS_PORT`. Arguments after the script name
+go to Vite. `bash scripts/dev-phone.sh --help` explains every step, including what to do on the
+phone.
+
+Over plain http the phone cannot use its camera (browsers require https), and passwords cross the
+Wi-Fi unencrypted, so use a trusted network and demo accounts. On Windows, allow node.exe and
+python.exe through the firewall on a network set to Private.
 
 ## Demo accounts and what each role does
 

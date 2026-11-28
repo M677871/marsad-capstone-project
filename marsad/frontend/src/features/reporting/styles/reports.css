@@ -156,26 +156,27 @@
   font-size: clamp(2rem, 1.75rem + 1.25vw, 2.8rem);
 }
 
-/* ---- sessions: the register a row opens ---------------------------------------------------- */
+/* ---- an exam report or a session register, each on a page of its own ------------------------ */
 
-/* Scrolled to when opened; the margin keeps its top clear of the page edge. */
-.session-register {
-  scroll-margin-top: 1rem;
+.report-detail > .row {
+  margin-bottom: var(--space);
 }
 
-.session-register:focus {
-  outline: none;
+.report-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
-.session-register:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.dt-table button.is-open {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
+.report-back svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---- overview charts ---------------------------------------------------------------------- */
