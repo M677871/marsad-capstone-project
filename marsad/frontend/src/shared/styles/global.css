@@ -1320,6 +1320,45 @@ form.stack label {
   -webkit-text-fill-color: var(--login-ink);
 }
 
+.login-form .password-field label {
+  margin-block-end: 0.5rem;
+}
+
+.login-form .password-control {
+  position: relative;
+}
+
+.login-form .password-control input {
+  padding-inline-end: calc(var(--target) + 0.75rem);
+}
+
+.password-control input::-ms-reveal {
+  display: none;
+}
+
+.login-form .password-control button {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 3px;
+  translate: 0 -50%;
+  inline-size: var(--target);
+  padding: 0;
+  border-color: transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--login-muted);
+}
+
+.login-form .password-control button:is(:hover, :active) {
+  background: var(--login-tint);
+  color: var(--login-ink);
+}
+
+.login-form .password-control button:focus-visible {
+  outline-color: var(--login-ink);
+  outline-offset: -2px;
+}
+
 .login-form button.primary {
   position: relative;
   min-block-size: 3.125rem;
@@ -1446,24 +1485,24 @@ form.stack label {
 
 /* ---- Platform Admin console (AdminShell) ------------------------------------------------------
    Since 2026-11-28 the console uses the same header, colours, type and container as the
-   university pages; only its brand (Mrsad's own logo) and its two pages differ. */
+   university pages; only its brand (Marsad's own logo) and its two pages differ. */
 
-/* Mrsad's logo is black ink on white, blended into the header like on the sign-in page: multiply
+/* Marsad's logo is black ink on white, blended into the header like on the sign-in page: multiply
    drops the white on the light theme; on the dark theme it is inverted, then screened. */
-.site-header .brand-mrsad {
+.site-header .brand-marsad {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
 }
 
-.site-header .brand-mrsad img {
+.site-header .brand-marsad img {
   height: 34px;
   width: auto;
   max-width: none;
   mix-blend-mode: multiply;
 }
 
-[data-theme='dark'] .site-header .brand-mrsad img {
+[data-theme='dark'] .site-header .brand-marsad img {
   filter: invert(1);
   mix-blend-mode: screen;
 }
@@ -2068,6 +2107,23 @@ button.danger-outline:hover:not(:disabled) {
 
 body:has(.modal[open]) {
   overflow: hidden;
+}
+
+.modal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-block-end: var(--space-3);
+}
+
+.modal-heading h2 {
+  margin: 0;
+}
+
+.modal-heading button {
+  min-inline-size: var(--target);
+  padding: 0;
 }
 
 .modal-actions {
