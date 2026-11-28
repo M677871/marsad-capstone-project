@@ -12,7 +12,11 @@ import {
   NotificationsPage as Notifications,
 } from './features/automation/index.js';
 import { EnrollmentPage as Enrollment } from './features/enrollment/index.js';
-import { HelpPage as Help } from './features/help/index.js';
+import {
+  ContactPage as Contact,
+  HelpPage as Help,
+  PrivacyPage as Privacy,
+} from './features/help/index.js';
 import Home from './features/auth/Home.jsx';
 import NotFound from './shared/layout/NotFound.jsx';
 import { ReportsPage as Reports } from './features/reporting/index.js';
@@ -36,6 +40,8 @@ export default function App() {
         <Route path="/proctoring" element={<Proctoring />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/help" element={<Help />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/contact" element={<Contact />} />
         <Route path="/home" element={<Navigate to="/dashboard" replace />} />
         <Route path="*" element={<NotFound />} />
       </Route>

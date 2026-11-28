@@ -158,7 +158,32 @@ describe('footer', () => {
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByText('Mrsad v0.1.0')).toBeInTheDocument();
     expect(within(footer).getByRole('link', { name: 'Help' })).toBeInTheDocument();
-    expect(within(footer).getByText('·')).toHaveAttribute('aria-hidden', 'true');
+    for (const separator of within(footer).getAllByText('·')) {
+      expect(separator).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
+  it('gives a director Privacy and Contact us links', async () => {
+    mockApi(routes(DIRECTOR_ME));
+    renderApp('/dashboard', { session: sisSession });
+    await screen.findByRole('navigation', { name: 'Main' });
+
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+    expect(within(footer).getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
+  });
+
+  it('gives an instructor and a student Privacy, but not Contact us', async () => {
+    for (const me of [INSTRUCTOR_ME, STUDENT_ME]) {
+      mockApi(routes(me));
+      const { unmount } = renderApp('/dashboard', { session: sisSession });
+      await screen.findByRole('navigation', { name: 'Main' });
+      const footer = screen.getByRole('contentinfo');
+      expect(within(footer).getByRole('link', { name: 'Help' })).toBeInTheDocument();
+      expect(within(footer).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
+      expect(within(footer).queryByRole('link', { name: 'Contact us' })).not.toBeInTheDocument();
+      unmount();
+    }
   });
 });
 

@@ -23,6 +23,50 @@ async function openHelpAs(me) {
 
 const topic = (name) => screen.getByRole('region', { name });
 
+describe('Contact and privacy', () => {
+  it('shows a director the contact details, at the end of Help and on its own page', async () => {
+    const topics = await openHelpAs(DIRECTOR_ME);
+    expect(topics.at(-1)).toBe('Contact us');
+    expect(within(topic('Contact us')).getByRole('link', { name: 'support@mrsad.example' })).toHaveAttribute(
+      'href',
+      'mailto:support@mrsad.example',
+    );
+    expect(within(topic('Contact us')).getByText('+961 1 000 000')).toBeInTheDocument();
+  });
+
+  it('keeps the contact details from an instructor', async () => {
+    const topics = await openHelpAs(INSTRUCTOR_ME);
+    expect(topics).not.toContain('Contact us');
+  });
+
+  it('opens the Privacy and Contact pages for a director', async () => {
+    mockApi({ 'GET /api/me': [200, DIRECTOR_ME], 'GET /api/branding': [200, BRANDING] });
+    renderApp('/contact', { session: sisSession });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Contact us' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+961 1 000 000' })).toHaveAttribute('href', 'tel:+9611000000');
+  });
+
+  it('opens the Privacy page for every role', async () => {
+    for (const me of [DIRECTOR_ME, INSTRUCTOR_ME, STUDENT_ME]) {
+      mockApi({ 'GET /api/me': [200, me], 'GET /api/branding': [200, BRANDING] });
+      const { unmount } = renderApp('/privacy', { session: sisSession });
+      expect(await screen.findByRole('heading', { level: 1, name: 'Privacy' })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it('sends an instructor from the Contact page to the dashboard', async () => {
+    mockApi({
+      'GET /api/me': [200, INSTRUCTOR_ME],
+      'GET /api/branding': [200, BRANDING],
+      'GET /api/dashboard/today': [200, { sessions: [] }],
+      'GET /api/drop-prompts': [200, []],
+    });
+    renderApp('/contact', { session: sisSession });
+    expect(await screen.findByRole('heading', { level: 1, name: /Good/ })).toBeInTheDocument();
+  });
+});
+
 describe('Help', () => {
   it('gives an instructor the whole teaching workflow, and no director tools', async () => {
     const topics = await openHelpAs(INSTRUCTOR_ME);
