@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -199,27 +199,70 @@ describe('drop decision prompts', () => {
     expect(post.body).toEqual({ decision: 'no' });
   });
 
-  it('sends Yes to the API', async () => {
+  it.each([INSTRUCTOR_ME, DIRECTOR_ME])('requires confirmation for the selected student as $role', async (me) => {
+    const other = { ...PROMPT, id: 'p-3', student_name: 'Omar Haddad', student_number: 'S002' };
+    let prompts = [PROMPT, other];
     const { calls } = mockApi(
       base({
-        'GET /api/drop-prompts': [200, [PROMPT]],
-        'POST /api/drop-prompts/p-1/decision': [
-          200,
-          { prompt: { ...PROMPT, status: 'yes' }, dropped: true, notifications_queued: 0 },
-        ],
+        'GET /api/me': [200, me],
+        'GET /api/drop-prompts': () => [200, prompts],
+        'POST /api/drop-prompts/p-3/decision': () => {
+          prompts = [PROMPT];
+          return [200, { prompt: { ...other, status: 'yes' }, dropped: true, notifications_queued: 0 }];
+        },
       }),
     );
     renderApp('/dashboard', { session: sisSession });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: /Yes, drop Sara Nassar/ }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Drop student' }));
+    await user.click(await screen.findByRole('button', { name: 'Yes, drop Omar Haddad' }));
+    const dialog = screen.getByRole('dialog', { name: 'Drop Student' });
+    expect(dialog).toHaveAccessibleDescription(/Are you sure you want to drop this student\? Omar Haddad/);
+    expect(within(dialog).getByRole('button', { name: 'No, Cancel' })).toHaveFocus();
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
 
-    const post = calls.find((call) => call.method === 'POST');
-    expect(post.path).toBe('/api/drop-prompts/p-1/decision');
-    expect(post.body).toEqual({ decision: 'yes' });
+    await user.dblClick(within(dialog).getByRole('button', { name: 'Yes, Drop Student' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Yes, drop Omar Haddad' })).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Yes, drop Sara Nassar' })).toBeEnabled();
+    expect(calls.filter((call) => call.method === 'POST')).toEqual([
+      expect.objectContaining({ path: '/api/drop-prompts/p-3/decision', body: { decision: 'yes' } }),
+    ]);
   });
 
-  it('shows an SIS refusal and says nothing changed in Mrsad', async () => {
+  it.each(['No, Cancel', 'Close', 'Escape'])('dismisses via %s and restores focus without posting a decision', async (dismiss) => {
+    const { calls } = mockApi(base({ 'GET /api/drop-prompts': [200, [PROMPT]] }));
+    renderApp('/dashboard', { session: sisSession });
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole('button', { name: 'Yes, drop Sara Nassar' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Drop Student' });
+
+    if (dismiss === 'Escape') {
+      fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    } else {
+      await user.click(within(dialog).getByRole('button', { name: dismiss }));
+    }
+
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+  });
+
+  it('shows a failed decision request and allows another attempt', async () => {
+    mockApi(base({
+      'GET /api/drop-prompts': [200, [PROMPT]],
+      'POST /api/drop-prompts/p-1/decision': [502, { error: { message: 'SIS temporarily unavailable' } }],
+    }));
+    renderApp('/dashboard', { session: sisSession });
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole('button', { name: 'Yes, drop Sara Nassar' });
+    await user.click(trigger);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, Drop Student' }));
+
+    expect(await screen.findByText('SIS temporarily unavailable')).toBeInTheDocument();
+    await waitFor(() => expect(trigger).toBeEnabled());
+  });
+
+  it('shows an SIS refusal and says nothing changed in Marsad', async () => {
     mockApi(
       base({
         'GET /api/drop-prompts': [
@@ -233,7 +276,7 @@ describe('drop decision prompts', () => {
     const region = await screen.findByRole('region', { name: 'Drop decisions' });
     expect(region).toHaveTextContent('The SIS refused the last attempt');
     expect(region).toHaveTextContent(
-      'the SIS is unreachable — nothing was changed in Mrsad, so you can try again.',
+      'the SIS is unreachable — nothing was changed in Marsad, so you can try again.',
     );
     expect(within(region).getByRole('button', { name: /Yes, drop/ })).toBeEnabled();
   });
