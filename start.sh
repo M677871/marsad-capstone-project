@@ -15,7 +15,7 @@ echo "Starting the databases..."
 docker compose -f "$ROOT/SIS/docker-compose.yml" up -d >/dev/null 2>&1 \
   || fail "the SIS database did not start: docker compose -f SIS/docker-compose.yml up -d"
 docker compose -f "$ROOT/marsad/docker-compose.yml" up -d >/dev/null 2>&1 \
-  || fail "the Mrsad database did not start: docker compose -f marsad/docker-compose.yml up -d"
+  || fail "the Marsad database did not start: docker compose -f marsad/docker-compose.yml up -d"
 for db in mock-sis-db mrsad-db; do
   for _ in $(seq 1 60); do docker exec "$db" pg_isready -q >/dev/null 2>&1 && break; sleep 1; done
   docker exec "$db" pg_isready -q >/dev/null 2>&1 || fail "the $db container did not become ready"
@@ -55,13 +55,13 @@ wait_for() {
 echo "Opening the SIS API..."
 open_window run-sis-api.cmd
 wait_for http://localhost:4000/health 60 || fail "the SIS API did not answer on :4000. See its window."
-echo "Opening the SIS UI, the Mrsad API and the Mrsad UI..."
+echo "Opening the SIS UI, the Marsad API and the Marsad UI..."
 open_window run-sis-ui.cmd
 open_window run-mrsad-api.cmd
 open_window run-mrsad-ui.cmd
 wait_for http://localhost:5173/ 60 || fail "the SIS UI did not answer on :5173. See its window."
-wait_for http://localhost:5174/ 60 || fail "the Mrsad UI did not answer on :5174. See its window."
-wait_for http://localhost:8000/api/health 180 || fail "the Mrsad API did not answer on :8000. See its window."
+wait_for http://localhost:5174/ 60 || fail "the Marsad UI did not answer on :5174. See its window."
+wait_for http://localhost:8000/api/health 180 || fail "the Marsad API did not answer on :8000. See its window."
 
 for _ in $(seq 1 90); do
   health=$(curl -s http://localhost:8000/api/health)
@@ -70,13 +70,13 @@ for _ in $(seq 1 90); do
 done
 echo
 echo "Everything is running:"
-echo "  Mrsad      http://localhost:5174"
+echo "  Marsad      http://localhost:5174"
 echo "  SIS        http://localhost:5173"
-echo "  Mrsad API  http://localhost:8000/docs"
+echo "  Marsad API  http://localhost:8000/docs"
 echo "  health     $health"
 case "$health" in
   *'"face_recognition":"ready"'*) ;;
-  *) echo "  (face recognition is still loading: watch the Mrsad API window for 'inference ready')" ;;
+  *) echo "  (face recognition is still loading: watch the Marsad API window for 'inference ready')" ;;
 esac
 echo
 echo "Stop everything with: bash stop.sh   (add --all to stop the databases too)"

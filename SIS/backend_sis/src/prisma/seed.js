@@ -123,7 +123,7 @@ try {
     };
 
     // Sections A and B of CSIS222 meet at the same time with the same instructor, which
-    // exercises Mrsad's combined-session handling (spec §4.4).
+    // exercises Marsad's combined-session handling (spec §4.4).
     await section(csis222.id, 'A', charbel.instructor.id, 'B201',
       [['Monday', '08:00', '09:30'], ['Friday', '08:00', '09:30']], [0, 1, 2, 3]);
     await section(csis222.id, 'B', charbel.instructor.id, 'B202',

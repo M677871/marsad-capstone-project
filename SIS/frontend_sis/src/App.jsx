@@ -12,7 +12,7 @@ import Universities from './pages/Universities.jsx';
 export default function App() {
   return (
     <Routes>
-      {/* Public: director console sign-in AND the hosted "Login with SIS" page for Mrsad */}
+      {/* Public: director console sign-in AND the hosted "Login with SIS" page for Marsad */}
       <Route path="/login" element={<Login />} />
       <Route
         element={

@@ -1,4 +1,4 @@
-# Tool configuration for the Mrsad backend (dependencies are pinned in requirements*.txt).
+# Tool configuration for the Marsad backend (dependencies are pinned in requirements*.txt).
 
 [tool.ruff]
 line-length = 100

@@ -141,7 +141,7 @@ export async function downloadExport(token, path, query) {
   }
   const name = filenameFrom(
     response.headers.get('Content-Disposition'),
-    `mrsad-report.${query.format}`,
+    `marsad-report.${query.format}`,
   );
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);

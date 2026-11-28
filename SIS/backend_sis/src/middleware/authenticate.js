@@ -7,7 +7,7 @@ const digest = (value) => crypto.createHash('sha256').update(value, 'utf8').dige
 /**
  * Resolves who is calling, without rejecting anything by itself — routes decide what they need
  * via the helpers in utils/access.js. Populates:
- *   req.auth.service     true when a valid X-Service-Key was sent (i.e. the caller is Mrsad)
+ *   req.auth.service     true when a valid X-Service-Key was sent (i.e. the caller is Marsad)
  *   req.auth.user        { id, role, university_id } from a valid RS256 bearer token
  *   req.auth.problem     why a supplied credential was rejected (reported only if one is required)
  */

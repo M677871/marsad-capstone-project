@@ -176,7 +176,7 @@ def create_app(
 
     production = settings.environment == "production"
     app = FastAPI(
-        title="Mrsad API",
+        title="Marsad API",
         version="0.1.0",
         lifespan=lifespan,
         docs_url=None if production else "/docs",

@@ -1,4 +1,4 @@
-# Deploying Mrsad (optional)
+# Deploying Marsad (optional)
 
 > **Deployment is optional.** Nothing in this guide changes how the project runs on your own
 > machine.
@@ -55,9 +55,9 @@ The production stack:
 | Container | Image | Job |
 |---|---|---|
 | `proxy` | `caddy:2.10-alpine` | the only container reachable from outside, on ports 80 and 443; HTTPS |
-| `mrsad-web` | built from `mrsad-web/Dockerfile` | the Mrsad UI, served by nginx |
+| `mrsad-web` | built from `mrsad-web/Dockerfile` | the Marsad UI, served by nginx |
 | `mrsad-api` | built from `mrsad-api/Dockerfile` | FastAPI and the models; reached as `/api` and `/ws` |
-| `mrsad-db` | `pgvector/pgvector:pg17` | Mrsad's database |
+| `mrsad-db` | `pgvector/pgvector:pg17` | Marsad's database |
 | `sis-web` | built from `sis-web/Dockerfile` | the mock SIS console |
 | `sis-api` | built from `sis-api/Dockerfile` | the mock SIS API; reached as `/sis-api` on the SIS hostname |
 | `sis-db` | `postgres:17` | the SIS database |
@@ -89,7 +89,7 @@ grep SEED_PASSWORD marsad/infra/.env.production   # the password of every demo S
 ```
 
 **Open the two sites:**
-- **Mrsad:** <http://mrsad.localhost:8088>. Sign in as the Platform Admin, onboard the
+- **Marsad:** <http://mrsad.localhost:8088>. Sign in as the Platform Admin, onboard the
   university with the id the seed printed and the timezone `Asia/Beirut`, then sign in as
   `director@demo-university.example`.
 - **SIS console:** <http://sis.localhost:8088>.
@@ -128,7 +128,7 @@ and are never touched.
    so alerts are not instant.
 4. **Turn on MFA** for the root user (**Security credentials → Assign MFA**).
 
-**Which machine to choose.** The Mrsad API with its models needs about 1.1–1.5 GB of memory,
+**Which machine to choose.** The Marsad API with its models needs about 1.1–1.5 GB of memory,
 plus about 1 GB for everything else.
 
 | Instance | Memory | Verdict |
@@ -211,7 +211,7 @@ Sources: [AWS Free Tier](https://aws.amazon.com/free/),
 
 - **Where they run.** Both databases run as containers on the same server, with their data in
   the volumes `mrsad-prod_mrsad-db-data` and `mrsad-prod_sis-db-data`.
-- **pgvector is built in.** The Mrsad database image is `pgvector/pgvector:pg17`, and the first
+- **pgvector is built in.** The Marsad database image is `pgvector/pgvector:pg17`, and the first
   migration runs `CREATE EXTENSION vector`. There is nothing to install.
 - **Why not Amazon RDS?** It would add a second paid resource and network setup. RDS
   PostgreSQL does support pgvector, so moving later only means changing `DATABASE_URL`.

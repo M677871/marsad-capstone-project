@@ -54,7 +54,7 @@ async def decide_yes(
     reason: str | None,
     now: datetime,
 ) -> DecisionResult:
-    """Drop the student: **SIS first**, then Mrsad, both logged."""
+    """Drop the student: **SIS first**, then Marsad, both logged."""
     student, course, section = await _prompt_context(session, prompt)
 
     try:
@@ -72,7 +72,7 @@ async def decide_yes(
         raise APIError(
             502,
             "sis_drop_failed",
-            f"The SIS did not accept the drop, so nothing was changed in Mrsad: {exc}. "
+            f"The SIS did not accept the drop, so nothing was changed in Marsad: {exc}. "
             "You can try again.",
             details={"prompt_id": str(prompt.id)},
         ) from exc

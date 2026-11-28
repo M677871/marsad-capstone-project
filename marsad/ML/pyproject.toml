@@ -1,4 +1,4 @@
-# The Mrsad inference package. Training happens offline in senior.ipynb (Colab); nothing in
+# The Marsad inference package. Training happens offline in senior.ipynb (Colab); nothing in
 # this package trains anything. The backend installs it in editable mode:
 #     pip install -e ../ML
 #
@@ -12,7 +12,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "mrsad-ml"
 version = "0.1.0"
-description = "Inference-only face recognition components for Mrsad (embedder, detector, matcher)"
+description = "Inference-only face recognition components for Marsad (embedder, detector, matcher)"
 requires-python = ">=3.13"
 dependencies = []
 

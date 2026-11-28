@@ -46,7 +46,7 @@ export default function Enrollment() {
       <div className="page-intro">
         <h1>Face enrollment</h1>
         <p className="meta">
-          Photos are used to compute a face signature and are then discarded. Mrsad stores the
+          Photos are used to compute a face signature and are then discarded. Marsad stores the
           signature, never the image, and none of this is sent to the SIS.
         </p>
       </div>

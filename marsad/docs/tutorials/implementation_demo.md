@@ -1,8 +1,8 @@
 # Attendance demo: face recognition from scratch
 
-*A step-by-step tutorial for rebuilding Mrsad's face-recognition attendance by hand, as a small
+*A step-by-step tutorial for rebuilding Marsad's face-recognition attendance by hand, as a small
 standalone project called `attendance-demo/`. Every file is written out in full in this document;
-you type it yourself. Written 2026-11-18 from the Mrsad code on the `build/mrsad-implementation`
+you type it yourself. Written 2026-11-18 from the Marsad code on the `build/mrsad-implementation`
 branch (paths below are relative to the repository root, `senior_project/`).*
 
 What you will build:
@@ -13,7 +13,7 @@ What you will build:
 3. a list of all students that shows who is enrolled;
 4. live recognition on the webcam: many faces in one frame, each with a box, a name and a score,
    and **Unknown** below the threshold;
-5. Mrsad's look-alike ("twins") logic, rule for rule;
+5. Marsad's look-alike ("twins") logic, rule for rule;
 6. attendance sessions: start, mark recognised students present (once each), end;
 7. absence counting with a threshold and a warning email over SMTP.
 
@@ -24,7 +24,7 @@ No Docker anywhere: a Python virtual environment, Node/npm, and a local PostgreS
 ## Table of Steps
 
 **Part 0. Background**
-- [How Mrsad does it](#how-mrsad-does-it)
+- [How Marsad does it](#how-marsad-does-it)
 - [Overview and architecture](#overview-and-architecture)
 
 **Part 1. Setup**
@@ -82,18 +82,18 @@ No Docker anywhere: a Python virtual environment, Node/npm, and a local PostgreS
 - [ML deep dive](#ml-deep-dive)
 - [Practice exercises](#practice-exercises)
 - [Troubleshooting](#troubleshooting)
-- [What I could not find in Mrsad or had to choose](#what-i-could-not-find-in-mrsad-or-had-to-choose)
+- [What I could not find in Marsad or had to choose](#what-i-could-not-find-in-marsad-or-had-to-choose)
 
 ---
 
-## How Mrsad does it
+## How Marsad does it
 
 This is what the real project does, with the file that does it. The demo copies these choices
 unless a note says otherwise.
 
 ### The face pipeline
 
-| What | Mrsad | Where |
+| What | Marsad | Where |
 |---|---|---|
 | Face detector | **MTCNN** from `facenet-pytorch` 2.6.0 (`keep_all=True`, `post_process=False`, `select_largest=False`, CPU). YOLO is **not** used for faces; it is only used in proctoring, for people and phones. | `marsad/ML/mrsad_ml/recognition/infrastructure/inference/mtcnn_face_detector.py` (`MtcnnFaceDetector`) |
 | Which detections count | probability ≥ **0.95** and both sides ≥ **40 px** | `marsad/ML/mrsad_ml/recognition/rules/face_filter.py` (`keeps_face`), defaults in `recognition/config/face_detector_config.py` |
@@ -107,7 +107,7 @@ unless a note says otherwise.
 
 ### Matching
 
-| What | Mrsad | Where |
+| What | Marsad | Where |
 |---|---|---|
 | Distance | **Cosine**. pgvector's `<=>` is cosine *distance* = 1 − cosine similarity. Vectors have length 1, so similarity is a dot product. | `marsad/backend/app/features/enrollment/repositories/embedding_repository.py` (`best_per_student`) |
 | One score per student | A student has 3–5 photos. `MATCH_COMBINE=max` keeps the closest photo (`mean` and `centroid` also exist). | same file, plus `marsad/ML/mrsad_ml/recognition/rules/student_scoring.py` |
@@ -118,7 +118,7 @@ unless a note says otherwise.
 
 ### The look-alike ("twins") logic
 
-Mrsad has no per-student thresholds. Look-alikes are handled by four rules:
+Marsad has no per-student thresholds. Look-alikes are handled by four rules:
 
 1. **The margin rule** (inside `decide`): an accept needs the best student to lead the runner-up
    by at least `MATCH_MARGIN` (0.05); otherwise it is a review with `ambiguous=True`. This is the
@@ -208,10 +208,10 @@ flowchart LR
     SVC <-->|psycopg + pgvector| DB[(PostgreSQL 17<br/>+ pgvector<br/>attendance_demo)]
 ```
 
-The demo keeps Mrsad's ideas and drops its scale. These simplifications are called out again
+The demo keeps Marsad's ideas and drops its scale. These simplifications are called out again
 where they happen:
 
-| Mrsad | Demo | Why |
+| Marsad | Demo | Why |
 |---|---|---|
 | Models in a separate process pool | models in the API process, behind a lock | one process is easier to follow; the code that calls the model is the same |
 | async SQLAlchemy + Alembic | psycopg 3 + one SQL file | you see the exact SQL and the pgvector operator |
@@ -219,7 +219,7 @@ where they happen:
 | `active → ended → finalized` | `active → ended`; ending writes the absences (Finalize is merged into End) | one button fewer; it is still a person who ends it |
 | email + WhatsApp, to the student and the instructor | email to the student | the task scope |
 
-**Ports:** backend **8010**, frontend **5180**. They are deliberately not Mrsad's ports (8000, 5174,
+**Ports:** backend **8010**, frontend **5180**. They are deliberately not Marsad's ports (8000, 5174,
 5173, 4000), so both can run at the same time.
 
 **Final folder layout:**
@@ -294,7 +294,7 @@ frontend command from `attendance-demo/frontend`.
 # Part 1. Setup
 
 ### Step 1: Install Python, Node and PostgreSQL
-**Goal:** have the three runtimes the demo needs, at the versions Mrsad uses.
+**Goal:** have the three runtimes the demo needs, at the versions Marsad uses.
 **File:** none (installers)
 **Code:**
 ```bash
@@ -311,11 +311,11 @@ brew services start postgresql@17
 sudo apt install python3.13 python3.13-venv nodejs npm postgresql-17
 ```
 **Explanation:**
-- **Python 3.13** is what Mrsad's backend runs (`marsad/backend/pyproject.toml`, `target-version = "py313"`).
-  The package pins in Step 4 are the ones Mrsad installs on 3.13.
-- **Node 22** (at least 22.12): current Vite needs it, and so does Mrsad's frontend
+- **Python 3.13** is what Marsad's backend runs (`marsad/backend/pyproject.toml`, `target-version = "py313"`).
+  The package pins in Step 4 are the ones Marsad installs on 3.13.
+- **Node 22** (at least 22.12): current Vite needs it, and so does Marsad's frontend
   (`"engines": {"node": ">=22.12"}` in `marsad/frontend/package.json`).
-- **PostgreSQL 17**: Mrsad's database image is `pgvector/pgvector:pg17`. Here we install the plain
+- **PostgreSQL 17**: Marsad's database image is `pgvector/pgvector:pg17`. Here we install the plain
   server and add pgvector ourselves in Step 2.
 - On Windows the PostgreSQL tools live in `C:\Program Files\PostgreSQL\17\bin`. Add that folder to
   your PATH (Start → "Edit the system environment variables" → Environment Variables → Path),
@@ -360,7 +360,7 @@ sudo apt install postgresql-17-pgvector
 - pgvector is a C extension, so it must be built for *your* PostgreSQL version. The Windows
   `nmake` build reads `PGROOT` to find PostgreSQL's headers and copies `vector.dll` and
   `vector.control` into the PostgreSQL install. That is why it needs an administrator prompt.
-- Any pgvector of version 0.5 or later has HNSW indexes, which the schema uses. Mrsad's database
+- Any pgvector of version 0.5 or later has HNSW indexes, which the schema uses. Marsad's database
   reports 0.8.x.
 - Installing makes the extension **available**; each database still has to turn it on with
   `CREATE EXTENSION vector;`, which happens in Step 3.
@@ -392,12 +392,12 @@ psql -U postgres -c "SELECT name, default_version FROM pg_available_extensions W
 -- attendance-demo database schema. Run once (Step 3):
 --   psql -U postgres -d attendance_demo -f database/schema.sql
 -- Every statement is idempotent (IF NOT EXISTS), so running it twice is harmless.
--- Mrsad keeps its schema in Alembic migrations (marsad/backend/alembic/versions/); this one file
+-- Marsad keeps its schema in Alembic migrations (marsad/backend/alembic/versions/); this one file
 -- is the same idea, much smaller.
 
 CREATE EXTENSION IF NOT EXISTS vector;
 
--- 1. Students. In Mrsad they are mirrored from the SIS (marsad/backend/app/core/reference/models/people.py);
+-- 1. Students. In Marsad they are mirrored from the SIS (marsad/backend/app/core/reference/models/people.py);
 --    here we type them in. The name is unique, ignoring case and surrounding spaces.
 CREATE TABLE IF NOT EXISTS students (
     id              SERIAL PRIMARY KEY,
@@ -419,7 +419,7 @@ CREATE TABLE IF NOT EXISTS face_embeddings (
 );
 CREATE INDEX IF NOT EXISTS ix_face_embeddings_student_model
     ON face_embeddings (student_id, model_version);
--- Approximate nearest-neighbour index for cosine search, exactly Mrsad's parameters.
+-- Approximate nearest-neighbour index for cosine search, exactly Marsad's parameters.
 CREATE INDEX IF NOT EXISTS ix_face_embeddings_embedding_hnsw
     ON face_embeddings USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);
 
@@ -455,11 +455,11 @@ CREATE TABLE IF NOT EXISTS attendance (
     confidence REAL,                        -- the model's score; only for marks by the AI
     marked_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT one_row_per_student_per_session UNIQUE (session_id, student_id),
-    -- Human in the loop: whatever the AI marks must say how sure it was (Mrsad has the same CHECK).
+    -- Human in the loop: whatever the AI marks must say how sure it was (Marsad has the same CHECK).
     CONSTRAINT ai_marks_have_confidence CHECK (marked_by <> 'ai' OR confidence IS NOT NULL)
 );
 
--- 6. Every email attempt, sent or failed, with the reason. Mirrors Mrsad's notifications_log.
+-- 6. Every email attempt, sent or failed, with the reason. Mirrors Marsad's notifications_log.
 CREATE TABLE IF NOT EXISTS notifications_log (
     id         SERIAL PRIMARY KEY,
     student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
@@ -476,10 +476,10 @@ CREATE TABLE IF NOT EXISTS notifications_log (
   `vector(512)` column.
 - **`vector(512)`** is a fixed-length array of 512 floats. InceptionResnetV1 outputs 512 numbers,
   and pgvector refuses a vector of any other length, a useful safety net.
-- **`model_version`** is the guard Mrsad relies on: two vectors made by different weights live in
+- **`model_version`** is the guard Marsad relies on: two vectors made by different weights live in
   different spaces, and comparing them gives nonsense. Every query filters on it.
 - **The HNSW index** with `vector_cosine_ops` matches the operator we query with (`<=>`, cosine
-  distance). Like Mrsad, our "best per student" query uses GROUP BY, so the index is not used for
+  distance). Like Marsad, our "best per student" query uses GROUP BY, so the index is not used for
   it; it is there to show how you would scale.
 - **`UNIQUE (session_id, student_id)`** is the deduplication: the database itself refuses a second
   row for the same student in the same session, so two cameras can never double-mark anyone.
@@ -488,7 +488,7 @@ CREATE TABLE IF NOT EXISTS notifications_log (
 - **The unique index on `lower(trim(name))`** makes "Sara Nassar" and " sara nassar" the same
   name. A plain `UNIQUE (name)` would allow both.
 
-> In Mrsad, ids are UUIDs and the schema is managed by Alembic (`marsad/backend/alembic/versions/`).
+> In Marsad, ids are UUIDs and the schema is managed by Alembic (`marsad/backend/alembic/versions/`).
 > Here we use `SERIAL` integers and one SQL file, because short ids are easier to type in curl
 > commands while you learn.
 
@@ -510,7 +510,7 @@ psql -U postgres -d attendance_demo -c "\dt"
 ---
 
 ### Step 4: Create the backend project and install packages
-**Goal:** a virtual environment with exactly Mrsad's versions of torch, facenet-pytorch and FastAPI.
+**Goal:** a virtual environment with exactly Marsad's versions of torch, facenet-pytorch and FastAPI.
 **File:** `attendance-demo/backend/requirements-ml.txt`, `requirements-nodeps.txt`,
 `requirements.txt`, `.gitignore` (create)
 **Code:**
@@ -531,7 +531,7 @@ tqdm==4.70.1
 # attendance-demo/backend/requirements-nodeps.txt
 # Installed with --no-deps ON PURPOSE: facenet-pytorch 2.6.0 pins torch<2.3 and numpy<2, which do
 # not exist for Python 3.13. Its real needs (torch, torchvision, numpy, pillow, requests, tqdm) are
-# in requirements-ml.txt. Mrsad does exactly this (marsad/backend/requirements-nodeps.txt).
+# in requirements-ml.txt. Marsad does exactly this (marsad/backend/requirements-nodeps.txt).
 facenet-pytorch==2.6.0
 ```
 ```text
@@ -583,7 +583,7 @@ pip install -r requirements.txt
   - facenet-pytorch must be installed without its (impossible) pins;
   - everything else is ordinary PyPI.
 - **CPU only:** inference on one face takes a few hundred milliseconds on a laptop CPU, which is
-  enough for attendance. Mrsad runs on CPU too.
+  enough for attendance. Marsad runs on CPU too.
 - **The `__init__.py` files** make `app`, `app.ml`, `app.services`, `app.routers` and `scripts`
   importable packages, so `from app.config import ...` works.
 - **`.gitignore`** keeps the virtual environment, your secrets (`.env`) and weight files out of git.
@@ -609,9 +609,9 @@ python -c "import torch, facenet_pytorch, fastapi, psycopg, pgvector; print(torc
 ```python
 """Every setting of the attendance demo, read once from backend/.env.
 
-Mirrors Mrsad's app/core/config/ package (marsad/backend/app/core/config/), which uses
+Mirrors Marsad's app/core/config/ package (marsad/backend/app/core/config/), which uses
 pydantic-settings. Here python-dotenv + os.getenv keep it to plain Python. The defaults are
-Mrsad's defaults; each comment names the Mrsad setting.
+Marsad's defaults; each comment names the Marsad setting.
 """
 
 import os
@@ -657,16 +657,16 @@ if not DATABASE_URL:
 # Exact browser origins allowed to call the API (scheme://host:port, no trailing slash).
 CORS_ORIGINS = [origin.strip() for origin in _text("CORS_ORIGINS", "http://localhost:5180").split(",") if origin.strip()]
 
-# --- the face model (Mrsad: FACE_CHECKPOINT_*, INFERENCE_TORCH_THREADS) ------------------------
-FACE_CHECKPOINT_PATH = _text("FACE_CHECKPOINT_PATH")  # empty = stock VGGFace2 (what Mrsad uses)
+# --- the face model (Marsad: FACE_CHECKPOINT_*, INFERENCE_TORCH_THREADS) ------------------------
+FACE_CHECKPOINT_PATH = _text("FACE_CHECKPOINT_PATH")  # empty = stock VGGFace2 (what Marsad uses)
 TORCH_THREADS = _int("TORCH_THREADS", 2)
 
-# --- which detections count (Mrsad: MTCNN_*) ----------------------------------------------------
+# --- which detections count (Marsad: MTCNN_*) ----------------------------------------------------
 MTCNN_MIN_PROBABILITY = _float("MTCNN_MIN_PROBABILITY", 0.95)
 MTCNN_MIN_FACE_SIZE = _int("MTCNN_MIN_FACE_SIZE", 40)
 MTCNN_MARGIN = _int("MTCNN_MARGIN", 20)
 
-# --- the identity decision (Mrsad: MATCH_*, TWIN_REVIEW_MARGIN) --------------------------------
+# --- the identity decision (Marsad: MATCH_*, TWIN_REVIEW_MARGIN) --------------------------------
 MATCH_ACCEPT = _float("MATCH_ACCEPT", 0.47)
 MATCH_REVIEW = _float("MATCH_REVIEW", 0.39)
 MATCH_MARGIN = _float("MATCH_MARGIN", 0.05)
@@ -676,7 +676,7 @@ TWIN_REVIEW_MARGIN = _float("TWIN_REVIEW_MARGIN", 0.10)
 if MATCH_REVIEW > MATCH_ACCEPT:
     raise RuntimeError("MATCH_REVIEW must not be above MATCH_ACCEPT")
 
-# --- enrollment (Mrsad: ENROLL_*, DUPLICATE_*) --------------------------------------------------
+# --- enrollment (Marsad: ENROLL_*, DUPLICATE_*) --------------------------------------------------
 ENROLL_MIN_PHOTOS = _int("ENROLL_MIN_PHOTOS", 3)
 ENROLL_MAX_PHOTOS = _int("ENROLL_MAX_PHOTOS", 5)
 ENROLL_MAX_PHOTO_BYTES = _int("ENROLL_MAX_PHOTO_BYTES", 8 * 1024 * 1024)
@@ -684,12 +684,12 @@ ENROLL_CONSISTENCY = _float("ENROLL_CONSISTENCY", 0.60)
 DUPLICATE_SAME_IMAGE_SIMILARITY = _float("DUPLICATE_SAME_IMAGE_SIMILARITY", 0.97)
 DUPLICATE_LIKELY_SIMILARITY = _float("DUPLICATE_LIKELY_SIMILARITY", MATCH_ACCEPT)
 
-# --- live attendance (Mrsad: CONFIRM_K, CONFIRM_WINDOW_SECONDS, MAX_FRAME_BYTES) ---------------
+# --- live attendance (Marsad: CONFIRM_K, CONFIRM_WINDOW_SECONDS, MAX_FRAME_BYTES) ---------------
 CONFIRM_K = _int("CONFIRM_K", 3)
 CONFIRM_WINDOW_SECONDS = _float("CONFIRM_WINDOW_SECONDS", 10.0)
 MAX_FRAME_BYTES = 4 * 1024 * 1024
 
-# --- absences and email (Mrsad: warning_threshold default 3, SMTP_*) ---------------------------
+# --- absences and email (Marsad: warning_threshold default 3, SMTP_*) ---------------------------
 ABSENCE_WARNING_THRESHOLD = _int("ABSENCE_WARNING_THRESHOLD", 3)
 AUTOMATION_INTERVAL_MINUTES = _int("AUTOMATION_INTERVAL_MINUTES", 0)  # 0 = off (Step 35)
 SMTP_HOST = _text("SMTP_HOST")
@@ -704,7 +704,7 @@ SMTP_FROM = _text("SMTP_FROM")
 DATABASE_URL=postgresql://postgres:YOUR_POSTGRES_PASSWORD@localhost:5432/attendance_demo
 CORS_ORIGINS=http://localhost:5180
 
-# Face model. Empty = stock VGGFace2 (Mrsad's choice). To try the team's checkpoint instead:
+# Face model. Empty = stock VGGFace2 (Marsad's choice). To try the team's checkpoint instead:
 # FACE_CHECKPOINT_PATH=C:/path/to/finetuned_facenet_arcface_final.pth
 FACE_CHECKPOINT_PATH=
 TORCH_THREADS=2
@@ -742,8 +742,8 @@ SMTP_FROM=attendance-demo@localhost
 - `load_dotenv(BACKEND_DIR / ".env")` reads the file next to `app/`, wherever you start Python
   from. Real environment variables win over the file.
 - **Required vs optional:** `DATABASE_URL` is required, so the app refuses to start without it
-  and names the variable, never printing a value. Everything else has Mrsad's default.
-- `_optional_float` lets `MATCH_AUTO_MARK_LEVEL=` (empty) mean "off", exactly like Mrsad.
+  and names the variable, never printing a value. Everything else has Marsad's default.
+- `_optional_float` lets `MATCH_AUTO_MARK_LEVEL=` (empty) mean "off", exactly like Marsad.
 - Settings used later (twins, K of T, email) are already here, so this file never changes again.
 - The numbers are **measured, not guessed**; the [ML deep dive](#ml-deep-dive) explains where 0.47,
   0.39 and 0.05 come from.
@@ -793,12 +793,12 @@ def get_conn() -> Iterator[psycopg.Connection]:
 ```
 **Explanation:**
 - `with psycopg.connect(...) as conn:` makes the whole block **one transaction**: if anything
-  inside raises, nothing it did is saved. This mirrors how Mrsad keeps related writes atomic
+  inside raises, nothing it did is saved. This mirrors how Marsad keeps related writes atomic
   (for example, an enrollment's vectors replace the old ones all at once or not at all).
 - `row_factory=dict_row` returns rows as `{"id": 1, "name": "Sara"}`, which FastAPI can send as
   JSON directly.
 - A new connection per request is fine for a demo (a few milliseconds). A real service uses a
-  pool (`psycopg_pool`); Mrsad's SQLAlchemy engine has one.
+  pool (`psycopg_pool`); Marsad's SQLAlchemy engine has one.
 
 **Run / Test:** start the Python prompt and type the lines after `>>>` (this works the same in
 PowerShell, cmd and bash, with no quoting problems):
@@ -852,7 +852,7 @@ def health() -> dict:
 - **A plain `def` endpoint** (not `async def`) is run by FastAPI in a thread pool, so blocking
   database or model calls do not freeze the server. All our HTTP endpoints are plain `def`.
 - **CORS** is the browser's rule that a page on `http://localhost:5180` may only call
-  `http://localhost:8010` if the API allows that origin. Mrsad lists exact origins in
+  `http://localhost:8010` if the API allows that origin. Marsad lists exact origins in
   `CORS_ORIGINS` too (`marsad/backend/app/core/middleware/cors.py`).
 - `/health` is the first thing to check when anything breaks: it proves the API runs, the
   database answers, and pgvector is installed.
@@ -881,7 +881,7 @@ http://localhost:8010/docs.
 ```python
 """Load the face detector and the face embedder once, and name the embedder's weights.
 
-Mirrors three Mrsad files:
+Mirrors three Marsad files:
 - marsad/ML/mrsad_ml/runtime/model_loader.py (each model is loaded once, lazily)
 - marsad/ML/mrsad_ml/recognition/infrastructure/loading/facenet_weights.py (stock or fine-tuned)
 - marsad/ML/mrsad_ml/recognition/infrastructure/loading/checkpoint_reader.py (strict loading)
@@ -901,7 +901,7 @@ from app import config
 IMAGE_SIZE = 160  # the face crop size InceptionResnetV1 was trained on
 EMBEDDING_DIMENSIONS = 512
 VGGFACE2_FILE = "20180402-114759-vggface2.pt"
-# Training checkpoints sometimes wrap the weights in one of these keys (same list as Mrsad).
+# Training checkpoints sometimes wrap the weights in one of these keys (same list as Marsad).
 _STATE_DICT_KEYS = ("backbone_state_dict", "state_dict", "model_state_dict")
 
 
@@ -991,21 +991,21 @@ def load_models() -> Models:
   That is what makes recognising many students in one frame possible.
 - **`post_process=False`** matters: with `True`, MTCNN would standardise pixels as
   `(x − 127.5) / 128`, but we normalise as `(x / 255 − 0.5) / 0.5`. Two conventions in one
-  pipeline is a classic silent bug. Mrsad switches MTCNN's off for the same reason.
+  pipeline is a classic silent bug. Marsad switches MTCNN's off for the same reason.
 - **InceptionResnetV1** maps a 160×160 RGB face to 512 numbers. `pretrained="vggface2"` uses
   weights trained on the VGGFace2 dataset (3.3 million photos of 9,131 people).
 - **The fallback.** With `FACE_CHECKPOINT_PATH` empty, you get the stock weights, which are what
-  Mrsad uses. If you have the team's `.pth`, point `FACE_CHECKPOINT_PATH` at it.
+  Marsad uses. If you have the team's `.pth`, point `FACE_CHECKPOINT_PATH` at it.
   - It is a bare `state_dict` of 716 tensors, including two `logits.*` keys we drop.
   - Vectors from it get a different `model_version`, so they are never compared with
     stock-model vectors.
 - **`strict=True`.** `strict=False` would happily load a checkpoint of a different network,
   silently leave layers random, and produce vectors that look normal and mean nothing.
 - **`model_version`** = SHA-256 of the weights file. The stock file hashes to
-  `281cebca8662831adb987a874bdcb36e73f5b1c6dc5ee5878f305e985625d99b`, the same value Mrsad stores.
+  `281cebca8662831adb987a874bdcb36e73f5b1c6dc5ee5878f305e985625d99b`, the same value Marsad stores.
 - **The lock** makes sure two requests arriving at startup do not both load 100 MB of weights.
 
-> In Mrsad the models live in a separate worker process (`marsad/backend/app/core/inference/pool.py`)
+> In Marsad the models live in a separate worker process (`marsad/backend/app/core/inference/pool.py`)
 > so the API process never imports torch and a slow inference never blocks it. Here they live in
 > the API process behind a lock, which is simpler and fast enough for one classroom.
 
@@ -1124,7 +1124,7 @@ def find_faces(image: Image.Image) -> list[Face]:
 ```
 **Explanation:**
 
-1. **`decode_image`** reads the JPEG/PNG from memory. Nothing is saved to disk; Mrsad promises the
+1. **`decode_image`** reads the JPEG/PNG from memory. Nothing is saved to disk; Marsad promises the
    same ("frames are analysed and discarded").
 2. **`detector.detect(image)`** returns `boxes` with shape `(N, 4)` as `[x1, y1, x2, y2]` and
    `probabilities` with shape `(N,)`, or `None` when there is no face.
@@ -1227,7 +1227,7 @@ read one.
 ```python
 """Students: add one, list them all, read one.
 
-In Mrsad students are mirrored from the SIS, and their enrollment status is listed by
+In Marsad students are mirrored from the SIS, and their enrollment status is listed by
 GET /api/students (marsad/backend/app/features/enrollment/routes/student_routes.py).
 """
 
@@ -1249,7 +1249,7 @@ class StudentIn(BaseModel):
 
 
 # Shared by the list and the single read. Photos are counted only for the CURRENT model_version;
-# vectors made by another model are "stale" and can never match (Mrsad shows the same banner).
+# vectors made by another model are "stale" and can never match (Marsad shows the same banner).
 _STUDENT_QUERY = """
     SELECT s.id, s.name, s.email, s.warning_sent_at, s.created_at,
            COUNT(e.id) FILTER (WHERE e.model_version = %(model_version)s) AS photos,
@@ -1325,7 +1325,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load the models before the first request (Mrsad: INFERENCE_WARMUP=true), so a missing or
+    # Load the models before the first request (Marsad: INFERENCE_WARMUP=true), so a missing or
     # broken checkpoint shows up at startup, not in the middle of somebody's enrollment.
     models = await run_in_threadpool(load_models)
     logger.info("face model %s, model_version %s", models.source, models.model_version[:16])
@@ -1364,7 +1364,7 @@ def health() -> dict:
   Checking "does this name exist?" in Python and then inserting would let two simultaneous
   requests both pass. The database cannot be raced.
 - **`COUNT(...) FILTER (WHERE ...)`** counts two different things in one pass over the joined rows.
-- **`absences`** is computed, never stored. It is the same idea as Mrsad's `final_absence_counts`.
+- **`absences`** is computed, never stored. It is the same idea as Marsad's `final_absence_counts`.
   The tables are already there from Step 3, so the column simply shows 0 until Part 7.
 - **The `lifespan` function** runs once when the server starts: the model loads before the first
   request instead of during it.
@@ -1569,7 +1569,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load the models before the first request (Mrsad: INFERENCE_WARMUP=true), so a missing or
+    # Load the models before the first request (Marsad: INFERENCE_WARMUP=true), so a missing or
     # broken checkpoint shows up at startup, not in the middle of somebody's enrollment.
     models = await run_in_threadpool(load_models)
     logger.info("face model %s, model_version %s", models.source, models.model_version[:16])
@@ -1615,7 +1615,7 @@ def health() -> dict:
 - **Batch consistency** (`weakest_pair ≥ 0.60`): every pair of photos must look like the same
   person. With 3 photos there are 3 pairs, and the weakest one decides. This catches "photo 3 is
   actually the student's friend".
-- **Problems name the photo by its index** (`"photo": 2`), never by its content. That is Mrsad's
+- **Problems name the photo by its index** (`"photo": 2`), never by its content. That is Marsad's
   rule too.
 - **`save_vectors`** runs the DELETE and the INSERTs in one transaction (the `with get_conn()`
   block), so re-enrolling is atomic.
@@ -1667,7 +1667,7 @@ rm src/App.css; rm -r src/assets
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Port 5180 so the demo never collides with Mrsad's dev servers (5173, 5174).
+// Port 5180 so the demo never collides with Marsad's dev servers (5173, 5174).
 export default defineConfig({
   plugins: [react()],
   server: { port: 5180, strictPort: true },
@@ -1747,8 +1747,8 @@ export default function App() {
 ```
 **Explanation:**
 - **`npm create vite@latest ... --template react`** scaffolds a React app with Vite as the dev
-  server and bundler. It is the same toolchain as Mrsad's frontend.
-- **`react-router` 7** is pinned to Mrsad's version. In v7 everything is imported from
+  server and bundler. It is the same toolchain as Marsad's frontend.
+- **`react-router` 7** is pinned to Marsad's version. In v7 everything is imported from
   `react-router`; there is no separate `react-router-dom`.
 - **`VITE_API_URL`**: only variables starting with `VITE_` reach browser code, and they are baked
   in when Vite starts. Restart `npm run dev` after changing `.env`.
@@ -1775,7 +1775,7 @@ messages.
 **File:** `attendance-demo/frontend/src/api.js` (create)
 **Code:**
 ```js
-// The one place the frontend learns where the API is (Mrsad: marsad/frontend/src/config/env.js).
+// The one place the frontend learns where the API is (Marsad: marsad/frontend/src/config/env.js).
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8010').replace(/\/+$/, '');
 export const WS_URL = API_URL.replace(/^http/, 'ws'); // http -> ws, https -> wss
 
@@ -2046,7 +2046,7 @@ export function useCamera({ width = 1280, height = 720 } = {}) {
     }
   }, [width, height]);
 
-  /** The current video frame as a JPEG Blob (quality 0.92, as in Mrsad), or null if not ready. */
+  /** The current video frame as a JPEG Blob (quality 0.92, as in Marsad), or null if not ready. */
   const capture = useCallback(() => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return Promise.resolve(null);
@@ -2321,7 +2321,7 @@ one shows two people.
 
 ### Step 18: The identity decision
 **Goal:** turn "how similar is this face to each student" into accept, review or reject, exactly
-as Mrsad's `decide` does.
+as Marsad's `decide` does.
 **File:** `attendance-demo/backend/app/ml/matching.py` (create)
 **Code:**
 ```python
@@ -2528,17 +2528,17 @@ def look_alikes(
 - **`e.embedding <=> %(face)s`** is the cosine distance between a stored vector and the new face.
   `register_vector` (Step 6) lets us pass the numpy array directly; pgvector receives it as a
   `vector(512)`.
-- **`MIN(...) ... GROUP BY s.id`** keeps each student's **closest** photo, which is Mrsad's
+- **`MIN(...) ... GROUP BY s.id`** keeps each student's **closest** photo, which is Marsad's
   `MATCH_COMBINE=max`. A student with one poor photo is not penalised for it.
 - **`1 - MIN(distance)`** turns distance back into similarity, so everything above this module
   thinks in "higher is closer".
 - **`WHERE e.model_version = ...`** never compares vectors from two different models.
-- **`LIMIT 2`**: `decide` needs exactly the best and the runner-up (Mrsad's `DECISION_CANDIDATES = 2`).
+- **`LIMIT 2`**: `decide` needs exactly the best and the runner-up (Marsad's `DECISION_CANDIDATES = 2`).
 - **`%(exclude)s::int IS NULL OR ...`** is an "optional filter" written in SQL. The `::int` cast
   tells PostgreSQL the type of a parameter that may be NULL.
 - **The HNSW index is not used here**, because the GROUP BY needs every row of every student.
   For a class of tens of students an exact scan is fast and always right, which is the same choice
-  Mrsad makes. `EXPLAIN` in the [ML deep dive](#ml-deep-dive) shows when the index *is* used.
+  Marsad makes. `EXPLAIN` in the [ML deep dive](#ml-deep-dive) shows when the index *is* used.
 - **`look_alikes`** runs the search once per new photo and keeps each other student's highest
   score. Step 26 uses it.
 
@@ -2648,7 +2648,7 @@ def recognise_image(data: bytes) -> Recognition:
 - **`identify` is the single place where a face becomes a decision.** Part 6 extends exactly this
   function, and nothing else has to change.
 - **Two faces may both be decided as the same student** (for example a person and their printed
-  photo). Mrsad decides faces independently too; [Practice exercises](#practice-exercises) has an
+  photo). Marsad decides faces independently too; [Practice exercises](#practice-exercises) has an
   exercise on assigning faces to students one-to-one.
 - **`to_json`** rounds the numbers: the browser does not need 17 decimals, and messages stay small.
 
@@ -2666,7 +2666,7 @@ python -c "from app.services.recognition import recognise_image; r = recognise_i
 
 ### Step 21: The recognition endpoint and WebSocket
 **Goal:** `POST /recognize` for testing one image, and `WS /ws/recognize` for the live camera
-with Mrsad's ack-based back-pressure.
+with Marsad's ack-based back-pressure.
 **File:** `attendance-demo/backend/app/routers/recognition.py` (create), `attendance-demo/backend/app/main.py` (edit), `attendance-demo/backend/scripts/ws_probe.py` (create)
 **Code:**
 ```python
@@ -2699,7 +2699,7 @@ def recognize(image: UploadFile = File(...)) -> dict:
 
 @router.websocket("/ws/recognize")
 async def recognize_socket(websocket: WebSocket) -> None:
-    # CORS does not protect WebSockets, so check the page's Origin ourselves, as Mrsad does
+    # CORS does not protect WebSockets, so check the page's Origin ourselves, as Marsad does
     # (marsad/backend/app/core/realtime/protocol.py). Command-line tools send no Origin at all.
     origin = websocket.headers.get("origin")
     if origin is not None and origin not in config.CORS_ORIGINS:
@@ -2749,7 +2749,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load the models before the first request (Mrsad: INFERENCE_WARMUP=true), so a missing or
+    # Load the models before the first request (Marsad: INFERENCE_WARMUP=true), so a missing or
     # broken checkpoint shows up at startup, not in the middle of somebody's enrollment.
     models = await run_in_threadpool(load_models)
     logger.info("face model %s, model_version %s", models.source, models.model_version[:16])
@@ -2813,7 +2813,7 @@ if __name__ == "__main__":
 ```
 **Explanation:**
 - **Why a WebSocket and not one HTTP request per frame?** One connection stays open, so each
-  frame skips the connect and header overhead and the server can push answers. Mrsad's camera
+  frame skips the connect and header overhead and the server can push answers. Marsad's camera
   uses `/ws/camera` for the same reason.
 - **Back-pressure.** The server answers every frame with an `ack`, and the client sends the next
   frame only after it. At most one frame is in flight, so a slow CPU means fewer frames per
@@ -2826,7 +2826,7 @@ if __name__ == "__main__":
 - **`message["type"] == "websocket.disconnect"`**: `receive()` returns raw ASGI messages, and a
   closed socket arrives as one of them rather than as an exception.
 
-> In Mrsad the first WebSocket message is a sign-in token and the second binds the socket to a
+> In Marsad the first WebSocket message is a sign-in token and the second binds the socket to a
 > session (`marsad/backend/app/features/realtime/routes/websocket_routes.py`, `_authenticate_camera`).
 > The demo has no accounts, so it starts streaming at once. Step 29 adds the session as a query
 > parameter.
@@ -2945,7 +2945,7 @@ export function drawFaces(canvas, video, result) {
 **Explanation:**
 - **`openRecognitionStream`** returns a `stop` function, so the page can stop with one call (and
   React can call it on unmount).
-- **`intervalMs = 400`** is Mrsad's pause after each ack. On a CPU at roughly 0.3–0.6 s per frame,
+- **`intervalMs = 400`** is Marsad's pause after each ack. On a CPU at roughly 0.3–0.6 s per frame,
   you get about 1–2 frames per second. That is plenty, because K-of-T needs 3 accepts within 10
   seconds.
 - **Scaling.** The server reports boxes in the frame's own pixels (for example 1280×720), but the
@@ -3112,7 +3112,7 @@ in front of it, then ask someone who is not enrolled to join you.
 
 # Part 6. The twins logic
 
-Mrsad protects against look-alikes in four places (see [How Mrsad does it](#the-look-alike-twins-logic)).
+Marsad protects against look-alikes in four places (see [How Marsad does it](#the-look-alike-twins-logic)).
 The margin rule is already in `decide` (Step 18). This part adds the other three: the twin rule
 and two-photo agreement during recognition, plus the auto-mark level, and "one face, one
 identity" at enrollment.
@@ -3123,7 +3123,7 @@ test with numbers.
 **File:** `attendance-demo/backend/app/ml/twins.py` (create)
 **Code:**
 ```python
-"""Mrsad's look-alike rules, as pure functions (no database, no torch).
+"""Marsad's look-alike rules, as pure functions (no database, no torch).
 
 Mirrors marsad/ML/mrsad_ml/recognition/rules/:
 - twin_rule.py         review_confirmed_twins
@@ -3180,11 +3180,11 @@ def require_auto_mark_level(decision: Decision, level: float | None) -> Decision
 ```
 **Explanation:**
 - **The twin rule.** The margin rule already turns "best 0.52, runner-up 0.50" into a review. For
-  students a person has *confirmed* are twins, Mrsad wants a wider safety gap: within
+  students a person has *confirmed* are twins, Marsad wants a wider safety gap: within
   `TWIN_REVIEW_MARGIN` (0.10) it is a review that names both. Identical twins really do score
   about the same, and a stock model cannot separate them reliably.
 - **Two-photo agreement.** A stranger may happen to resemble *one* of Sara's three photos (an odd
-  angle, a shadow). Requiring her **two best** photos to agree on average catches that. On Mrsad's
+  angle, a shadow). Requiring her **two best** photos to agree on average catches that. On Marsad's
   held-out test set it cut strangers auto-accepted from 15.9% to 10.5% of frames, without losing a
   genuine accept (`marsad/docs/ml.md`).
 - **The auto-mark level** (0.70). The 0.47 threshold was measured for *one* comparison, but a
@@ -3209,8 +3209,8 @@ review accept
 - 0.55 is below the level, 0.81 above it.
 
 **⚠️ Common mistakes:**
-- Applying the rules in a different order than Mrsad. The order matters for the reason you see,
-  not for safety (every rule only tightens). Keep Mrsad's order: twins → agreement → level.
+- Applying the rules in a different order than Marsad. The order matters for the reason you see,
+  not for safety (every rule only tightens). Keep Marsad's order: twins → agreement → level.
 
 ---
 
@@ -3222,7 +3222,7 @@ review accept
 """Recognise every face in one frame.
 
 Mirrors marsad/backend/app/features/attendance/services/live_attendance_service.py (process_frame),
-without the marking, which comes in Part 7. The order of rules in identify() is Mrsad's:
+without the marking, which comes in Part 7. The order of rules in identify() is Marsad's:
 decide -> guard_confirmed_twins -> guard_photo_agreement -> require_auto_mark_level.
 """
 
@@ -3330,7 +3330,7 @@ def recognise_image(data: bytes) -> Recognition:
   JSON did not need to change: that is the payoff of Step 20's design.
 - **`guard_confirmed_twins` asks the database only when it could matter** (an accept with a close
   runner-up). Most faces skip the query, which keeps frames fast.
-- **`twin`** is returned so the page can say "(twin: Maya)". Mrsad shows the instructor both names
+- **`twin`** is returned so the page can say "(twin: Maya)". Marsad shows the instructor both names
   for the same reason.
 - **`guard_photo_agreement`** needs the decided student's photo scores *for this face*, which is
   the second query of Step 19.
@@ -3370,7 +3370,7 @@ from app.ml.model import load_models
 from app.services.face_search import look_alikes
 
 # Any fixed number. pg_advisory_xact_lock(ENROLLMENT_LOCK) lets one enrollment at a time run the
-# look-alike check and the save (Mrsad: a per-university lock, duplicate_repository.lock_enrollments).
+# look-alike check and the save (Marsad: a per-university lock, duplicate_repository.lock_enrollments).
 ENROLLMENT_LOCK = 4242
 
 
@@ -3557,7 +3557,7 @@ def enroll_student(
 - **Everything is still all-or-nothing:** the look-alike check, the pair rows and the new vectors
   are one transaction. A refusal (an exception inside `with get_conn()`) rolls all of it back.
 
-> Mrsad has one more tier: a *possible* match at ≥ `MATCH_REVIEW` (0.39) that needs a confirmation
+> Marsad has one more tier: a *possible* match at ≥ `MATCH_REVIEW` (0.39) that needs a confirmation
 > without a reason. It also stores a SHA-256 of every photo file (`face_photo_hashes`), so the
 > identical file is caught even before embedding, and it writes an audit row for every blocked or
 > confirmed attempt (`marsad/backend/app/features/enrollment/services/duplicate_service.py`). The
@@ -3693,12 +3693,12 @@ def forget(session_id: int) -> None:
 ```
 **Explanation:**
 - **Why K of T?** One frame can be wrong: motion blur, a half-turned head, a look-alike passing by.
-  Three agreeing accepts within ten seconds almost never happen by chance. Mrsad uses exactly
+  Three agreeing accepts within ten seconds almost never happen by chance. Marsad uses exactly
   `CONFIRM_K=3`, `CONFIRM_WINDOW_SECONDS=10`.
 - **The deque** holds `(time, score)` for one student; old entries fall off the front as the
   window slides.
 - **The stored confidence is the best score** among the confirming accepts, not the last one.
-  Mrsad chose that because the confidence is what an instructor reviews.
+  Marsad chose that because the confidence is what an instructor reviews.
 - **The state is per session and in memory.** It is never saved: it is a running count, not a
   record. The *record* is the attendance row written in Step 28.
 
@@ -3841,7 +3841,7 @@ def set_record(session_id: int, student_id: int, status: str) -> dict:
 
 
 def end_session(session_id: int) -> dict:
-    """End the session: everyone without a record becomes 'absent' (Mrsad's Finalize)."""
+    """End the session: everyone without a record becomes 'absent' (Marsad's Finalize)."""
     with get_conn() as conn:
         session = conn.execute(
             "UPDATE attendance_sessions SET status = 'ended', ended_at = now() WHERE id = %s AND status = 'active' RETURNING *",
@@ -3872,7 +3872,7 @@ def end_session(session_id: int) -> dict:
   - the database's `UNIQUE (session_id, student_id)` with `ON CONFLICT DO NOTHING` makes a second
     row impossible, even if two cameras mark the same student in the same instant.
 - **`marked_by='ai'` with a confidence** is a *draft* written by the model; `'instructor'` is a
-  person's decision. Mrsad keeps exactly this separation ("what the model saw" against "what a
+  person's decision. Marsad keeps exactly this separation ("what the model saw" against "what a
   human confirmed").
 - **`set_record` uses an upsert** (`ON CONFLICT ... DO UPDATE`): one statement that works whether
   or not a row exists. Then it tells the tracker, so the camera does not overrule the person.
@@ -3882,7 +3882,7 @@ def end_session(session_id: int) -> dict:
 - **`UPDATE ... WHERE status = 'active' RETURNING *`** makes ending idempotent and race-free: if
   two clicks arrive, only one updates a row; the other learns the session is already closed.
 
-> In Mrsad a session goes `active → ended → finalized` and only the instructor's **Finalize** writes
+> In Marsad a session goes `active → ended → finalized` and only the instructor's **Finalize** writes
 > absences, so the instructor can still correct marks between End and Finalize
 > (`marsad/backend/app/features/attendance/services/attendance_service.py`, `finalize_session`). The
 > demo merges End and Finalize into one button. Overrides on an ended session are still allowed,
@@ -4005,7 +4005,7 @@ def recognize(image: UploadFile = File(...)) -> dict:
 
 @router.websocket("/ws/recognize")
 async def recognize_socket(websocket: WebSocket, session_id: int | None = None) -> None:
-    # CORS does not protect WebSockets, so check the page's Origin ourselves, as Mrsad does
+    # CORS does not protect WebSockets, so check the page's Origin ourselves, as Marsad does
     # (marsad/backend/app/core/realtime/protocol.py). Command-line tools send no Origin at all.
     origin = websocket.headers.get("origin")
     if origin is not None and origin not in config.CORS_ORIGINS:
@@ -4067,7 +4067,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load the models before the first request (Mrsad: INFERENCE_WARMUP=true), so a missing or
+    # Load the models before the first request (Marsad: INFERENCE_WARMUP=true), so a missing or
     # broken checkpoint shows up at startup, not in the middle of somebody's enrollment.
     models = await run_in_threadpool(load_models)
     logger.info("face model %s, model_version %s", models.source, models.model_version[:16])
@@ -4111,7 +4111,7 @@ def health() -> dict:
 - **`zip(..., strict=True)`** raises if the two lists ever differ in length, which would be a bug.
   It is better to crash than to attach a sighting to the wrong face.
 - **`session_closed`**: when a session ends (from the sessions page), the next frame finds it
-  closed, tells the browser, and closes the socket. Mrsad's camera does the same.
+  closed, tells the browser, and closes the socket. Marsad's camera does the same.
 
 **Run / Test:**
 ```bash
@@ -4493,7 +4493,7 @@ export default function App() {
 - **The dropdown is disabled while streaming**, because the socket was opened for one session and
   cannot switch mid-stream.
 - **The detail page polls every 3 s** while the session is active, so you watch marks appear.
-  Mrsad pushes these over a second WebSocket (`/ws/events`); polling is simpler and good enough
+  Marsad pushes these over a second WebSocket (`/ws/events`); polling is simpler and good enough
   here.
 - **"Correct it"** buttons call the override endpoint. That is the human in the loop: whatever the
   AI wrote, a person can change it, and the row then says `marked_by: instructor`.
@@ -4544,7 +4544,7 @@ class EmailError(Exception):
 
 def send_email(*, to: str, subject: str, body: str) -> None:
     if not config.SMTP_HOST or not config.SMTP_FROM:
-        # Fail loudly: a missing setting is a failure, never a silent "sent" (a Mrsad rule).
+        # Fail loudly: a missing setting is a failure, never a silent "sent" (a Marsad rule).
         raise EmailError("SMTP_HOST and SMTP_FROM must be set in backend/.env")
     message = EmailMessage()
     message["From"] = config.SMTP_FROM
@@ -4563,12 +4563,12 @@ def send_email(*, to: str, subject: str, body: str) -> None:
         raise EmailError(f"SMTP refused the message: {type(exc).__name__}: {exc}") from exc
 ```
 **Explanation:**
-- **Two outcomes only: it returns (sent) or it raises `EmailError` (not sent).** Mrsad's
+- **Two outcomes only: it returns (sent) or it raises `EmailError` (not sent).** Marsad's
   `Channel.send()` has the same contract, so no caller can mistake a failure for a success.
 - **STARTTLS** upgrades the connection to TLS *before* the password is sent. Gmail requires it on
   port 587.
 - **Testing locally:** `aiosmtpd` (installed in Step 4) is a tiny SMTP server that accepts any
-  message and prints it. Mrsad's development setup uses Mailpit for the same purpose. The `.env`
+  message and prints it. Marsad's development setup uses Mailpit for the same purpose. The `.env`
   of Step 5 already points at it (`localhost:1025`, no TLS, no login).
 - **Using Gmail for real:**
   1. turn on 2-Step Verification for the Google account;
@@ -4621,7 +4621,7 @@ warning email: **once ever**, logged whether it worked or not.
 ```python
 """The absence rule: one warning email, once, when a student reaches the threshold.
 
-Mirrors the "Warning" step of Mrsad's state machine
+Mirrors the "Warning" step of Marsad's state machine
 (marsad/backend/app/features/absence_automation/services/state_machine.py: final_absence_counts,
 should_warn) and its outbox (marsad/backend/app/core/notifications/outbox.py): decide and queue
 inside a transaction, deliver after the commit, log every attempt.
@@ -4721,7 +4721,7 @@ def run_absence_rules(student_ids: list[int] | None = None) -> list[dict]:
 ```
 **Explanation:**
 - **The count is computed, never stored** (`absence_count`). A stored counter would drift the
-  first time a person corrects a record. Mrsad's `final_absence_counts` is the one definition of
+  first time a person corrects a record. Marsad's `final_absence_counts` is the one definition of
   the count for the same reason.
 - **Only final absences count:** rows in *ended* sessions. A running session is a draft.
 - **`warning_sent_at`** is what makes the warning fire **once ever**. It is set in the same
@@ -4733,9 +4733,9 @@ def run_absence_rules(student_ids: list[int] | None = None) -> list[dict]:
   If the server crashes between the two, the log still shows a `pending` row instead of silently
   losing the warning.
 - **Never "silently skipped":** a student with no email address still gets a `failed` row saying
-  so. Mrsad's rule: nothing is ever reported as sent unless it was.
+  so. Marsad's rule: nothing is ever reported as sent unless it was.
 
-> Mrsad's rule also emails the **instructor** and sends **WhatsApp** to both. It counts per student
+> Marsad's rule also emails the **instructor** and sends **WhatsApp** to both. It counts per student
 > + course + semester, with per-course thresholds (warning 3 and drop 6 by default), and at the drop
 > threshold it raises an in-platform **drop prompt** for the instructor
 > (`marsad/backend/app/features/absence_automation/services/state_machine.py`). The demo has no
@@ -4870,7 +4870,7 @@ def end(session_id: int) -> dict:
         raise HTTPException(404, "No such session") from None
     except SessionClosedError:
         raise HTTPException(409, "This session has already ended") from None
-    # The absences are final now: run the rule for exactly these students (Mrsad runs its state
+    # The absences are final now: run the rule for exactly these students (Marsad runs its state
     # machine at Finalize, for every absence that just became final).
     result["warnings"] = run_absence_rules(result["absent_student_ids"]) if result["absent_student_ids"] else []
     return result
@@ -4895,7 +4895,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load the models before the first request (Mrsad: INFERENCE_WARMUP=true), so a missing or
+    # Load the models before the first request (Marsad: INFERENCE_WARMUP=true), so a missing or
     # broken checkpoint shows up at startup, not in the middle of somebody's enrollment.
     models = await run_in_threadpool(load_models)
     logger.info("face model %s, model_version %s", models.source, models.model_version[:16])
@@ -4933,7 +4933,7 @@ def health() -> dict:
 ```
 **Explanation:**
 - **Automatic, at the right moment:** ending a session is the moment absences become final, so
-  that is when the rule runs, for exactly the students who were just marked absent. Mrsad runs its
+  that is when the rule runs, for exactly the students who were just marked absent. Marsad runs its
   state machine at Finalize in the same way.
 - **Manual trigger:** `POST /automation/run` checks everyone. Use it after changing
   `ABSENCE_WARNING_THRESHOLD`, or after correcting records on an ended session.
@@ -5075,7 +5075,7 @@ export default function App() {
 ```
 **Explanation:**
 - **The page shows failures as prominently as successes** (red `failed` with the reason). A
-  silent failure is the bug Mrsad's notification rules exist to prevent.
+  silent failure is the bug Marsad's notification rules exist to prevent.
 - **The manual trigger** is the same endpoint as Step 33, so what you click is what a scheduler
   calls (Step 35).
 
@@ -5129,7 +5129,7 @@ async def run_rule_periodically(stop: asyncio.Event, interval_seconds: float) ->
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load the models before the first request (Mrsad: INFERENCE_WARMUP=true), so a missing or
+    # Load the models before the first request (Marsad: INFERENCE_WARMUP=true), so a missing or
     # broken checkpoint shows up at startup, not in the middle of somebody's enrollment.
     models = await run_in_threadpool(load_models)
     logger.info("face model %s, model_version %s", models.source, models.model_version[:16])
@@ -5183,8 +5183,8 @@ rule is **idempotent**: running it twice sends nothing new.
    session ended.
    - `asyncio.wait_for(stop.wait(), timeout=...)` sleeps, but wakes up at once when the server
      shuts down, so Ctrl+C never hangs.
-   - Mrsad's ticker (`marsad/backend/app/ticker.py`) works exactly like this, which is also why
-     Mrsad must run a **single** uvicorn worker. Two workers would run two tickers.
+   - Marsad's ticker (`marsad/backend/app/ticker.py`) works exactly like this, which is also why
+     Marsad must run a **single** uvicorn worker. Two workers would run two tickers.
 3. **Outside the API**, with the operating system's scheduler calling the manual endpoint:
    ```bash
    # macOS / Linux: crontab -e, then add this line (every 15 minutes)
@@ -5202,7 +5202,7 @@ wait a minute.
 in aiosmtpd; a new row on the **Warnings** page. Set the interval back to `0` (or 15) afterwards.
 **⚠️ Common mistakes:**
 - Running uvicorn with `--workers 2` and the timer on: two loops would race. Thanks to
-  `FOR UPDATE SKIP LOCKED` nobody gets two emails, but keep one worker anyway, as Mrsad does.
+  `FOR UPDATE SKIP LOCKED` nobody gets two emails, but keep one worker anyway, as Marsad does.
 
 ---
 
@@ -5243,7 +5243,7 @@ Every threshold trades two errors:
 - **FRR (false reject rate):** how often two photos of the *same* person score below it, so a
   student goes unrecognised. TAR = 1 − FRR.
 
-Raise the threshold and FAR falls while FRR rises. Mrsad measured stock VGGFace2 on aligned LFW
+Raise the threshold and FAR falls while FRR rises. Marsad measured stock VGGFace2 on aligned LFW
 (`marsad/docs/ml.md`) and picked two **operating points**:
 
 | Setting | Value | Measured at | Meaning |
@@ -5252,11 +5252,11 @@ Raise the threshold and FAR falls while FRR rises. Mrsad measured stock VGGFace2
 | `MATCH_REVIEW` | 0.39 | FAR = **1%** (TAR 94.5%) | below it, even a suggestion would mislead too often |
 
 The fine-tuned ArcFace checkpoint reached only 53.3% TAR at FAR 0.1% (at 0.548), which is why
-Mrsad uses the stock weights.
+Marsad uses the stock weights.
 
 **Why the classroom needs more (the auto-mark level).** FAR is *per comparison*. One unknown face
 is compared with every photo of every student: 40 students × 3 photos = 120 comparisons. The
-chance that at least one crosses a 0.1% threshold is about `1 − 0.999¹²⁰ ≈ 11%`. Mrsad measured
+chance that at least one crosses a 0.1% threshold is about `1 − 0.999¹²⁰ ≈ 11%`. Marsad measured
 13% on its held-out set, and about one wrong mark in every two sessions. A picture on the wall
 repeats the same comparison on every frame, so K-of-T cannot save you there. Requiring 0.70 to
 mark automatically brought wrong marks down to about 1 per 100 sessions, while 95% of genuine
@@ -5291,7 +5291,7 @@ FROM face_embeddings GROUP BY student_id;
 With only a few rows PostgreSQL prefers a sequential scan even for the first query, because it is
 cheaper. Insert a few thousand random vectors to see `Index Scan using ix_face_embeddings_embedding_hnsw`.
 HNSW is *approximate*: very fast, but it can miss the true nearest neighbour. For a classroom
-roster, exact search is both fast and correct, which is why Mrsad (and this demo) use it.
+roster, exact search is both fast and correct, which is why Marsad (and this demo) use it.
 
 ### Tensor shapes, end to end
 ```
@@ -5307,7 +5307,7 @@ JPEG bytes ──decode──► PIL RGB image (H, W, 3), 0..255
 
 ## Practice exercises
 
-1. **Combine photos differently.** Mrsad supports `MATCH_COMBINE = max | mean | centroid`. Add a
+1. **Combine photos differently.** Marsad supports `MATCH_COMBINE = max | mean | centroid`. Add a
    `MATCH_COMBINE` setting and change `top_candidates`:
    - `AVG(e.embedding <=> %(face)s)` for `mean`;
    - `AVG(e.embedding) <=> %(face)s` for `centroid` (pgvector can average vectors).
@@ -5322,14 +5322,14 @@ JPEG bytes ──decode──► PIL RGB image (H, W, 3), 0..255
    photo of an enrolled student in front of the camera, then try again at 0.70. Write down how
    many frames it takes to be marked each time.
 4. **Add the "possible match" tier.** At enrollment, a match between `MATCH_REVIEW` and
-   `DUPLICATE_LIKELY_SIMILARITY` should need a confirmation without a reason (Mrsad's tier 3).
+   `DUPLICATE_LIKELY_SIMILARITY` should need a confirmation without a reason (Marsad's tier 3).
 5. **Catch the identical file early.** Add a `face_photo_hashes(student_id, sha256)` table with a
    unique index on `sha256`, store `hashlib.sha256(photo).hexdigest()` at enrollment, and refuse
    a known hash before running the model at all.
 6. **One face, one student per frame.** If two faces in one frame both pick Sara, keep only the
    higher score for Sara and send the other face to its runner-up or to review. (Hint: sort all
    (face, student, score) triples by score and assign greedily.)
-7. **Separate End from Finalize**, as in Mrsad: `ended` stops the camera, and only a new
+7. **Separate End from Finalize**, as in Marsad: `ended` stops the camera, and only a new
    `POST /sessions/{id}/finalize` writes absences and runs the rule.
 8. **Email the instructor too**, with an `INSTRUCTOR_EMAIL` setting: one extra `notifications_log`
    row per warning.
@@ -5338,7 +5338,7 @@ JPEG bytes ──decode──► PIL RGB image (H, W, 3), 0..255
     students page: every student now shows "from another model: re-enroll", because the
     `model_version` changed. Re-enroll two people and compare their scores with the stock model's.
 11. **Push instead of poll.** Replace the 3-second polling of the session page with a second
-    WebSocket that the server notifies when a student is marked (Mrsad's `/ws/events`).
+    WebSocket that the server notifies when a student is marked (Marsad's `/ws/events`).
 12. **Move inference out of the API process** with `concurrent.futures.ProcessPoolExecutor`
     (`mp_context=multiprocessing.get_context("spawn")`), loading the models in the worker's
     initializer, as `marsad/backend/app/core/inference/pool.py` does.
@@ -5348,12 +5348,12 @@ JPEG bytes ──decode──► PIL RGB image (H, W, 3), 0..255
 | Symptom | Cause and fix |
 |---|---|
 | "Camera permission was refused" / no prompt | The browser remembers the earlier answer. Click the camera icon in the address bar → Allow, then reload. Only `http://localhost` or HTTPS may use the camera; `http://192.168.x.x` may not. |
-| The camera is busy | Another app (Teams, Zoom, Mrsad in another tab) holds it. Close it. |
+| The camera is busy | Another app (Teams, Zoom, Marsad in another tab) holds it. Close it. |
 | `blocked by CORS policy` in the browser console | `CORS_ORIGINS` must equal the page's origin exactly: `http://localhost:5180`. `127.0.0.1` is a different origin. Restart uvicorn after editing `.env`. |
 | The WebSocket closes at once (code 1008) | The same Origin check, on the socket. Fix `CORS_ORIGINS`. |
 | `could not open extension control file ... vector.control` | pgvector is not installed for *this* PostgreSQL (Step 2). |
 | `vector type not found in the database` | `CREATE EXTENSION vector` never ran in the database named in `DATABASE_URL` (Step 3). |
-| CUDA vs CPU | This demo installs CPU-only torch, so `torch.cuda.is_available()` is `False`, which is expected. Mrsad runs on CPU as well. A GPU needs the CUDA wheels and `device="cuda"` in Step 8, and you would have to move tensors to the GPU too. It is not worth it for one classroom. |
+| CUDA vs CPU | This demo installs CPU-only torch, so `torch.cuda.is_available()` is `False`, which is expected. Marsad runs on CPU as well. A GPU needs the CUDA wheels and `device="cuda"` in Step 8, and you would have to move tensors to the GPU too. It is not worth it for one classroom. |
 | Slow frames (under 1 per second) | Use `useCamera({ width: 640, height: 480 })` on the live page; raise `MTCNN_MIN_FACE_SIZE` to 60; set `TORCH_THREADS` to your number of physical cores; close other heavy apps. The 400 ms pause in `ws.js` is a floor you can lower. |
 | Everyone is orange (`Name?`) | Scores are between the review and accept thresholds, or below the 0.70 auto-mark level. Re-enroll with webcam captures in the room you test in. Do not lower the thresholds without measuring (exercise 2). |
 | Everyone is red `Unknown` | Nobody is enrolled with the **current** model (students page: "from another model"), or the faces are too small. |
@@ -5362,34 +5362,34 @@ JPEG bytes ──decode──► PIL RGB image (H, W, 3), 0..255
 | `psycopg` cannot find libpq | You installed `psycopg` without `[binary]`. Use `pip install "psycopg[binary]==3.2.10"`. |
 | No email arrives | Look at the **Warnings** page: the reason is there. Locally, is aiosmtpd running? With Gmail, is it an app password, with STARTTLS on port 587? |
 
-## What I could not find in Mrsad or had to choose
+## What I could not find in Marsad or had to choose
 
-- **Per-student thresholds** do not exist in Mrsad. Look-alikes are handled by the margin rule, the
+- **Per-student thresholds** do not exist in Marsad. Look-alikes are handled by the margin rule, the
   confirmed-twins rule, two-photo agreement and enrollment's duplicate tiers. The demo implements
   those, not per-student thresholds.
-- **YOLO is not part of attendance.** Mrsad detects faces with MTCNN only; YOLO11n (not YOLOv8) is
+- **YOLO is not part of attendance.** Marsad detects faces with MTCNN only; YOLO11n (not YOLOv8) is
   used in proctoring for people and phones.
 - **The ArcFace fine-tune is not the model in use.** The checkpoint exists and can be loaded, but
-  Mrsad runs stock VGGFace2 (decision D-ML-7). The demo does the same and keeps the fine-tune as
+  Marsad runs stock VGGFace2 (decision D-ML-7). The demo does the same and keeps the fine-tune as
   an option.
-- **There is no landmark alignment in Mrsad's default path.** The five-point warp in
+- **There is no landmark alignment in Marsad's default path.** The five-point warp in
   `infrastructure/imaging/five_point_warp.py` is an experiment that is switched off.
-- **Email in Mrsad** also goes to the instructor and over WhatsApp, per course and semester, with a
+- **Email in Marsad** also goes to the instructor and over WhatsApp, per course and semester, with a
   drop prompt at the drop threshold. The demo keeps one global threshold and the student's email.
-- **Chosen by me, not taken from Mrsad:**
+- **Chosen by me, not taken from Marsad:**
   - the demo ports (8010, 5180);
   - `SERIAL` ids;
   - merging End with Finalize;
   - polling instead of `/ws/events`;
-  - the session id as a WebSocket query parameter (Mrsad binds with a second message after
+  - the session id as a WebSocket query parameter (Marsad binds with a second message after
     sign-in);
   - `smtplib` instead of `aiosmtplib`;
   - the pinned versions of `psycopg` (3.2.10), `python-dotenv` (1.1.1) and `aiosmtpd` (1.4.6),
-    and the pgvector build tag v0.8.1. Every other pin is Mrsad's.
+    and the pgvector build tag v0.8.1. Every other pin is Marsad's.
 - **What was verified before handing this over:**
   - all 31 Python code blocks compile;
   - all 20 JavaScript/JSX blocks parse (esbuild);
   - the pure-logic checks of Steps 18, 24 and 27 were run and print exactly the outputs shown.
   - The full project was **not** run end to end here, because you asked to build it yourself.
-  - The steps follow Mrsad's code, which is tested. If a step fails for you, the **Run / Test**
+  - The steps follow Marsad's code, which is tested. If a step fails for you, the **Run / Test**
     of the step before it tells you where to look.

@@ -5,6 +5,6 @@ export function accountsUnavailable(error) {
   if (error?.status !== 404) return error;
   return {
     message:
-      'Account settings are not available from this Mrsad API: it is an older version than this page. Restart the Mrsad API (in development: bash stop.sh, then bash start.sh), then reload.',
+      'Account settings are not available from this Marsad API: it is an older version than this page. Restart the Marsad API (in development: bash stop.sh, then bash start.sh), then reload.',
   };
 }

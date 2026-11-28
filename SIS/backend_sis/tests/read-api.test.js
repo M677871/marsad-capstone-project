@@ -13,7 +13,7 @@ beforeAll(async () => {
 });
 afterAll(() => ctx.prisma.$disconnect());
 
-// Spec §3.5 — every endpoint Mrsad syncs, called the way Mrsad calls them (service key).
+// Spec §3.5 — every endpoint Marsad syncs, called the way Marsad calls them (service key).
 describe('roster/data API with the service key', () => {
   it('GET /universities/:id includes name and logo_url', async () => {
     const res = await request(ctx.app).get(`/universities/${fx.university.id}`).set(service);

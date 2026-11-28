@@ -156,7 +156,7 @@ describe('footer', () => {
     await screen.findByRole('navigation', { name: 'Main' });
 
     const footer = screen.getByRole('contentinfo');
-    expect(within(footer).getByText('Mrsad v0.1.0')).toBeInTheDocument();
+    expect(within(footer).getByText('Marsad v0.1.0')).toBeInTheDocument();
     expect(within(footer).getByRole('link', { name: 'Help' })).toBeInTheDocument();
     for (const separator of within(footer).getAllByText('·')) {
       expect(separator).toHaveAttribute('aria-hidden', 'true');

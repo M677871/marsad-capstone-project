@@ -1,6 +1,6 @@
 // Generates the RS256 keypair used to sign SIS login tokens (spec §3.4).
 // keys/private.pem must never be committed (gitignored); keys/public.pem is served at
-// GET /auth/public-key for Mrsad to verify tokens.
+// GET /auth/public-key for Marsad to verify tokens.
 import { generateKeyPairSync } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

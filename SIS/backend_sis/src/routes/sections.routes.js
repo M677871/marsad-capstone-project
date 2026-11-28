@@ -60,7 +60,7 @@ export function sectionsRoutes({ prisma }) {
     res.status(204).end();
   });
 
-  // The section's REGULAR weekly meeting time(s) — Mrsad syncs this for attendance auto-detection.
+  // The section's REGULAR weekly meeting time(s) — Marsad syncs this for attendance auto-detection.
   router.get('/sections/:id/schedule', async (req, res) => {
     const sectionId = idParam(req, 'id', 'Section');
     requireAnyCredential(req);

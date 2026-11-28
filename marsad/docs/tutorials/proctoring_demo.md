@@ -1,8 +1,8 @@
 # Proctoring demo: exam proctoring from scratch
 
-*A step-by-step tutorial for rebuilding Mrsad's exam proctoring by hand, as a small standalone
+*A step-by-step tutorial for rebuilding Marsad's exam proctoring by hand, as a small standalone
 project called `proctoring-demo/`. Every file is written out in full here; you type it yourself.
-It shares no code and no database with the attendance demo. Written 2026-11-18 from the Mrsad code
+It shares no code and no database with the attendance demo. Written 2026-11-18 from the Marsad code
 on the `build/mrsad-implementation` branch (paths are relative to the repository root,
 `senior_project/`).*
 
@@ -10,7 +10,7 @@ What you will build:
 
 1. register an examinee (unique name) and enroll their face, in this demo's own database;
 2. start an exam for that examinee; the webcam streams frames to the backend over a WebSocket;
-3. the checks Mrsad runs:
+3. the checks Marsad runs:
    - face not visible;
    - more than one person (YOLO person count);
    - a phone (YOLO);
@@ -28,7 +28,7 @@ No Docker anywhere: a Python virtual environment, Node/npm, and a local PostgreS
 ## Table of Steps
 
 **Part 0. Background**
-- [How Mrsad does it](#how-mrsad-does-it)
+- [How Marsad does it](#how-marsad-does-it)
 - [Overview and architecture](#overview-and-architecture)
 
 **Part 1. Setup**
@@ -89,11 +89,11 @@ No Docker anywhere: a Python virtual environment, Node/npm, and a local PostgreS
 - [ML deep dive](#ml-deep-dive)
 - [Practice exercises](#practice-exercises)
 - [Troubleshooting](#troubleshooting)
-- [What I could not find in Mrsad or had to choose](#what-i-could-not-find-in-mrsad-or-had-to-choose)
+- [What I could not find in Marsad or had to choose](#what-i-could-not-find-in-marsad-or-had-to-choose)
 
 ---
 
-## How Mrsad does it
+## How Marsad does it
 
 ### Exams and the room camera
 
@@ -167,7 +167,7 @@ No Docker anywhere: a Python virtual environment, Node/npm, and a local PostgreS
   - **No frame or snapshot is stored.** Instead, an **evidence clip** (`features/proctoring/clips/`)
     is cut from the in-memory buffer: 5 s before the condition began to 5 s after it cleared, at
     most 45 s, H.264.
-  - Clips are watched only inside Mrsad, by the student's instructor and directors, and kept 7 or
+  - Clips are watched only inside Marsad, by the student's instructor and directors, and kept 7 or
     90 days depending on the review.
 - **Alerts:** the event is committed first, then published on the in-process `EventHub`
   (`marsad/backend/app/core/realtime/hub.py`) as `proctoring.event`. Instructors' screens receive
@@ -209,10 +209,10 @@ flowchart LR
     LIVE <-->|psycopg + pgvector| DB[(PostgreSQL 17 + pgvector<br/>proctoring_demo)]
 ```
 
-The demo keeps Mrsad's rules and simplifies the setting. Each simplification is noted again where
+The demo keeps Marsad's rules and simplifies the setting. Each simplification is noted again where
 it happens:
 
-| Mrsad | Demo | Why |
+| Marsad | Demo | Why |
 |---|---|---|
 | shared room cameras, one seat zone per recognised student | one webcam watches one examinee, so the whole frame is the seat | a laptop webcam in front of one person |
 | pre-attendance over a roster, a grace window, absences | a **verifying** phase: the exam starts monitoring once the examinee is recognised | one examinee, no roster |
@@ -221,7 +221,7 @@ it happens:
 | alerts and clips are never emailed | a **threshold email** with counts and a link, with no image | you asked for it; see the note in Step 30 |
 | models in a separate process pool | models in the API process, behind locks | simpler; same calls |
 
-**Ports:** backend **8020**, frontend **5190**, deliberately different from Mrsad's (8000, 5174,
+**Ports:** backend **8020**, frontend **5190**, deliberately different from Marsad's (8000, 5174,
 5173, 4000) and from the attendance demo's (8010, 5180).
 
 **Final folder layout:**
@@ -305,7 +305,7 @@ http://localhost:8020/docs.
 # Part 1. Setup
 
 ### Step 1: Install Python, Node and PostgreSQL
-**Goal:** the three runtimes, at the versions Mrsad uses.
+**Goal:** the three runtimes, at the versions Marsad uses.
 **File:** none (installers)
 **Code:**
 ```bash
@@ -322,9 +322,9 @@ brew services start postgresql@17
 sudo apt install python3.13 python3.13-venv nodejs npm postgresql-17
 ```
 **Explanation:**
-- **Python 3.13 and Node ≥ 22.12** are what Mrsad's backend and frontend use
+- **Python 3.13 and Node ≥ 22.12** are what Marsad's backend and frontend use
   (`marsad/backend/pyproject.toml`, `marsad/frontend/package.json`).
-- **PostgreSQL 17** matches Mrsad's `pgvector/pgvector:pg17` image. pgvector is added in Step 2.
+- **PostgreSQL 17** matches Marsad's `pgvector/pgvector:pg17` image. pgvector is added in Step 2.
 - On Windows, add `C:\Program Files\PostgreSQL\17\bin` to PATH so `psql` works in a terminal.
 
 **Run / Test:**
@@ -387,7 +387,7 @@ psql -U postgres -c "SELECT name, default_version FROM pg_available_extensions W
 ```sql
 -- proctoring-demo database schema. Run once (Step 3):
 --   psql -U postgres -d proctoring_demo -f database/schema.sql
--- Idempotent (IF NOT EXISTS). Mrsad keeps its schema in Alembic migrations
+-- Idempotent (IF NOT EXISTS). Marsad keeps its schema in Alembic migrations
 -- (marsad/backend/alembic/versions/); this one file is the same idea, much smaller.
 
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -454,13 +454,13 @@ CREATE TABLE IF NOT EXISTS violations (
     review_status TEXT NOT NULL DEFAULT 'unreviewed' CHECK (review_status IN ('unreviewed', 'confirmed', 'dismissed')),
     reviewed_at   TIMESTAMPTZ,
     note          TEXT,
-    -- Human in the loop, in the database itself (Mrsad has the same two CHECKs):
+    -- Human in the loop, in the database itself (Marsad has the same two CHECKs):
     CONSTRAINT model_events_have_confidence CHECK (kind = 'instructor_flag' OR confidence IS NOT NULL),
     CONSTRAINT reviewed_events_have_a_time CHECK (review_status = 'unreviewed' OR reviewed_at IS NOT NULL)
 );
 CREATE INDEX IF NOT EXISTS ix_violations_exam ON violations (exam_id, started_at);
 
--- 6. Every email attempt, sent or failed, with the reason (mirrors Mrsad's notifications_log).
+-- 6. Every email attempt, sent or failed, with the reason (mirrors Marsad's notifications_log).
 CREATE TABLE IF NOT EXISTS notifications_log (
     id         SERIAL PRIMARY KEY,
     exam_id    INTEGER NOT NULL REFERENCES exams(id) ON DELETE CASCADE,
@@ -473,7 +473,7 @@ CREATE TABLE IF NOT EXISTS notifications_log (
 );
 ```
 **Explanation:**
-- **`vector(512)` and `model_version`:** the same two ideas as Mrsad. InceptionResnetV1 outputs
+- **`vector(512)` and `model_version`:** the same two ideas as Marsad. InceptionResnetV1 outputs
   512 numbers, and vectors from different weights are never compared.
 - **`exams.status`:** a small state machine. **verifying** means "has the right person sat
   down?", **monitoring** means "watch the checks", and **ended** is final.
@@ -482,9 +482,9 @@ CREATE TABLE IF NOT EXISTS notifications_log (
 - **`confidence` is required for model events** and **absent for an instructor's flag** (a person
   is not a probability). `reviewed_at` is required once reviewed.
 - **`snapshot_key`** is a random name for the JPEG on disk. The database stores the key, never
-  the image, which is Mrsad's rule for clips.
+  the image, which is Marsad's rule for clips.
 
-> Mrsad stores no snapshot at all. Its evidence is a short video clip of the flagged moment
+> Marsad stores no snapshot at all. Its evidence is a short video clip of the flagged moment
 > (`marsad/backend/app/features/proctoring/clips/`). A snapshot is a smaller version of the same
 > idea. Like a clip, it is personal data: kept on the server, shown only to the instructor, and
 > never put in an email.
@@ -505,7 +505,7 @@ psql -U postgres -d proctoring_demo -c "\dt"
 ---
 
 ### Step 4: Create the backend project and install packages
-**Goal:** a virtual environment with Mrsad's torch, facenet-pytorch, Ultralytics and FastAPI.
+**Goal:** a virtual environment with Marsad's torch, facenet-pytorch, Ultralytics and FastAPI.
 **File:** `proctoring-demo/backend/requirements-ml.txt`, `requirements-nodeps.txt`,
 `requirements.txt`, `.gitignore` (create)
 **Code:**
@@ -524,7 +524,7 @@ tqdm==4.70.1
 ```text
 # proctoring-demo/backend/requirements-nodeps.txt
 # --no-deps ON PURPOSE: facenet-pytorch 2.6.0 pins torch<2.3 and numpy<2, which do not exist for
-# Python 3.13. Its real needs are in requirements-ml.txt (Mrsad: marsad/backend/requirements-nodeps.txt).
+# Python 3.13. Its real needs are in requirements-ml.txt (Marsad: marsad/backend/requirements-nodeps.txt).
 facenet-pytorch==2.6.0
 ```
 ```text
@@ -535,7 +535,7 @@ python-multipart==0.0.32
 psycopg[binary]==3.2.10
 pgvector==0.5.0
 python-dotenv==1.1.1
-# YOLO for people and phones: the version in Mrsad's working environment
+# YOLO for people and phones: the version in Marsad's working environment
 ultralytics==8.4.155
 # a local SMTP server that prints emails instead of sending them (Step 29)
 aiosmtpd==1.4.6
@@ -599,8 +599,8 @@ python -c "import torch, facenet_pytorch, ultralytics, fastapi; print(torch.__ve
 ```python
 """Every setting of the proctoring demo, read once from backend/.env.
 
-Mirrors Mrsad's app/core/config/ package (proctoring.py, recognition.py, notifications.py), which
-uses pydantic-settings. The defaults are Mrsad's; each comment names the Mrsad setting.
+Mirrors Marsad's app/core/config/ package (proctoring.py, recognition.py, notifications.py), which
+uses pydantic-settings. The defaults are Marsad's; each comment names the Marsad setting.
 """
 
 import os
@@ -646,14 +646,14 @@ if not DATABASE_URL:
 CORS_ORIGINS = [origin.strip() for origin in _text("CORS_ORIGINS", "http://localhost:5190").split(",") if origin.strip()]
 MAX_FRAME_BYTES = 4 * 1024 * 1024
 
-# --- face models (Mrsad: FACE_CHECKPOINT_*, MTCNN_*, INFERENCE_TORCH_THREADS) -------------------
-FACE_CHECKPOINT_PATH = _text("FACE_CHECKPOINT_PATH")  # empty = stock VGGFace2 (what Mrsad uses)
+# --- face models (Marsad: FACE_CHECKPOINT_*, MTCNN_*, INFERENCE_TORCH_THREADS) -------------------
+FACE_CHECKPOINT_PATH = _text("FACE_CHECKPOINT_PATH")  # empty = stock VGGFace2 (what Marsad uses)
 TORCH_THREADS = _int("TORCH_THREADS", 2)
 MTCNN_MIN_PROBABILITY = _float("MTCNN_MIN_PROBABILITY", 0.95)
 MTCNN_MIN_FACE_SIZE = _int("MTCNN_MIN_FACE_SIZE", 40)
 MTCNN_MARGIN = _int("MTCNN_MARGIN", 20)
 
-# --- identity decision (Mrsad: MATCH_*, TWIN_REVIEW_MARGIN) ------------------------------------
+# --- identity decision (Marsad: MATCH_*, TWIN_REVIEW_MARGIN) ------------------------------------
 MATCH_ACCEPT = _float("MATCH_ACCEPT", 0.47)
 MATCH_REVIEW = _float("MATCH_REVIEW", 0.39)
 MATCH_MARGIN = _float("MATCH_MARGIN", 0.05)
@@ -663,7 +663,7 @@ TWIN_REVIEW_MARGIN = _float("TWIN_REVIEW_MARGIN", 0.10)
 if MATCH_REVIEW > MATCH_ACCEPT:
     raise RuntimeError("MATCH_REVIEW must not be above MATCH_ACCEPT")
 
-# --- enrollment (Mrsad: ENROLL_*, DUPLICATE_*) --------------------------------------------------
+# --- enrollment (Marsad: ENROLL_*, DUPLICATE_*) --------------------------------------------------
 ENROLL_MIN_PHOTOS = _int("ENROLL_MIN_PHOTOS", 3)
 ENROLL_MAX_PHOTOS = _int("ENROLL_MAX_PHOTOS", 5)
 ENROLL_MAX_PHOTO_BYTES = _int("ENROLL_MAX_PHOTO_BYTES", 8 * 1024 * 1024)
@@ -671,19 +671,19 @@ ENROLL_CONSISTENCY = _float("ENROLL_CONSISTENCY", 0.60)
 DUPLICATE_SAME_IMAGE_SIMILARITY = _float("DUPLICATE_SAME_IMAGE_SIMILARITY", 0.97)
 DUPLICATE_LIKELY_SIMILARITY = _float("DUPLICATE_LIKELY_SIMILARITY", MATCH_ACCEPT)
 
-# --- YOLO (Mrsad: YOLO_*) -----------------------------------------------------------------------
+# --- YOLO (Marsad: YOLO_*) -----------------------------------------------------------------------
 YOLO_WEIGHTS = _text("YOLO_WEIGHTS", "yolo11n.pt")
 YOLO_IMAGE_SIZE = _int("YOLO_IMAGE_SIZE", 640)
 YOLO_PERSON_CONFIDENCE = _float("YOLO_PERSON_CONFIDENCE", 0.35)
 YOLO_PHONE_CONFIDENCE = _float("YOLO_PHONE_CONFIDENCE", 0.25)
-FACE_IN_PERSON = _float("FACE_IN_PERSON", 0.5)  # Mrsad: SeatConfig.face_in_person
+FACE_IN_PERSON = _float("FACE_IN_PERSON", 0.5)  # Marsad: SeatConfig.face_in_person
 
-# --- how long a condition must last (Mrsad: PROCTOR_*; wrong person is the demo's own) ---------
+# --- how long a condition must last (Marsad: PROCTOR_*; wrong person is the demo's own) ---------
 PROCTOR_FACE_NOT_VISIBLE_SECONDS = _float("PROCTOR_FACE_NOT_VISIBLE_SECONDS", 25.0)
 PROCTOR_MULTIPLE_PERSONS_SECONDS = _float("PROCTOR_MULTIPLE_PERSONS_SECONDS", 6.0)
 PROCTOR_PHONE_SECONDS = _float("PROCTOR_PHONE_SECONDS", 3.0)
 PROCTOR_WRONG_PERSON_SECONDS = _float("PROCTOR_WRONG_PERSON_SECONDS", 10.0)
-PROCTOR_GAP_TOLERANCE_SECONDS = _float("PROCTOR_GAP_TOLERANCE_SECONDS", 5.0)  # Mrsad: WatcherConfig.gap_tolerance
+PROCTOR_GAP_TOLERANCE_SECONDS = _float("PROCTOR_GAP_TOLERANCE_SECONDS", 5.0)  # Marsad: WatcherConfig.gap_tolerance
 PROCTOR_COOLDOWN_SECONDS = _float("PROCTOR_COOLDOWN_SECONDS", 60.0)
 IDENTITY_CHECK_SECONDS = _float("IDENTITY_CHECK_SECONDS", 5.0)
 
@@ -704,7 +704,7 @@ SMTP_FROM = _text("SMTP_FROM")
 DATABASE_URL=postgresql://postgres:YOUR_POSTGRES_PASSWORD@localhost:5432/proctoring_demo
 CORS_ORIGINS=http://localhost:5190
 
-# Face model. Empty = stock VGGFace2 (Mrsad's choice). The team's checkpoint instead:
+# Face model. Empty = stock VGGFace2 (Marsad's choice). The team's checkpoint instead:
 # FACE_CHECKPOINT_PATH=C:/path/to/finetuned_facenet_arcface_final.pth
 FACE_CHECKPOINT_PATH=
 TORCH_THREADS=2
@@ -722,7 +722,7 @@ YOLO_WEIGHTS=yolo11n.pt
 YOLO_PERSON_CONFIDENCE=0.35
 YOLO_PHONE_CONFIDENCE=0.25
 
-# Mrsad's durations. While testing you may lower them (e.g. 5 / 3 / 2 / 5) to see events sooner.
+# Marsad's durations. While testing you may lower them (e.g. 5 / 3 / 2 / 5) to see events sooner.
 PROCTOR_FACE_NOT_VISIBLE_SECONDS=25
 PROCTOR_MULTIPLE_PERSONS_SECONDS=6
 PROCTOR_PHONE_SECONDS=3
@@ -745,10 +745,10 @@ SMTP_FROM=proctoring-demo@localhost
 ```
 **Explanation:**
 - **`load_dotenv(BACKEND_DIR / ".env")`** reads the file next to `app/`, wherever Python starts.
-- **Every duration is in seconds,** as in Mrsad: frame rates vary, so a "number of frames" means
+- **Every duration is in seconds,** as in Marsad: frame rates vary, so a "number of frames" means
   nothing.
-- **`PROCTOR_WRONG_PERSON_SECONDS` and `IDENTITY_CHECK_SECONDS`** are the demo's own (Mrsad has no
-  wrong-person check during monitoring). Everything else carries Mrsad's name and default.
+- **`PROCTOR_WRONG_PERSON_SECONDS` and `IDENTITY_CHECK_SECONDS`** are the demo's own (Marsad has no
+  wrong-person check during monitoring). Everything else carries Marsad's name and default.
 - **`SNAPSHOT_DIR`** is relative to `backend/`, so snapshots land in `backend/snapshots/`, which
   is git-ignored.
 
@@ -987,14 +987,14 @@ def load_yolo():
   - **YOLO11n** finds people and phones (COCO's 80 classes, of which we keep two). It is the
     smallest YOLO11 model, so it is fast enough on a CPU.
 - **`post_process=False`**: MTCNN would otherwise standardise pixels its own way. The network was
-  trained with `(x/255 − 0.5)/0.5`, which we apply in Step 10. Mrsad does the same.
+  trained with `(x/255 − 0.5)/0.5`, which we apply in Step 10. Marsad does the same.
 - **The fine-tuned checkpoint is optional.** If you have the team's `.pth`, point
   `FACE_CHECKPOINT_PATH` at it.
   - The `logits.*` classifier keys are dropped, then the file is loaded with `strict=True`:
     `strict=False` would quietly accept the wrong network.
   - Changing the weights changes `model_version`, so you must enroll again.
 - **YOLOv8 instead?** Set `YOLO_WEIGHTS=yolov8n.pt`. The code is identical, because Ultralytics
-  loads both. Mrsad uses YOLO11n.
+  loads both. Marsad uses YOLO11n.
 - **The locks** make sure two requests at startup never load the same model twice.
 
 **Run / Test:**
@@ -1075,7 +1075,7 @@ when asked.
 
 Mirrors marsad/ML/mrsad_ml/recognition/infrastructure/inference/mtcnn_face_detector.py,
 rules/face_filter.py, preprocessing/pixel_normalisation.py and inference/facenet_embedder.py.
-`embed=False` mirrors Mrsad's exam monitoring, which needs to know a face is THERE, not whose it is.
+`embed=False` mirrors Marsad's exam monitoring, which needs to know a face is THERE, not whose it is.
 """
 
 import io
@@ -1173,7 +1173,7 @@ def find_faces(image: Image.Image, *, embed: bool) -> list[Face]:
   We keep the landmarks: the [Practice exercises](#practice-exercises) use them for a "looking
   away" check.
 - **`embed=False` skips the expensive part.** Cropping and the network are the slow steps. During
-  monitoring the checks only need face *boxes*. Mrsad found that embedding every face of a full
+  monitoring the checks only need face *boxes*. Marsad found that embedding every face of a full
   hall roughly halves the frame rate.
 - **The shapes** when embedding: crops `(K, 3, 160, 160)`, values 0..255 → normalised to −1..1 →
   network → `(K, 512)` → L2-normalised. Each vector has length 1, so a dot product is a cosine
@@ -1261,7 +1261,7 @@ def detect_objects(image: Image.Image) -> Objects:
   - `.tolist()` turns the tensors into plain Python numbers.
 - **`classes=[0, 67]`** tells YOLO to keep only people and phones, which is faster and avoids
   "dog" or "laptop" noise.
-- **Two confidence bars, as in Mrsad:** people at 0.35 and phones at **0.25**. A phone in a hand
+- **Two confidence bars, as in Marsad:** people at 0.35 and phones at **0.25**. A phone in a hand
   is small and partly hidden, so its scores run lower; a person is big and obvious.
 - **The person count is the multiple-persons check.** Two person boxes in an exam frame mean
   someone else is there.
@@ -1374,7 +1374,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load every model before the first frame (Mrsad: INFERENCE_WARMUP), so a missing file shows
+    # Load every model before the first frame (Marsad: INFERENCE_WARMUP), so a missing file shows
     # up at startup, not when an exam has already begun.
     models = await run_in_threadpool(load_models)
     await run_in_threadpool(load_yolo)
@@ -1432,7 +1432,7 @@ curl http://localhost:8020/examinees
 ---
 
 ### Step 13: The identity decision
-**Goal:** accept, review or reject one face against the enrolled examinees, exactly as Mrsad's
+**Goal:** accept, review or reject one face against the enrolled examinees, exactly as Marsad's
 `decide` does.
 **File:** `proctoring-demo/backend/app/ml/matching.py` (create)
 **Code:**
@@ -1481,7 +1481,7 @@ def decide(candidates: Iterable[Candidate], *, accept: float, review: float, mar
     return Decision("reject", None, None, best.similarity, runner_up, "below review")
 ```
 **Explanation:**
-- **The same three outcomes as Mrsad:**
+- **The same three outcomes as Marsad:**
   - **accept** (≥ 0.47 with a lead of ≥ 0.05 over the next person);
   - **review** (≥ 0.39, or a high score with a too-close runner-up);
   - **reject**.
@@ -1502,11 +1502,11 @@ python -c "from app.ml.matching import Candidate as C, decide; t = dict(accept=0
 ---
 
 ### Step 14: The look-alike rules
-**Goal:** Mrsad's twin rule, two-photo agreement and auto-mark level, as pure functions.
+**Goal:** Marsad's twin rule, two-photo agreement and auto-mark level, as pure functions.
 **File:** `proctoring-demo/backend/app/ml/twins.py` (create)
 **Code:**
 ```python
-"""Mrsad's look-alike rules, as pure functions (no database, no torch).
+"""Marsad's look-alike rules, as pure functions (no database, no torch).
 
 Mirrors marsad/ML/mrsad_ml/recognition/rules/twin_rule.py (review_confirmed_twins),
 photo_agreement.py (two_best_mean, require_agreement) and auto_mark_level.py.
@@ -1565,10 +1565,10 @@ def require_auto_mark_level(decision: Decision, level: float | None) -> Decision
   twins apart, so the identity becomes "uncertain" and nobody is accused.
 - **Two-photo agreement:** a stranger who happens to resemble *one* enrollment photo does not pass
   unless the examinee's **two** best photos agree on average.
-- **The auto-mark level (0.70):** a weak accept is not trusted to *verify* an examinee. Mrsad
+- **The auto-mark level (0.70):** a weak accept is not trusted to *verify* an examinee. Marsad
   applies the same level to exam arrivals (`live_proctoring_service._recognise_arrivals`).
 
-> Mrsad applies the twin rule in attendance only. Its exam arrivals run `decide`, two-photo
+> Marsad applies the twin rule in attendance only. Its exam arrivals run `decide`, two-photo
 > agreement and the level (`marsad/backend/app/features/proctoring/services/live_proctoring_service.py`).
 > The demo applies all three rules to identity, because a wrong-person check without the twin rule
 > would accuse a twin.
@@ -1685,7 +1685,7 @@ def look_alikes(
     return sorted(closest.values(), key=lambda candidate: candidate.similarity, reverse=True)
 ```
 **Explanation:**
-- **`MIN(distance) ... GROUP BY examinee`**: each examinee's **closest** photo, which is Mrsad's
+- **`MIN(distance) ... GROUP BY examinee`**: each examinee's **closest** photo, which is Marsad's
   `MATCH_COMBINE=max`. `1 − MIN(distance)` turns it back into a similarity.
 - **`WHERE model_version = ...`**: vectors from different weights are never compared.
 - **`LIMIT 2`**: the best and the runner-up are all `decide` needs. `limit=None` means `LIMIT NULL`,
@@ -1693,7 +1693,7 @@ def look_alikes(
 - **`%(name)s::int IS NULL OR ...`** is an optional filter in SQL. The casts tell PostgreSQL the
   type of a parameter that might be NULL.
 - **The HNSW index is not used** by the GROUP BY query. An exact scan over tens of examinees is
-  fast and always right, which is Mrsad's choice as well.
+  fast and always right, which is Marsad's choice as well.
 
 **Run / Test:** nobody is enrolled yet, so the search is empty. Check that it runs:
 ```bash
@@ -1716,7 +1716,7 @@ python
 
 ### Step 16: The enrollment endpoint
 **Goal:** 3–5 photos of one examinee in; stored vectors out, or a refusal and nothing stored,
-including Mrsad's "one face, one identity" check, which creates twin pairs.
+including Marsad's "one face, one identity" check, which creates twin pairs.
 **File:** `proctoring-demo/backend/app/services/enrollment.py` (create), `proctoring-demo/backend/app/routers/enrollment.py` (create), `proctoring-demo/backend/app/main.py` (edit)
 **Code:**
 ```python
@@ -1935,7 +1935,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    # Load every model before the first frame (Mrsad: INFERENCE_WARMUP), so a missing file shows
+    # Load every model before the first frame (Marsad: INFERENCE_WARMUP), so a missing file shows
     # up at startup, not when an exam has already begun.
     models = await run_in_threadpool(load_models)
     await run_in_threadpool(load_yolo)
@@ -1983,7 +1983,7 @@ def health() -> dict:
 - **One transaction:** the lock, the look-alike check, the pair rows, the DELETE of old vectors
   and the INSERT of new ones commit together, or a refusal rolls back all of it.
 
-> Mrsad also has a "possible match" tier (≥ 0.39, a confirmation without a reason), stores a
+> Marsad also has a "possible match" tier (≥ 0.39, a confirmation without a reason), stores a
 > SHA-256 of every photo file (`face_photo_hashes`), and audits every blocked or confirmed attempt
 > (`marsad/backend/app/features/enrollment/services/duplicate_service.py`). The demo keeps the two
 > tiers that teach the idea.
@@ -2028,7 +2028,7 @@ rm src/App.css; rm -r src/assets
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-// Port 5190: never collides with Mrsad (5173, 5174) or the attendance demo (5180).
+// Port 5190: never collides with Marsad (5173, 5174) or the attendance demo (5180).
 export default defineConfig({
   plugins: [react()],
   server: { port: 5190, strictPort: true },
@@ -2110,7 +2110,7 @@ export default function App() {
 }
 ```
 **Explanation:**
-- **Vite + React and `react-router` 7**, as in Mrsad's frontend. In v7 everything is imported
+- **Vite + React and `react-router` 7**, as in Marsad's frontend. In v7 everything is imported
   from `react-router`.
 - **`VITE_API_URL`** is read when `npm run dev` starts. Restart after editing `.env`.
 - **`StrictMode`** runs effects twice in development to expose missing cleanup. Every camera and
@@ -2131,7 +2131,7 @@ npm run dev
 **File:** `proctoring-demo/frontend/src/api.js` (create)
 **Code:**
 ```js
-// The one place the frontend learns where the API is (Mrsad: marsad/frontend/src/config/env.js).
+// The one place the frontend learns where the API is (Marsad: marsad/frontend/src/config/env.js).
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8020').replace(/\/+$/, '');
 export const WS_URL = API_URL.replace(/^http/, 'ws'); // http -> ws, https -> wss
 
@@ -2367,7 +2367,7 @@ export function useCamera({ width = 1280, height = 720 } = {}) {
     }
   }, [width, height]);
 
-  /** The current frame as a JPEG Blob (quality 0.92, as in Mrsad), or null if not ready. */
+  /** The current frame as a JPEG Blob (quality 0.92, as in Marsad), or null if not ready. */
   const capture = useCallback(() => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return Promise.resolve(null);
@@ -2612,13 +2612,13 @@ the examinees page.
 
 ### Step 22: Is this the right person
 **Goal:** turn a face into a verdict about *one expected examinee*: `match`, `wrong_person`,
-`unknown` or `uncertain`, using Mrsad's full decision chain.
+`unknown` or `uncertain`, using Marsad's full decision chain.
 **File:** `proctoring-demo/backend/app/services/identity.py` (create)
 **Code:**
 ```python
 """Is the face in front of the camera the examinee who should be sitting this exam?
 
-The decision chain is Mrsad's (decide -> confirmed-twins rule -> two-photo agreement -> auto-mark
+The decision chain is Marsad's (decide -> confirmed-twins rule -> two-photo agreement -> auto-mark
 level; marsad/backend/app/features/attendance/services/live_attendance_service.py, process_frame).
 On top of it, a verdict about ONE expected examinee.
 """
@@ -2722,7 +2722,7 @@ def check_identity(
 - **The twin rule protects an innocent twin:** if Lea and her confirmed twin Maya score 0.66 and
   0.60, the verdict is `uncertain`, not `wrong_person`.
 
-> In Mrsad, identity is checked once, at pre-attendance, and the exam then monitors seats without
+> In Marsad, identity is checked once, at pre-attendance, and the exam then monitors seats without
 > re-identifying anyone (`marsad/backend/app/features/proctoring/services/live_proctoring_service.py`).
 > The periodic re-check is this demo's addition, built from the same decision rules.
 
@@ -2761,7 +2761,7 @@ instructor screens watching an exam.
 """Live alerts for instructor screens: an in-process publish/subscribe hub.
 
 Mirrors marsad/backend/app/core/realtime/hub.py (EventHub). It lives in one process's memory, which
-is why Mrsad runs a SINGLE uvicorn worker (Redis pub/sub is its documented way to scale out).
+is why Marsad runs a SINGLE uvicorn worker (Redis pub/sub is its documented way to scale out).
 """
 
 import asyncio
@@ -2821,7 +2821,7 @@ hub = AlertHub()  # one hub for the whole app
 - **Bounded queues** (200): a screen that stops reading loses old events instead of growing
   memory forever.
 - **In memory only**: two uvicorn workers would mean two hubs that cannot see each other. Run one
-  worker, like Mrsad.
+  worker, like Marsad.
 
 **Run / Test:**
 ```bash
@@ -2854,7 +2854,7 @@ post-exam report as a live query.
 """Exams: start, list, read, end, and the post-exam report.
 
 Mirrors marsad/backend/app/features/proctoring/services/exam_lifecycle_service.py (start_exam,
-end_exam) and Mrsad's reporting rule: a report is a query, never a stored document
+end_exam) and Marsad's reporting rule: a report is a query, never a stored document
 (marsad/backend/app/features/reporting/).
 """
 
@@ -2966,7 +2966,7 @@ def report(exam_id: int) -> dict:
     finished = exam["ended_at"] or datetime.now(UTC)
     return {
         "exam": exam,
-        "provisional": exam["status"] != "ended",  # Mrsad marks a running exam's report the same way
+        "provisional": exam["status"] != "ended",  # Marsad marks a running exam's report the same way
         "duration_seconds": round((finished - exam["started_at"]).total_seconds()),
         "counts": counts,
         "violations": violations,
@@ -2977,7 +2977,7 @@ def report(exam_id: int) -> dict:
   it is refused before it starts.
 - **`status <> 'ended'` in the `UPDATE`** makes ending race-free: two clicks, one end.
 - **A report is a query, never a document.** Nothing is saved as "the report". It is computed
-  from the rows every time, so a review done tomorrow appears in it at once. This is Mrsad's rule
+  from the rows every time, so a review done tomorrow appears in it at once. This is Marsad's rule
   for every report.
 - **`provisional`**: a report of a running exam is incomplete by nature, and it says so instead
   of looking final.
@@ -3092,7 +3092,7 @@ logger = logging.getLogger("uvicorn.error")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     hub.bind_loop(asyncio.get_running_loop())  # live alerts are delivered on this loop
-    # Load every model before the first frame (Mrsad: INFERENCE_WARMUP), so a missing file shows
+    # Load every model before the first frame (Marsad: INFERENCE_WARMUP), so a missing file shows
     # up at startup, not when an exam has already begun.
     models = await run_in_threadpool(load_models)
     await run_in_threadpool(load_yolo)
@@ -3164,7 +3164,7 @@ forgiven, and after a violation the same condition stays quiet for a while.
 """Persistence, gap tolerance and cooldown: when a condition becomes a violation.
 
 Mirrors marsad/ML/mrsad_ml/proctoring/tracking/proctoring_watcher.py (ProctoringWatcher) and
-watched_condition.py. Mrsad keys a condition by (student, kind) because a room has many seats;
+watched_condition.py. Marsad keys a condition by (student, kind) because a room has many seats;
 with one examinee per exam the kind alone is enough.
 """
 
@@ -3250,14 +3250,14 @@ class Watcher:
 ```
 **Explanation:**
 - **Persistence (the duration):** a phone visible in one frame might be a mis-detection, but a
-  phone visible for 3 seconds is worth a look. Mrsad's durations are 25 s for a face not visible
+  phone visible for 3 seconds is worth a look. Marsad's durations are 25 s for a face not visible
   (people look down at their paper), 6 s for multiple persons, and 3 s for a phone.
 - **Gap tolerance (5 s):** detectors flicker. A phone seen at seconds 0, 1, 3 and 4 (missed at 2)
   is still one phone, not two short ones.
 - **Cooldown (60 s):** after a violation closes, the same kind is ignored for a minute, so a
   student fiddling with a phone produces one violation, not twenty.
 - **`started_at` is kept from the first sighting**, so the violation records when it really began.
-- **Pure logic with explicit `now`:** you can test it with invented timestamps, as below. Mrsad
+- **Pure logic with explicit `now`:** you can test it with invented timestamps, as below. Marsad
   tests its watcher the same way.
 
 **Run / Test:** a phone seen from second 0 to 3, gone, then back at second 10:
@@ -3313,7 +3313,7 @@ def frame_observations(
         observations["phone_detected"] = max(phone.confidence for phone in phones)
     if not people:
         # Nobody in the seat: "face not visible" and "multiple persons" say nothing about an empty
-        # chair (Mrsad's rule: an empty seat produces nothing).
+        # chair (Marsad's rule: an empty seat produces nothing).
         return observations
     person_confidence = max(person.confidence for person in people)
     # A face "belongs" to a person when more than half of the face box lies inside the person box.
@@ -3337,7 +3337,7 @@ def frame_observations(
 - **Confidence** is the score *behind* the condition: the person box's confidence for the first
   two, YOLO's phone confidence, and the identity score for wrong person.
 
-> In Mrsad every check is per **seat zone** in a shared room (`seat_checks.py`). A phone inside an
+> In Marsad every check is per **seat zone** in a shared room (`seat_checks.py`). A phone inside an
 > empty seat produces nothing, and a phone outside every seat is reported with no student. With one
 > examinee and the whole frame as the seat, the demo simply reports any phone.
 
@@ -3373,7 +3373,7 @@ other kind of name.
 ```python
 """Snapshots: the frame that confirmed a violation, saved as a JPEG under a random 128-bit name.
 
-Mrsad stores a short video clip instead (marsad/backend/app/features/proctoring/clips/). Two of its
+Marsad stores a short video clip instead (marsad/backend/app/features/proctoring/clips/). Two of its
 storage rules are kept here (repositories/clip_file_storage.py): the database holds only a random
 key, and a key of any other shape is refused before it can touch the filesystem.
 """
@@ -3417,7 +3417,7 @@ python -c "from PIL import Image; from app.services.snapshots import save_snapsh
 safety check working. Delete the grey test file from `backend/snapshots/`.
 **⚠️ Common mistakes:**
 - Storing the image in the database as a `BYTEA` column: it works, but it bloats every backup and
-  every query that touches the table. Store a key and keep the files apart, as Mrsad does.
+  every query that touches the table. Store a key and keep the files apart, as Marsad does.
 
 ---
 
@@ -3463,7 +3463,7 @@ def send_email(*, to: str, subject: str, body: str) -> None:
 ```
 **Explanation:**
 - **Two outcomes: it returns (sent) or raises `EmailError` (not sent),** the same contract as
-  Mrsad's channels. Nothing is ever silently "sent".
+  Marsad's channels. Nothing is ever silently "sent".
 - **Local testing** uses `aiosmtpd`, which prints messages instead of delivering them.
 - **Gmail:**
   1. turn on 2-Step Verification;
@@ -3491,7 +3491,7 @@ instructor **once** for that exam, logged whether it worked or not.
 ```python
 """The violation threshold email: once per exam, when model-raised violations reach the threshold.
 
-The pattern is Mrsad's outbox (marsad/backend/app/core/notifications/outbox.py): decide and log
+The pattern is Marsad's outbox (marsad/backend/app/core/notifications/outbox.py): decide and log
 inside a transaction, deliver after the commit, record sent or failed with the reason.
 """
 
@@ -3568,9 +3568,9 @@ def maybe_send_threshold_email(exam_id: int) -> dict | None:
   not a silent skip.
 - **What the email contains:** counts and a link to the report page, **never the snapshots**.
 
-> **Mrsad deliberately does not do this.** Its live proctoring alerts and evidence clips are
+> **Marsad deliberately does not do this.** Its live proctoring alerts and evidence clips are
 > in-platform only and are never emailed or sent by WhatsApp (root `CLAUDE.md`, invariant 3:
-> "push vs pull"). The demo adds the email because you asked for it, and keeps the part of Mrsad's
+> "push vs pull"). The demo adds the email because you asked for it, and keeps the part of Marsad's
 > rule that matters most: no image of the examinee ever leaves the server.
 
 **Run / Test:** this runs from the live loop in Step 31. Check the import:
@@ -3699,7 +3699,7 @@ def process_frame(exam_id: int, data: bytes) -> FrameResult:
         faces = find_faces(image, embed=check_now)
         objects = detect_objects(image)
 
-        # 1. Identity (Mrsad: pre-attendance recognition; here also re-checked while monitoring).
+        # 1. Identity (Marsad: pre-attendance recognition; here also re-checked while monitoring).
         if check_now and faces:
             largest = max(faces, key=lambda face: area(face.box))  # the person nearest the camera
             with get_conn() as conn:
@@ -3723,7 +3723,7 @@ def process_frame(exam_id: int, data: bytes) -> FrameResult:
                         status = "monitoring"
                         events.append({"type": "exam.verified", "confidence": round(check.decision.similarity, 3), "at": now.isoformat()})
 
-        # 2. The checks, through the watcher (Mrsad: _watch_seats).
+        # 2. The checks, through the watcher (Marsad: _watch_seats).
         if status == "monitoring":
             observations = frame_observations(
                 faces=[face.box for face in faces],
@@ -3795,7 +3795,7 @@ def process_frame(exam_id: int, data: bytes) -> FrameResult:
 ```
 **Explanation:**
 - **One decode, two detectors:** the JPEG is decoded once, then MTCNN (faces) and YOLO (people,
-  phones) both look at it. Mrsad's `ProctoringPipeline.scene` does the same.
+  phones) both look at it. Marsad's `ProctoringPipeline.scene` does the same.
 - **Faces are embedded only when needed:** every frame while verifying, then every
   `IDENTITY_CHECK_SECONDS` (5 s). The other frames only need face boxes, which makes them roughly
   twice as fast.
@@ -3807,7 +3807,7 @@ def process_frame(exam_id: int, data: bytes) -> FrameResult:
   `wrong_person` condition stays visible on every frame in between. Otherwise the 5-second gap
   would look like "the condition stopped".
 - **Order of writes:** the violation row is committed first, then the events are published (in
-  Step 32), then the email check runs. Mrsad orders it the same way: "the live alert never waits
+  Step 32), then the email check runs. Marsad orders it the same way: "the live alert never waits
   for a clip".
 - **`live.lock`** keeps one exam's frames in order, even with two cameras. Frames of different
   exams still run in parallel.
@@ -3852,7 +3852,7 @@ router = APIRouter()
 
 
 def _origin_allowed(websocket: WebSocket) -> bool:
-    # CORS does not protect WebSockets, so the server checks the page's Origin itself, as Mrsad
+    # CORS does not protect WebSockets, so the server checks the page's Origin itself, as Marsad
     # does (marsad/backend/app/core/realtime/protocol.py). Command-line probes send no Origin.
     origin = websocket.headers.get("origin")
     return origin is None or origin in config.CORS_ORIGINS
@@ -3887,7 +3887,7 @@ async def exam_camera(websocket: WebSocket, exam_id: int) -> None:
             for event in result.events:  # committed already: now announce them
                 hub.publish(exam_id, event)
             hub.publish(exam_id, result.summary)
-            # The examinee's screen learns only the phase, never the alerts. Mrsad tells a camera
+            # The examinee's screen learns only the phase, never the alerts. Marsad tells a camera
             # device the status, never the events.
             await websocket.send_json({"type": "ack", "status": result.status})
     except WebSocketDisconnect:
@@ -3941,7 +3941,7 @@ logger = logging.getLogger("uvicorn.error")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     hub.bind_loop(asyncio.get_running_loop())  # live alerts are delivered on this loop
-    # Load every model before the first frame (Mrsad: INFERENCE_WARMUP), so a missing file shows
+    # Load every model before the first frame (Marsad: INFERENCE_WARMUP), so a missing file shows
     # up at startup, not when an exam has already begun.
     models = await run_in_threadpool(load_models)
     await run_in_threadpool(load_yolo)
@@ -4040,13 +4040,13 @@ if __name__ == "__main__":
     main()
 ```
 **Explanation:**
-- **The camera socket** is the same ack protocol as Mrsad's `/ws/camera`: one frame in flight, the
+- **The camera socket** is the same ack protocol as Marsad's `/ws/camera`: one frame in flight, the
   next sent only after the ack, so a slow CPU means fewer frames, never a backlog.
 - **`run_in_threadpool(process_frame, ...)`**: detection, embedding and the database all block, so
   they run on a worker thread while the event loop keeps every other socket alive.
 - **The examinee's ack carries only `status`** (`verifying` or `monitoring`), never the events.
   Being shown "Phone visible!" live would turn monitoring into a game of avoiding the detector, and
-  Mrsad never shows proctoring events to students.
+  Marsad never shows proctoring events to students.
 - **The alerts socket** waits on two things at once: the next event from the hub, *or* the screen
   disconnecting. Without the second, a closed tab would keep a coroutine waiting until the next
   event.
@@ -4180,7 +4180,7 @@ export function openAlertStream({ examId, onEvent, onStatus }) {
 ```
 ```js
 // proctoring-demo/frontend/src/labels.js
-// Neutral words only: a flag is something to look at, never a verdict. Mrsad's UI is tested so
+// Neutral words only: a flag is something to look at, never a verdict. Marsad's UI is tested so
 // that it never says "cheat", "violation" or "caught".
 export const KIND_LABELS = {
   face_not_visible: 'Face not visible',
@@ -4202,7 +4202,7 @@ export function kindLabel(kind) {
 }
 ```
 **Explanation:**
-- **`openExamCamera`** is the same back-pressure loop as Mrsad's camera: send, wait for the ack,
+- **`openExamCamera`** is the same back-pressure loop as Marsad's camera: send, wait for the ack,
   pause 400 ms, send again.
 - **`openAlertStream` reconnects** with exponential backoff, so a monitor that lost Wi-Fi for a
   moment comes back by itself. `attempt` resets when the server says `ready`.
@@ -4330,7 +4330,7 @@ export default function ExamsPage() {
 ```
 ```jsx
 // proctoring-demo/frontend/src/pages/ExamCameraPage.jsx
-// The examinee's page. It shows the phase only, never the flags (Mrsad: proctoring events are never
+// The examinee's page. It shows the phase only, never the flags (Marsad: proctoring events are never
 // shown to a student, and a camera device is told only the status).
 import { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
@@ -4776,7 +4776,7 @@ logger = logging.getLogger("uvicorn.error")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     hub.bind_loop(asyncio.get_running_loop())  # live alerts are delivered on this loop
-    # Load every model before the first frame (Mrsad: INFERENCE_WARMUP), so a missing file shows
+    # Load every model before the first frame (Marsad: INFERENCE_WARMUP), so a missing file shows
     # up at startup, not when an exam has already begun.
     models = await run_in_threadpool(load_models)
     await run_in_threadpool(load_yolo)
@@ -4821,7 +4821,7 @@ def health() -> dict:
 - **The snapshot is served by the API**, looked up by flag id, with `Cache-Control: no-store`. The
   random key never reaches the browser.
 
-> Mrsad serves evidence only to the flagged student's own instructor and the university's
+> Marsad serves evidence only to the flagged student's own instructor and the university's
 > directors. The token goes in the `Authorization` header, and every request that serves bytes is
 > logged in `proctoring_clip_access_log`
 > (`marsad/backend/app/features/proctoring/clips/routes/clip_routes.py`). The demo has no accounts,
@@ -5102,7 +5102,7 @@ cos(a, c) = 0                        -> unrelated;    a <=> c = 1.00
 - **FAR** (false accept rate) is how often two different people score above a threshold;
   **FRR** (false reject rate) is how often the same person scores below it.
 - Raising the threshold lowers FAR and raises FRR.
-- Mrsad measured stock VGGFace2 on aligned LFW (`marsad/docs/ml.md`) and set:
+- Marsad measured stock VGGFace2 on aligned LFW (`marsad/docs/ml.md`) and set:
   - **`MATCH_ACCEPT` = 0.47** at FAR = 0.1% (TAR 93.4%);
   - **`MATCH_REVIEW` = 0.39** at FAR = 1% (TAR 94.5%).
 - The fine-tuned ArcFace checkpoint reached only 53.3% TAR at FAR 0.1%, so stock is in use.
@@ -5161,12 +5161,12 @@ watcher   new  1s  (gap) 3s=>OPEN                        CLOSE  quiet... new
 ### Containment vs IoU
 A face box of 30×40 inside a person box of 100×200: IoU = 1200 / 20000 = 0.06, but containment =
 1200 / 1200 = **1.0**. The question is "is this face inside that person?", so containment is the
-right measure. IoU (used by the person tracker in Mrsad) is for comparing two boxes of the *same*
+right measure. IoU (used by the person tracker in Marsad) is for comparing two boxes of the *same*
 kind.
 
 ### YOLO confidence bars
 Each detection has a confidence. A lower bar finds more real phones (higher recall) and more
-phone-shaped objects (lower precision). Mrsad's 0.25 for phones and 0.35 for people reflect that a
+phone-shaped objects (lower precision). Marsad's 0.25 for phones and 0.35 for people reflect that a
 real phone is small and often half hidden, so its scores are lower. Persistence then filters the
 extra false positives.
 
@@ -5180,34 +5180,34 @@ JPEG ──decode──► PIL RGB (H, W, 3)
 
 ## Practice exercises
 
-1. **Looking away** (Mrsad has no such check). Using the five MTCNN landmarks of `Face.landmarks`:
+1. **Looking away** (Marsad has no such check). Using the five MTCNN landmarks of `Face.landmarks`:
    - estimate the head's yaw as `(nose_x − (left_eye_x + right_eye_x)/2) / (right_eye_x − left_eye_x)`;
    - add a `looking_away` condition when its absolute value stays above 0.35 for 8 s;
    - add it to the schema's `CHECK`, `default_durations`, `labels.js` and `KIND_LABELS`.
-2. **An empty seat.** Mrsad ignores an empty seat on purpose. Add an `examinee_absent` condition
+2. **An empty seat.** Marsad ignores an empty seat on purpose. Add an `examinee_absent` condition
    when there are no people for 20 s, and decide whether it should be a flag at all.
 3. **The moment it began.** The snapshot is the frame that *confirmed* a flag, seconds after it
    began. Keep the last 5 s of frames in a `collections.deque` (bounded by time and bytes), and
-   save the frame closest to `started_at` as well, like Mrsad's ring buffer for clips.
+   save the frame closest to `started_at` as well, like Marsad's ring buffer for clips.
 4. **A short clip instead of a snapshot.** Encode the buffered frames around a flag into an MP4 with
-   `imageio-ffmpeg` (Mrsad's choice), at 5 fps, from 5 s before the start to 5 s after the end.
+   `imageio-ffmpeg` (Marsad's choice), at 5 fps, from 5 s before the start to 5 s after the end.
 5. **Seat zones.** Allow two examinees in one camera:
-   - anchor each one's seat to the person box containing their face (`seat_box_for_face` in Mrsad);
+   - anchor each one's seat to the person box containing their face (`seat_box_for_face` in Marsad);
    - run the checks per seat.
 6. **Protect the snapshots.**
    - Add a simple instructor token (a long random value in `.env`).
    - Require it in an `Authorization` header on `/violations/*`.
-   - Fetch the image with `fetch` and show it through `URL.createObjectURL`, as Mrsad's clip
+   - Fetch the image with `fetch` and show it through `URL.createObjectURL`, as Marsad's clip
      player does.
 7. **Retention.** Delete snapshot files (then the key) 7 days after a flag is dismissed and 90 days
-   otherwise, with a periodic task. Those are Mrsad's clip retention defaults.
+   otherwise, with a periodic task. Those are Marsad's clip retention defaults.
 8. **Tune the durations honestly.** Record a 10-minute session where nothing wrong happens, count
    the false flags at each setting, and plot false flags against the duration.
 9. **YOLOv8n vs YOLO11n.** Set `YOLO_WEIGHTS=yolov8n.pt` and compare frames per second and how
    reliably a held phone is found.
-10. **Grace window.** Like Mrsad: if the examinee is not recognised within `GRACE_MINUTES`, mark
+10. **Grace window.** Like Marsad: if the examinee is not recognised within `GRACE_MINUTES`, mark
     the exam `absent` and email the examinee.
-11. **Pair a second camera** with a one-time code (Mrsad's `POST /api/exams/pair`), streaming into
+11. **Pair a second camera** with a one-time code (Marsad's `POST /api/exams/pair`), streaming into
     the same exam from a phone.
 
 ## Troubleshooting
@@ -5220,7 +5220,7 @@ JPEG ──decode──► PIL RGB (H, W, 3)
 | `could not open extension control file ... vector.control` | pgvector is not installed for this PostgreSQL (Step 2). |
 | `vector type not found in the database` | The schema of Step 3 was not run in the database named in `DATABASE_URL`. |
 | `torch.__version__` shows `+cu…` and a 2 GB download | Ultralytics was installed before the CPU torch. Recreate the venv in the order of Step 4. |
-| CUDA vs CPU | This demo is CPU-only, like Mrsad, so `torch.cuda.is_available()` is `False`, as expected. A GPU needs the CUDA wheels and moving the models and tensors to `cuda`. Not needed for one webcam. |
+| CUDA vs CPU | This demo is CPU-only, like Marsad, so `torch.cuda.is_available()` is `False`, as expected. A GPU needs the CUDA wheels and moving the models and tensors to `cuda`. Not needed for one webcam. |
 | Slow: under 1 frame per second | Each frame runs two detectors. Lower `YOLO_IMAGE_SIZE` to 480; raise `IDENTITY_CHECK_SECONDS` to 10; use `useCamera({ width: 640, height: 480 })` on the camera page; set `TORCH_THREADS` to your physical core count. |
 | Stuck on "checking that you are the registered examinee" | The verdict is `uncertain` or `unknown`. Re-enroll with webcam photos in the same light, or look at the scores with Step 22's test. |
 | The phone is never flagged | YOLO does not see it (Step 11 test): hold it upright, screen or back to the camera. |
@@ -5230,37 +5230,37 @@ JPEG ──decode──► PIL RGB (H, W, 3)
 | No email | Read `SELECT * FROM notifications_log;`, where the reason is stored. Is aiosmtpd running, and is `INSTRUCTOR_EMAIL` set? |
 | The VGGFace2 or YOLO download fails | Download the files by hand (Step 8, common mistakes). |
 
-## What I could not find in Mrsad or had to choose
+## What I could not find in Marsad or had to choose
 
-- **There is no looking-away check in Mrsad,** and no wrong-person check during monitoring.
-  - Mrsad's checks are exactly face not visible, multiple persons and phone, plus the instructor's
+- **There is no looking-away check in Marsad,** and no wrong-person check during monitoring.
+  - Marsad's checks are exactly face not visible, multiple persons and phone, plus the instructor's
     Flag incident.
   - Identity is checked at pre-attendance only.
   - The demo's `wrong_person` check and `PROCTOR_WRONG_PERSON_SECONDS` / `IDENTITY_CHECK_SECONDS`
-    are my additions, built from Mrsad's decision rules. Looking away is a practice exercise.
-- **Mrsad's exam arrivals do not apply the confirmed-twins rule** (only attendance does). The demo
+    are my additions, built from Marsad's decision rules. Looking away is a practice exercise.
+- **Marsad's exam arrivals do not apply the confirmed-twins rule** (only attendance does). The demo
   applies it to identity, because otherwise a twin could be flagged as the wrong person.
-- **Mrsad runs YOLO11n, not YOLOv8.** YOLOv8 works by changing `YOLO_WEIGHTS`.
-- **Mrsad stores evidence clips, not snapshots, and never emails proctoring alerts or evidence.**
+- **Marsad runs YOLO11n, not YOLOv8.** YOLOv8 works by changing `YOLO_WEIGHTS`.
+- **Marsad stores evidence clips, not snapshots, and never emails proctoring alerts or evidence.**
   The snapshots and the threshold email are the demo's, as requested. The email carries no image.
-- **Mrsad's checks are per seat zone** in a shared room. The demo uses the whole frame as one seat.
-  One difference follows: Mrsad ignores a phone in an empty seat, while the demo reports any phone.
-- **An observation, not verified:** Mrsad's `YoloObjectDetector.detect` passes an RGB numpy array to
+- **Marsad's checks are per seat zone** in a shared room. The demo uses the whole frame as one seat.
+  One difference follows: Marsad ignores a phone in an empty seat, while the demo reports any phone.
+- **An observation, not verified:** Marsad's `YoloObjectDetector.detect` passes an RGB numpy array to
   Ultralytics. Ultralytics documents numpy input as BGR (OpenCV's order). The demo passes the PIL
-  image instead, which Ultralytics converts itself. It may be worth checking in Mrsad whether that
+  image instead, which Ultralytics converts itself. It may be worth checking in Marsad whether that
   channel swap affects phone detection.
 - **No accounts:** the demo has no instructor login. Anyone who can reach port 8020 can review flags
-  and see snapshots. Mrsad restricts both to the student's instructor and directors, and logs every
+  and see snapshots. Marsad restricts both to the student's instructor and directors, and logs every
   access to evidence.
-- **Chosen by me, not taken from Mrsad:**
+- **Chosen by me, not taken from Marsad:**
   - the ports (8020, 5190);
   - `SERIAL` ids;
   - the `verifying` phase instead of a roster's pre-attendance with a grace window;
   - the in-process threading model;
   - `smtplib`;
   - the pinned versions of `psycopg` (3.2.10), `python-dotenv` (1.1.1) and `aiosmtpd` (1.4.6), and
-    the pgvector build tag v0.8.1. Ultralytics 8.4.155 is the version in Mrsad's working
-    environment, and every other pin is Mrsad's.
+    the pgvector build tag v0.8.1. Ultralytics 8.4.155 is the version in Marsad's working
+    environment, and every other pin is Marsad's.
 - **What was verified before handing this over:**
   - all 32 Python code blocks compile;
   - all 18 JavaScript/JSX blocks parse (esbuild);

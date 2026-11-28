@@ -1,6 +1,6 @@
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
 
-import { MRSAD_LOGO_URL } from '../../../config/env.js';
+import { MARSAD_LOGO_URL } from '../../../config/env.js';
 import { useAuth } from '../../../shared/auth/context.js';
 import { Footer } from '../../../shared/layout/Footer.jsx';
 import { HeaderBar } from '../../../shared/layout/HeaderBar.jsx';
@@ -13,7 +13,7 @@ const NAV = [
 ];
 
 // The Platform Admin console: the same header, colours and container as the university pages,
-// with Mrsad's own logo (the console belongs to no university) and its two pages.
+// with Marsad's own logo (the console belongs to no university) and its two pages.
 export function AdminShell() {
   const { status, signOut } = useAuth();
   const account = useMyAccount(status === 'admin');
@@ -29,8 +29,8 @@ export function AdminShell() {
       <a className="skip-link" href="#main-content">Skip to content</a>
       <HeaderBar
         brand={
-          <span className="brand-mrsad">
-            <img src={MRSAD_LOGO_URL} alt="Mrsad" width="84" height="40" />
+          <span className="brand-marsad">
+            <img src={MARSAD_LOGO_URL} alt="Marsad" width="84" height="40" />
             <span className="brand-tag">Platform</span>
           </span>
         }

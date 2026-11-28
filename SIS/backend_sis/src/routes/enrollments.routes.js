@@ -31,7 +31,7 @@ export function enrollmentsRoutes({ prisma }) {
     res.json(enrollments.map((e) => e.student_id));
   });
 
-  // Full enrollment records including drops — used by the SIS admin UI and Mrsad's sync.
+  // Full enrollment records including drops — used by the SIS admin UI and Marsad's sync.
   router.get('/sections/:id/enrollments', async (req, res) => {
     const sectionId = idParam(req, 'id', 'Section');
     requireAnyCredential(req);
@@ -80,12 +80,12 @@ export function enrollmentsRoutes({ prisma }) {
   });
 
   /**
-   * Spec §3.5 — the ONLY write operation Mrsad may call against the SIS (drop decision, §4.6).
+   * Spec §3.5 — the ONLY write operation Marsad may call against the SIS (drop decision, §4.6).
    * Marks the enrollment status="dropped". Idempotent: an already-dropped enrollment returns 200.
    *
    * Authorization (always requires the acting user's token):
-   *   - a director of the section's university (SIS admin UI, or via Mrsad), or
-   *   - the instructor assigned to this section, only together with Mrsad's service key —
+   *   - a director of the section's university (SIS admin UI, or via Marsad), or
+   *   - the instructor assigned to this section, only together with Marsad's service key —
    *     instructors have no direct write access to the SIS otherwise.
    */
   router.delete('/sections/:id/roster/:studentId', async (req, res) => {
@@ -97,7 +97,7 @@ export function enrollmentsRoutes({ prisma }) {
     if (user.university_id !== section.course.university_id) throw forbidden();
     if (user.role === 'instructor') {
       if (!req.auth.service) {
-        throw forbidden('Instructors can only drop students through Mrsad');
+        throw forbidden('Instructors can only drop students through Marsad');
       }
       const instructor = await prisma.instructor.findUnique({ where: { user_id: user.id } });
       if (!instructor || section.instructor_id !== instructor.id) {

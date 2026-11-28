@@ -257,7 +257,7 @@ export function StudentEnrollment({ row }) {
             setConfirmRemoval(false);
           }}
         >
-          Mrsad will need a new enrollment before it can recognize this student again.
+          Marsad will need a new enrollment before it can recognize this student again.
         </ConfirmAction>
       )}
     </>

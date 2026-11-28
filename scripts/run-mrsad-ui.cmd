@@ -1,7 +1,7 @@
 @echo off
-title Mrsad dev - Mrsad UI :5174
+title Marsad dev - Marsad UI :5174
 cd /d "%~dp0..\marsad\frontend"
 call npm run dev
 echo.
-echo The Mrsad UI has stopped.
+echo The Marsad UI has stopped.
 pause

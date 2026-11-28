@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
-// The tab icon is the Mrsad mark by default (login page, platform admin). While a university
-// user is signed in it shows their university's logo, and goes back to the Mrsad mark when the
+// The tab icon is the Marsad mark by default (login page, platform admin). While a university
+// user is signed in it shows their university's logo, and goes back to the Marsad mark when the
 // header unmounts (sign-out).
 export function useFavicon(href) {
   useEffect(() => {

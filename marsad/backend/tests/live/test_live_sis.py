@@ -63,7 +63,7 @@ async def live() -> AsyncIterator[Live]:
 
 
 async def expected_counts(university_id: str) -> dict[str, int]:
-    """Counts read straight from the SIS API, independent of Mrsad's sync code."""
+    """Counts read straight from the SIS API, independent of Marsad's sync code."""
     headers = {"X-Service-Key": SERVICE_KEY}
     async with httpx.AsyncClient(base_url=SIS_URL, headers=headers) as sis:
 

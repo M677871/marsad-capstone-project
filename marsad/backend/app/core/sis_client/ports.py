@@ -13,7 +13,7 @@ from app.core.sis_client.client import (
 
 
 class SISDirectory(Protocol):
-    """The spec §3.5 reads: a university and the reference data Mrsad mirrors from it."""
+    """The spec §3.5 reads: a university and the reference data Marsad mirrors from it."""
 
     async def get_university(self, university_id: str) -> SISUniversity: ...
 
@@ -35,7 +35,7 @@ class SISDirectory(Protocol):
 
 
 class SISRosterWriter(Protocol):
-    """The ONLY write Mrsad makes to the SIS: dropping a student after an instructor's Yes."""
+    """The ONLY write Marsad makes to the SIS: dropping a student after an instructor's Yes."""
 
     async def drop_enrollment(
         self, section_id: str, student_id: str, *, acting_user_token: str

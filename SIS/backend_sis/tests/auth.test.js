@@ -29,7 +29,7 @@ describe('POST /auth/login', () => {
     const { body: keyBody } = await request(ctx.app).get('/auth/public-key');
     expect(keyBody.publicKey).toContain('BEGIN PUBLIC KEY');
 
-    // Verify exactly the way Mrsad will: RS256 only, issuer and the "mrsad" audience.
+    // Verify exactly the way Marsad will: RS256 only, issuer and the "mrsad" audience.
     const claims = jwt.verify(res.body.token, keyBody.publicKey, {
       algorithms: ['RS256'],
       issuer: 'mrsad-mock-sis',

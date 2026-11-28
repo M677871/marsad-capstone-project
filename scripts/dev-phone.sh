@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =================================================================================================
-# scripts/dev-phone.sh: run Mrsad locally and open it on a phone (iPhone or any other) over the
+# scripts/dev-phone.sh: run Marsad locally and open it on a phone (iPhone or any other) over the
 # same Wi-Fi network.
 #
 # HOW TO RUN (any teammate, right after `git pull`):
@@ -21,12 +21,12 @@
 # OPTIONAL SETTINGS (environment variables; the defaults are the normal dev ports):
 #
 #     LAN_IP=192.168.1.50 bash scripts/dev-phone.sh   # use this address instead of detecting one
-#     UI_PORT=5174  API_PORT=8000  SIS_PORT=4000      # ports for the UI, the Mrsad API, the SIS
+#     UI_PORT=5174  API_PORT=8000  SIS_PORT=4000      # ports for the UI, the Marsad API, the SIS
 #     bash scripts/dev-phone.sh --open                # extra arguments go to the Vite dev server
 #
 # WHAT IT STARTS: the two databases (Docker, exactly as start.sh does), the SIS API (reused if one
-# is already running), the Mrsad API and the Mrsad UI. The last two listen on every network
-# interface, so the phone can reach them. The SIS UI is not started: the phone only needs Mrsad.
+# is already running), the Marsad API and the Marsad UI. The last two listen on every network
+# interface, so the phone can reach them. The SIS UI is not started: the phone only needs Marsad.
 # Everything this script started is stopped by Ctrl+C. The databases keep running, as with
 # stop.sh.
 #
@@ -230,7 +230,7 @@ echo "Starting the databases..."
 docker compose -f "$ROOT/SIS/docker-compose.yml" up -d >/dev/null 2>&1 \
   || fail "the SIS database did not start: docker compose -f SIS/docker-compose.yml up -d"
 docker compose -f "$ROOT/marsad/docker-compose.yml" up -d >/dev/null 2>&1 \
-  || fail "the Mrsad database did not start: docker compose -f marsad/docker-compose.yml up -d"
+  || fail "the Marsad database did not start: docker compose -f marsad/docker-compose.yml up -d"
 for db in mock-sis-db mrsad-db; do
   for _ in $(seq 1 60); do docker exec "$db" pg_isready -q >/dev/null 2>&1 && break; sleep 1; done
   docker exec "$db" pg_isready -q >/dev/null 2>&1 || fail "the $db container did not become ready"
@@ -244,7 +244,7 @@ done
 #
 # Binding: a server that listens on 127.0.0.1 (localhost) can only be reached from this computer.
 # Listening on 0.0.0.0 means "every network interface", which includes the Wi-Fi one. That is
-# what lets the phone in. The Mrsad API gets --host 0.0.0.0, and Vite gets --host 0.0.0.0.
+# what lets the phone in. The Marsad API gets --host 0.0.0.0, and Vite gets --host 0.0.0.0.
 #
 # (Step 6 below installs the clean-up before step 7 starts anything.)
 #
@@ -327,7 +327,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 # ---- 7. Start the servers --------------------------------------------------------------------------------
-# The SIS API. Mrsad's backend calls it server-to-server on this computer, so it never needs to be
+# The SIS API. Marsad's backend calls it server-to-server on this computer, so it never needs to be
 # reachable from the phone. If one is already running (from start.sh, say), reuse it, and leave
 # it running afterwards. `node src/server.js` is `npm start` without the npm wrapper (plain node,
 # not --watch; see README "Running it").
@@ -339,28 +339,28 @@ else
   wait_for "http://localhost:$SIS_PORT/health" 60 || fail "the SIS API did not answer on :$SIS_PORT (see the [sis] lines above)"
 fi
 
-# The Mrsad API: one uvicorn worker (the app keeps state in memory and must run as one process),
+# The Marsad API: one uvicorn worker (the app keeps state in memory and must run as one process),
 # listening on all interfaces. PYTHONUNBUFFERED makes its log lines appear at once.
-echo "Starting the Mrsad API on 0.0.0.0:$API_PORT..."
+echo "Starting the Marsad API on 0.0.0.0:$API_PORT..."
 start_server api "$API_PORT" marsad/backend env \
   PYTHONUNBUFFERED=1 \
   CORS_ORIGINS="http://localhost:$UI_PORT,http://$LAN_IP:$UI_PORT" \
   SIS_BASE_URL="http://localhost:$SIS_PORT" \
   "$PYTHON" -m uvicorn app.main:app --host 0.0.0.0 --port "$API_PORT" --workers 1
 
-# The Mrsad UI: Vite's dev server, called through node directly (no npx or npm wrapper). --host
+# The Marsad UI: Vite's dev server, called through node directly (no npx or npm wrapper). --host
 # 0.0.0.0 opens it to the network. --strictPort fails rather than silently moving to another
 # port the phone would not know. --clearScreen false keeps Vite from wiping the address printed
 # at the end. Any arguments given to this script are added last.
-echo "Starting the Mrsad UI on 0.0.0.0:$UI_PORT..."
+echo "Starting the Marsad UI on 0.0.0.0:$UI_PORT..."
 start_server ui "$UI_PORT" marsad/frontend env \
   VITE_MRSAD_API_URL="http://$LAN_IP:$API_PORT" \
   node node_modules/vite/bin/vite.js --host 0.0.0.0 --port "$UI_PORT" --strictPort --clearScreen false \
   ${VITE_ARGS[@]+"${VITE_ARGS[@]}"}
 
-wait_for "http://localhost:$UI_PORT/" 60 || fail "the Mrsad UI did not answer on :$UI_PORT (see the [ui] lines above)"
-echo "Waiting for the Mrsad API (loading face recognition can take a minute)..."
-wait_for "http://localhost:$API_PORT/api/health" 180 || fail "the Mrsad API did not answer on :$API_PORT (see the [api] lines above)"
+wait_for "http://localhost:$UI_PORT/" 60 || fail "the Marsad UI did not answer on :$UI_PORT (see the [ui] lines above)"
+echo "Waiting for the Marsad API (loading face recognition can take a minute)..."
+wait_for "http://localhost:$API_PORT/api/health" 180 || fail "the Marsad API did not answer on :$API_PORT (see the [api] lines above)"
 
 # Check the network addresses from this computer too. It proves the servers really listen on the
 # Wi-Fi interface. It cannot prove the firewall lets the PHONE in, because local traffic skips
@@ -373,7 +373,7 @@ wait_for "http://$LAN_IP:$API_PORT/api/health" 5 || lan_ok=0
 cat <<EOF
 
 =====================================================================================
-  Mrsad is running. Open it on your iPhone:
+  Marsad is running. Open it on your iPhone:
 
       http://$LAN_IP:$UI_PORT
 
@@ -386,7 +386,7 @@ cat <<EOF
     networks). Also set this Wi-Fi to "Private" (Settings > Network & internet > Wi-Fi >
     your network > Private). If you once clicked Cancel, an administrator can open the
     two ports with:
-      netsh advfirewall firewall add rule name="Mrsad dev phone" dir=in action=allow protocol=TCP localport=$UI_PORT,$API_PORT profile=private
+      netsh advfirewall firewall add rule name="Marsad dev phone" dir=in action=allow protocol=TCP localport=$UI_PORT,$API_PORT profile=private
   - Over plain http the camera pages cannot use the phone's camera (browsers require
     https), and your password crosses the Wi-Fi unencrypted: use a trusted network and
     demo accounts.

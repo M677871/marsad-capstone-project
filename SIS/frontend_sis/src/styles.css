@@ -1,5 +1,5 @@
 /* Deliberately plain and functional: the mock SIS is not the product (spec §3.1).
-   Mrsad's design language does not apply here. */
+   Marsad's design language does not apply here. */
 body {
   margin: 0;
   font-family: system-ui, sans-serif;

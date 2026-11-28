@@ -74,7 +74,7 @@ export function ExtraSessions() {
     <section id="extra-sessions" aria-label="Extra sessions" className="card attendance-block">
       <SectionLabel>Extra sessions</SectionLabel>
       <p className="section-intro">
-        A class outside the SIS timetable, such as a make-up lecture. It stays in Mrsad and appears
+        A class outside the SIS timetable, such as a make-up lecture. It stays in Marsad and appears
         under Right now when it starts.
       </p>
       <ErrorMessage error={error ?? adhoc.error ?? sections.error} />

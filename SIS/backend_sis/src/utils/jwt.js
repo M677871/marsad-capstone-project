@@ -25,7 +25,7 @@ export function loadKeyPair(config) {
 }
 
 /**
- * Signs the federated login token Mrsad relies on (spec §3.4):
+ * Signs the federated login token Marsad relies on (spec §3.4):
  * claims user_id, role, university_id; RS256; issuer + audiences + expiry.
  */
 export function signUserToken(user, { privateKey, issuer, expiresInSeconds }) {

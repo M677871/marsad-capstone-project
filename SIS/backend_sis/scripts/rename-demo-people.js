@@ -41,7 +41,7 @@ try {
       }
     }
   });
-  console.log(dryRun ? 'Dry run: nothing was changed.' : 'Done. Mrsad picks up the new names at its next SIS sync.');
+  console.log(dryRun ? 'Dry run: nothing was changed.' : 'Done. Marsad picks up the new names at its next SIS sync.');
 } finally {
   await prisma.$disconnect();
 }

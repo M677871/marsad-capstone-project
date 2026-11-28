@@ -85,7 +85,7 @@ export default function AdminConsole() {
     <>
       <PageHeader
         title="Universities"
-        subtitle="Universities that use Mrsad. Their people, courses and schedules are synced from each university’s SIS."
+        subtitle="Universities that use Marsad. Their people, courses and schedules are synced from each university’s SIS."
         aside={
           rows.length > 0 && (
             <StatusBadge severity="success" icon={false}>
@@ -193,7 +193,7 @@ export default function AdminConsole() {
             setPendingDeactivation(null);
           }}
         >
-          Its users will lose access to Mrsad until the university is activated again.
+          Its users will lose access to Marsad until the university is activated again.
         </ConfirmAction>
       )}
 

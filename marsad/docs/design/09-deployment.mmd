@@ -4,8 +4,8 @@ flowchart LR
         subgraph HOST["On the host, started by start.sh"]
             L1["SIS API :4000"]
             L2["SIS UI :5173"]
-            L3["Mrsad API :8000"]
-            L4["Mrsad UI :5174"]
+            L3["Marsad API :8000"]
+            L4["Marsad UI :5174"]
         end
         subgraph DEVDOCKER["Docker (dev compose files)"]
             L5[("mrsad-db :5434<br/>volume mrsad_mrsad-db-data")]

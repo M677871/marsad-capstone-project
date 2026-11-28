@@ -11,13 +11,13 @@ const SIGNING_IN = {
     <>
       <p>
         Type your username or email and your SIS password on the sign-in page and choose{' '}
-        <strong>Login</strong>. Mrsad passes them to your university&apos;s SIS in the background
+        <strong>Login</strong>. Marsad passes them to your university&apos;s SIS in the background
         and never stores your password; the SIS answers with a signed pass that says who you are,
-        and Mrsad checks that signature.
+        and Marsad checks that signature.
       </p>
       <p>
         Your role, your courses and your contact details all come from the SIS. If something is
-        wrong or missing, it has to be corrected in the SIS — Mrsad picks up the change on its next
+        wrong or missing, it has to be corrected in the SIS — Marsad picks up the change on its next
         sync.
       </p>
       <p>
@@ -54,7 +54,7 @@ const ATTENDANCE = {
   body: (
     <>
       <p>
-        Open <strong>Attendance</strong>. Mrsad reads the time in your university&apos;s time zone
+        Open <strong>Attendance</strong>. Marsad reads the time in your university&apos;s time zone
         and finds the session you are teaching right now, from your SIS timetable or from an extra
         session you added. There is no course to pick. If nothing matches the current time, the
         page says so and there is nothing to take attendance for. When several of your sections of
@@ -94,7 +94,7 @@ const ATTENDANCE = {
         </li>
       </ol>
       <p>
-        Every change you make by hand is logged with who made it and what it replaced. Mrsad
+        Every change you make by hand is logged with who made it and what it replaced. Marsad
         always records whether the model or a person set each mark.
       </p>
     </>
@@ -110,7 +110,7 @@ const EXTRA_SESSIONS = {
       <strong>Extra sessions</strong> on the Attendance page, choose one of your own sections, a
       date and a start and end time, and click <strong>Add extra session</strong>. It cannot be in
       the past. When its time comes, it is detected like any other session. Extra sessions exist
-      only in Mrsad and are never written back to the SIS. <strong>Remove</strong> deletes one you
+      only in Marsad and are never written back to the SIS. <strong>Remove</strong> deletes one you
       no longer need.
     </p>
   ),
@@ -174,7 +174,7 @@ const EXAMS = {
         began to a few seconds after it ended, cropped to the student&apos;s seat. It shows{' '}
         <em>Clip processing</em> until the moment is over, then <strong>Watch clip</strong> opens
         it with the flagged moment marked, and Confirm and Dismiss beside it. Only the
-        student&apos;s own instructor and the directors can watch it. Clips stay inside Mrsad —
+        student&apos;s own instructor and the directors can watch it. Clips stay inside Marsad —
         they are never emailed or sent by WhatsApp — and are deleted automatically: sooner for a
         dismissed flag than for a confirmed or unreviewed one. The exam start screen shows the
         exact periods.
@@ -237,12 +237,12 @@ const AUTOMATION = {
         </li>
         <li>
           <strong>Drop decision.</strong> When the count reaches the drop threshold, the
-          student&apos;s instructor is asked inside Mrsad, on the dashboard and as a live alert if
-          Mrsad is open. This is never emailed, and the student is not told at this point.
+          student&apos;s instructor is asked inside Marsad, on the dashboard and as a live alert if
+          Marsad is open. This is never emailed, and the student is not told at this point.
         </li>
         <li>
-          <strong>Yes</strong> drops the student in the SIS first and only then in Mrsad. If the
-          SIS refuses or cannot be reached, nothing changes in Mrsad, the error is shown, and the
+          <strong>Yes</strong> drops the student in the SIS first and only then in Marsad. If the
+          SIS refuses or cannot be reached, nothing changes in Marsad, the error is shown, and the
           question stays open so you can try again.
         </li>
         <li>
@@ -269,7 +269,7 @@ const NOTIFICATIONS = {
   body: (
     <p>
       <strong>Notifications</strong> in the menu under your name lists every warning letter,
-      reminder and exam-absence notice Mrsad tried to send, with its channel and result. If email
+      reminder and exam-absence notice Marsad tried to send, with its channel and result. If email
       or WhatsApp is not set up on the server, the page says so, and those messages are recorded
       as <em>failed</em> rather than quietly skipped. A message also fails when the SIS has no
       address or phone number for the person. The number has to be in international format
@@ -386,7 +386,7 @@ const TROUBLESHOOTING_TEACHING = {
     <dl className="help-faq">
       <dt>&ldquo;There is no session scheduled right now.&rdquo;</dt>
       <dd>
-        Mrsad found nothing on your timetable at this moment in the university&apos;s time zone.
+        Marsad found nothing on your timetable at this moment in the university&apos;s time zone.
         Check the section&apos;s schedule in the SIS, or add an extra session.
       </dd>
       <dt>The camera does not start.</dt>
@@ -414,7 +414,7 @@ const TROUBLESHOOTING_TEACHING = {
       </dd>
       <dt>A Yes to a drop decision failed.</dt>
       <dd>
-        The SIS refused or was unreachable. Nothing was changed in Mrsad, and the decision stays
+        The SIS refused or was unreachable. Nothing was changed in Marsad, and the decision stays
         open. Try again later.
       </dd>
       <dt>&ldquo;Too many pairing attempts.&rdquo;</dt>

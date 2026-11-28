@@ -27,9 +27,9 @@ describe('Contact and privacy', () => {
   it('shows a director the contact details, at the end of Help and on its own page', async () => {
     const topics = await openHelpAs(DIRECTOR_ME);
     expect(topics.at(-1)).toBe('Contact us');
-    expect(within(topic('Contact us')).getByRole('link', { name: 'support@mrsad.example' })).toHaveAttribute(
+    expect(within(topic('Contact us')).getByRole('link', { name: 'support@marsad.example' })).toHaveAttribute(
       'href',
-      'mailto:support@mrsad.example',
+      'mailto:support@marsad.example',
     );
     expect(within(topic('Contact us')).getByText('+961 1 000 000')).toBeInTheDocument();
   });
@@ -107,11 +107,11 @@ describe('Help', () => {
     expect(attendance).toHaveTextContent(/only then do those absences count/);
   });
 
-  it('states the drop order the platform enforces: the SIS first, then Mrsad', async () => {
+  it('states the drop order the platform enforces: the SIS first, then Marsad', async () => {
     await openHelpAs(INSTRUCTOR_ME);
     const automation = topic('Absence warnings and drop decisions');
-    expect(automation).toHaveTextContent(/drops the student in the SIS first and only then in Mrsad/);
-    expect(automation).toHaveTextContent(/nothing changes in Mrsad/);
+    expect(automation).toHaveTextContent(/drops the student in the SIS first and only then in Marsad/);
+    expect(automation).toHaveTextContent(/nothing changes in Marsad/);
     expect(automation).toHaveTextContent(/never emailed/);
   });
 

@@ -88,7 +88,7 @@ describe('face enrollment', () => {
     mockApi(base);
     renderApp('/enrollment', { session: sisSession });
     expect(
-      await screen.findByText(/Mrsad stores the signature, never the image/),
+      await screen.findByText(/Marsad stores the signature, never the image/),
     ).toBeInTheDocument();
   });
 

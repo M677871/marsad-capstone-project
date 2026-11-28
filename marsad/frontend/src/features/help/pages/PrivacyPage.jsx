@@ -6,7 +6,7 @@ export default function Privacy() {
     <>
       <div className="page-intro">
         <h1>Privacy</h1>
-        <p className="meta">What Mrsad keeps, what it throws away, and who can see what.</p>
+        <p className="meta">What Marsad keeps, what it throws away, and who can see what.</p>
       </div>
       {PRIVACY.body}
     </>

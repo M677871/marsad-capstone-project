@@ -48,7 +48,7 @@ const configSchema = z.object({
 
 /**
  * Audiences embedded in every issued token: the SIS itself (its admin UI calls this API with
- * the token) and Mrsad (which verifies the same token via the public key).
+ * the token) and Marsad (which verifies the same token via the public key).
  */
 export const TOKEN_AUDIENCES = ['mock-sis', 'mrsad'];
 export const SIS_AUDIENCE = 'mock-sis';

@@ -11,13 +11,13 @@ export const PRIVACY = {
       <li>
         Exams are recorded for integrity review: when something is flagged, a short clip of that
         moment is kept so that a person can look before deciding anything. Clips are shown only
-        inside Mrsad, to the student&apos;s own instructor and the directors — never to students,
+        inside Marsad, to the student&apos;s own instructor and the directors — never to students,
         never emailed or sent by WhatsApp — and are deleted automatically after a set period.
       </li>
       <li>
-        Mrsad never stores your SIS password: it passes it to the SIS once, when you sign in. The
+        Marsad never stores your SIS password: it passes it to the SIS once, when you sign in. The
         SIS stays the record of who is enrolled where.
-        Mrsad only reads from it, except for dropping a student after an instructor says Yes.
+        Marsad only reads from it, except for dropping a student after an instructor says Yes.
       </li>
       <li>
         Students see only their own records. Instructors see their own sections, and directors see

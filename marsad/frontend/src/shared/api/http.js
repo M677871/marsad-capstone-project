@@ -25,7 +25,7 @@ export async function apiRequest(path, { method = 'GET', body, form, token, sign
     });
   } catch (error) {
     if (error?.name === 'AbortError') throw error;
-    throw new ApiError(0, 'network_error', `Cannot reach the Mrsad API at ${API_URL}.`);
+    throw new ApiError(0, 'network_error', `Cannot reach the Marsad API at ${API_URL}.`);
   }
 
   const text = response.status === 204 ? '' : await response.text();

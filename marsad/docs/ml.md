@@ -1,6 +1,6 @@
-# Mrsad ML
+# Marsad ML
 
-Mrsad uses pretrained models for **inference only**, on the CPU.
+Marsad uses pretrained models for **inference only**, on the CPU.
 - **Training happens elsewhere.** Any training or fine-tuning is done offline on a GPU in
   Google Colab ([`ML/senior.ipynb`](../ML/senior.ipynb)), never on the platform or a developer
   laptop.
@@ -132,7 +132,7 @@ versions, so students on the old version are simply not recognised: they are nev
    that fits no seat is stored with no student. Only an instructor confirms or dismisses an
    event.
 6. **Evidence clips.** Frames wait a few seconds in memory. Only the flagged moment becomes a
-   short H.264 clip, watched only inside Mrsad.
+   short H.264 clip, watched only inside Marsad.
 
 **YOLO stays stock.** Durations are in seconds, not frames, because a room camera runs at 1–6
 frames a second depending on how many people are in view.

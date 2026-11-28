@@ -1,6 +1,6 @@
 // The hosted "Login with SIS" flow (IMPLEMENTATION_PLAN.md §6.2).
 //
-// A relying party (Mrsad) sends the browser to /login?redirect_uri=…&state=…. After the user
+// A relying party (Marsad) sends the browser to /login?redirect_uri=…&state=…. After the user
 // signs in, the SIS UI sends the browser back to redirect_uri#token=…&state=…:
 //   * the token travels only in the URL fragment, which browsers never send to any server;
 //   * state is echoed back unchanged so the relying party can reject forged callbacks;

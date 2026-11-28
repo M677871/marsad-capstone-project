@@ -1,5 +1,5 @@
 // The SIS admin console session (directors only). sessionStorage: cleared when the tab closes.
-// Hosted logins for Mrsad never create a session here — that token belongs to Mrsad.
+// Hosted logins for Marsad never create a session here — that token belongs to Marsad.
 
 const KEY = 'mock-sis.console-session';
 
