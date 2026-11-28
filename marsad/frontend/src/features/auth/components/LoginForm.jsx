@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
+import { PasswordField } from '../../../shared/ui/PasswordField.jsx';
 import { ErrorMessage } from '../../../shared/ui/Pieces.jsx';
 
 export function LoginForm({ onSignedIn }) {
@@ -46,17 +47,14 @@ export function LoginForm({ onSignedIn }) {
           onChange={(e) => setIdentifier(e.target.value)}
         />
       </label>
-      <label>
-        Password
-        <input
-          type="password"
-          name="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
+      <PasswordField
+        label="Password"
+        name="password"
+        autoComplete="current-password"
+        required
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+      />
       <ErrorMessage error={error} />
       <button type="submit" className="primary" disabled={submitting} aria-busy={submitting}>
         {submitting ? 'Signing in…' : 'Login'}
