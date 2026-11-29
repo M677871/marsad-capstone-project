@@ -22,16 +22,16 @@
 </p>
 
 <p align="center">
+  <b>Supervisor:</b> Dr. Charbel Fakhri (<a href="https://github.com/charbelfakhry">@charbelfakhry</a>)<br>
   <b>Team:</b>
   Miled Issa (<a href="https://github.com/M677871">@M677871</a>)
   · George Frangieh (<a href="https://github.com/Franovski">@Franovski</a>)
   · Abdallah El Mawas (<a href="https://github.com/abdallahelmawas-hub">@abdallahelmawas-hub</a>)<br>
-  <b>Supervisor:</b> Dr. Charbel Fakhri (<a href="https://github.com/charbelfakhry">@charbelfakhry</a>)
 </p>
 
 <p align="center">
   Department of Computer Science · Faculty of Arts and Sciences · University of Balamand<br>
-  November 2026 <!-- TODO: confirm the submission date -->
+  December 2026 <!-- TODO: confirm the submission date -->
 </p>
 
 <p align="center">
@@ -49,6 +49,7 @@
   <img src="https://img.shields.io/badge/Figma-UI%20design-F24E1E?logo=figma&logoColor=white" alt="Figma UI design">
   <img src="https://img.shields.io/badge/Git-version%20control-F05032?logo=git&logoColor=white" alt="Git version control">
   <img src="https://img.shields.io/badge/GitHub-PRs%20%26%20reviews-181717?logo=github&logoColor=white" alt="GitHub pull requests and reviews">
+  <a href="marsad/ML/senior.ipynb"><img src="https://img.shields.io/badge/Google%20Colab-GPU%20training-F9AB00?logo=googlecolab&logoColor=white" alt="Google Colab GPU training"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow" alt="License: MIT"></a>
 </p>
 
