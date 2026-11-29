@@ -22,7 +22,7 @@ export async function signInWithSis(page, email) {
 
 export async function signInOnForm(page, identifier, password) {
   await page.getByLabel('Username or email').fill(identifier);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Login' }).click();
 }
 

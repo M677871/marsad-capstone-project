@@ -162,7 +162,7 @@ describe('a flag’s clip on the live page', () => {
     expect(video.tagName).toBe('VIDEO');
     expect(video).toHaveAttribute('src', 'blob:mock');
     expect(within(panel).getByRole('button', { name: 'Jump to the flagged moment (0:05)' })).toBeInTheDocument();
-    expect(panel).toHaveTextContent(/The student's seat, cropped\. Kept until .*2026\. Shown only inside Mrsad\./);
+    expect(panel).toHaveTextContent(/The student's seat, cropped\. Kept until .*2026\. Shown only inside Marsad\./);
 
     expect(requests).toHaveLength(1);
     expect(requests[0].headers.Authorization).toMatch(/^Bearer /);

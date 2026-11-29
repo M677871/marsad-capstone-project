@@ -122,7 +122,7 @@ describe('director data entry (SIS admin UI API)', () => {
 describe('write access control', () => {
   const newCourse = { course_code: 'X1', course_name: 'X' };
 
-  it('never lets the service key write (Mrsad is read-only apart from the drop endpoint)', async () => {
+  it('never lets the service key write (Marsad is read-only apart from the drop endpoint)', async () => {
     const res = await request(ctx.app).post(`/universities/${fx.university.id}/courses`)
       .set({ 'X-Service-Key': SERVICE_KEY }).send(newCourse);
     expect(res.status).toBe(401);

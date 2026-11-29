@@ -244,5 +244,5 @@ def _xlsx(title: str, headers: list[str], values: list[list[object]]) -> bytes:
 
 
 def filename(view: str, *parts: str, file_format: str) -> str:
-    stem = "-".join(["mrsad", view, *parts])
+    stem = "-".join(["marsad", view, *parts])
     return re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("_") + f".{file_format}"

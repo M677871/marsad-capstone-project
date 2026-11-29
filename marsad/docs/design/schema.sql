@@ -1,8 +1,8 @@
--- Mrsad database schema, for viewing as an ERD in pgAdmin. Reference only: the Alembic migrations are the source of truth.
+-- Marsad database schema, for viewing as an ERD in pgAdmin. Reference only: the Alembic migrations are the source of truth.
 --
--- Mrsad's own database only: not the Mock SIS database. It includes Mrsad's local copy of the
+-- Marsad's own database only: not the Mock SIS database. It includes Marsad's local copy of the
 -- SIS reference data (universities, people, courses, sections, enrollments), which the sync
--- maintains, because Mrsad's own tables hold foreign keys into it.
+-- maintains, because Marsad's own tables hold foreign keys into it.
 --
 -- Schema only, no data. Generated, not hand-written: Alembic migrated an empty pgvector
 -- database to head, then `pg_dump --schema-only --no-owner --no-privileges` dumped it (the

@@ -19,9 +19,9 @@ const enrollmentOf = (studentId) =>
     where: { student_id_section_id: { student_id: studentId, section_id: fx.section.id } },
   });
 
-// Spec §3.5/§4.6 — the single write endpoint Mrsad is permitted to call.
+// Spec §3.5/§4.6 — the single write endpoint Marsad is permitted to call.
 describe('DELETE /sections/:id/roster/:studentId', () => {
-  it('drops the student when Mrsad calls with the service key and the assigned instructor’s token', async () => {
+  it('drops the student when Marsad calls with the service key and the assigned instructor’s token', async () => {
     const res = await request(ctx.app)
       .delete(dropPath())
       .set({ ...service, ...bearer(tokenFor(ctx, fx.instructor)) });
@@ -49,13 +49,13 @@ describe('DELETE /sections/:id/roster/:studentId', () => {
     expect(second.dropped_at).toEqual(first.dropped_at);
   });
 
-  it('refuses an instructor calling without the service key (not via Mrsad)', async () => {
+  it('refuses an instructor calling without the service key (not via Marsad)', async () => {
     const res = await request(ctx.app).delete(dropPath()).set(bearer(tokenFor(ctx, fx.instructor)));
     expect(res.status).toBe(403);
     expect((await enrollmentOf(fx.student1.student.id)).status).toBe('enrolled');
   });
 
-  it('refuses an instructor who is not assigned to the section, even via Mrsad', async () => {
+  it('refuses an instructor who is not assigned to the section, even via Marsad', async () => {
     const res = await request(ctx.app).delete(dropPath()).set({ ...service, ...bearer(tokenFor(ctx, fx.otherInstructor)) });
     expect(res.status).toBe(403);
     expect((await enrollmentOf(fx.student1.student.id)).status).toBe('enrolled');

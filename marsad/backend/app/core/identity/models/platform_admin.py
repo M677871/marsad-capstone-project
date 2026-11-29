@@ -11,7 +11,7 @@ DISPLAY_NAME_LENGTH = 120
 
 
 class PlatformAdmin(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """The only local accounts in Mrsad. An administrator comes from the CLI; a partner is added
+    """The only local accounts in Marsad. An administrator comes from the CLI; a partner is added
     by another account in Settings. Both kinds have exactly the same access, and no account can
     change another one."""
 

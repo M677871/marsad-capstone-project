@@ -402,7 +402,7 @@ async def test_an_export_is_the_view_as_a_file(api: Api, ran: Any) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/csv")
     disposition = response.headers["content-disposition"]
-    assert disposition.startswith("attachment;")
+    assert disposition.startswith('attachment; filename="marsad-students-')
     assert disposition.endswith('.csv"')
     assert response.headers["cache-control"] == "no-store"
     lines = response.content.decode("utf-8-sig").splitlines()

@@ -16,7 +16,7 @@ const updateUniversitySchema = z
 export function universitiesRoutes({ prisma }) {
   const router = Router();
 
-  // Includes logo_url — what Mrsad's header renders dynamically (spec §7).
+  // Includes logo_url — what Marsad's header renders dynamically (spec §7).
   router.get('/universities/:id', async (req, res) => {
     const universityId = idParam(req, 'id', 'University');
     requireAnyCredential(req);

@@ -1,0 +1,31 @@
+flowchart TB
+    accTitle: Face enrollment and biometric storage
+    start([Director opens Face enrollment])
+    select["Find a student in the university<br/>Capture a batch with the browser camera"]
+    upload["Submit photos for enrollment or replacement"]
+    intake{"Scope and uploads valid?"}
+    embed["Detect, align and embed each face in memory"]
+    quality{"Usable, consistent batch?"}
+    compare["Compare photo hashes and embeddings<br/>against other enrollments in the university"]
+    collision{"Duplicate rule outcome?"}
+    review["Director reviews eligible match or distinct-person choice<br/>Provide reason when required and resubmit"]
+    persist["Replace previous enrollment in one transaction<br/>Store 512-value embeddings, model version and photo hashes<br/>Record approved pair and audit data when applicable"]
+    dispose["Release temporary photo data"]
+    success([Show enrollment result])
+    rejected([Show refusal or conflict; retain prior enrollment])
+
+    start --> select --> upload --> intake
+    intake -->|Yes; Director and same university| embed --> quality
+    intake -->|No| rejected
+    quality -->|One valid face per photo and consistency passes| compare --> collision
+    quality -->|Model unavailable or batch refused| rejected
+    collision -->|Clear or valid confirmation| persist --> dispose --> success
+    collision -->|Eligible for Director review| review --> upload
+    collision -->|Blocked, same photo or concurrent conflict| rejected
+
+    classDef terminal fill:#d8e8ff,stroke:#245399,color:#102443
+    classDef decision fill:#fff1cf,stroke:#90631b,color:#412b0c
+    classDef failure fill:#fbe5e6,stroke:#904652,color:#481b24
+    class start,success terminal
+    class intake,quality,collision decision
+    class rejected failure

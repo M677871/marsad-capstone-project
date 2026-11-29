@@ -93,7 +93,7 @@ export function CourseAutomationForm({ courseId }) {
         </li>
         <li>
           At <strong>{values.drop_threshold}</strong> absences the instructor is asked, inside
-          Mrsad, whether to drop the student. Nothing is sent to the student at this point.
+          Marsad, whether to drop the student. Nothing is sent to the student at this point.
         </li>
         <li>
           If they answer no, the student gets a reminder and the question returns after every{' '}

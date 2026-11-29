@@ -1,0 +1,32 @@
+flowchart TB
+    accTitle: Absence counting and policy evaluation
+    start([Lecture finalized or exam grace settled])
+    rows["For each affected absence, count finalized lecture absences<br/>plus settled exam absences in the same course and semester"]
+    positive{"Any counted absences?"}
+    state["Look up or create student-course-semester state<br/>Lock the existing row when present"]
+    evaluate{"Already dropped?"}
+    policy["Read course policy or default to 3 warning, 6 drop, 1 re-ask"]
+    warn{"Warning due?"}
+    warning["Record warning once and queue notices<br/>for student and assigned instructor when present"]
+    prompt{"Prompt still open?"}
+    trigger{"Is the next prompt due?"}
+    create["Save pending decision at this count<br/>Commit and publish dashboard or live prompt"]
+    done([Finish this student's evaluation])
+
+    start --> rows --> positive
+    positive -->|Yes| state --> evaluate
+    positive -->|No| done
+    evaluate -->|No| policy --> warn
+    evaluate -->|Yes| done
+    warn -->|Count at least threshold and no warning recorded| warning --> prompt
+    warn -->|No| prompt
+    prompt -->|Yes; retain existing prompt| done
+    prompt -->|No| trigger
+    trigger -->|First prompt and count at least drop threshold| create --> done
+    trigger -->|After No and count minus last No at least re-ask| create
+    trigger -->|Neither condition met| done
+
+    classDef terminal fill:#d8e8ff,stroke:#245399,color:#102443
+    classDef decision fill:#fff1cf,stroke:#90631b,color:#412b0c
+    class start,done terminal
+    class positive,evaluate,warn,prompt,trigger decision

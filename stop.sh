@@ -24,6 +24,6 @@ done
 
 if [ "${1:-}" = "--all" ]; then
   docker compose -f "$ROOT/SIS/docker-compose.yml" stop >/dev/null 2>&1 && echo "stopped the SIS database"
-  docker compose -f "$ROOT/marsad/docker-compose.yml" stop >/dev/null 2>&1 && echo "stopped the Mrsad database"
+  docker compose -f "$ROOT/marsad/docker-compose.yml" stop >/dev/null 2>&1 && echo "stopped the Marsad database"
 fi
 echo "Stopped."

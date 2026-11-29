@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-export function Modal({ titleId, descriptionId, onDismiss, className = '', children }) {
+export function Modal({ titleId, descriptionId, onDismiss, initialFocusRef, className = '', children }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -8,14 +8,16 @@ export function Modal({ titleId, descriptionId, onDismiss, className = '', child
     const previousFocus = document.activeElement;
     const page = dialog.closest('main[tabindex="-1"]');
     dialog.showModal();
+    initialFocusRef?.current?.focus();
     return () => {
       dialog.close();
-      const restoreTo = previousFocus?.isConnected && previousFocus !== document.body
+      const restoreTo = previousFocus?.isConnected && previousFocus !== document.body &&
+        !previousFocus.matches(':disabled')
         ? previousFocus
         : page;
       restoreTo?.focus({ preventScroll: true });
     };
-  }, []);
+  }, [initialFocusRef]);
 
   return (
     <dialog

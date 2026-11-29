@@ -5,7 +5,7 @@ import { AuthContext } from './context.js';
 import { clearSession, loadSession, saveSession } from './session.js';
 
 const NOT_DIRECTOR_MESSAGE =
-  'The SIS admin console is for directors. Instructors and students sign in through Mrsad.';
+  'The SIS admin console is for directors. Instructors and students sign in through Marsad.';
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(loadSession);

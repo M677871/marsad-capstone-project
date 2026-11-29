@@ -1,6 +1,6 @@
-# Mrsad's AI, end to end: enrollment, live attendance and exam proctoring
+# Marsad's AI, end to end: enrollment, live attendance and exam proctoring
 
-*One document that explains the whole AI side of Mrsad, from the button an instructor clicks in
+*One document that explains the whole AI side of Marsad, from the button an instructor clicks in
 the browser to the row written in the database and the alert that comes back. Written 2026-11-17
 against the code on `main` (commit `4fc5c44`, which has the teammates' "routes → controllers"
 split). Paths are relative to `marsad/`. Search for a name rather than trusting a line number.*
@@ -42,7 +42,7 @@ measurements), [backend.md](../backend.md) (the API's layout and every setting),
 
 ## 1. The big picture
 
-Mrsad uses AI for exactly two jobs, and in both the AI **only proposes**. A person decides.
+Marsad uses AI for exactly two jobs, and in both the AI **only proposes**. A person decides.
 
 | Job | What the AI does | What a person does |
 |---|---|---|
@@ -70,7 +70,7 @@ photos are turned into numbers (embeddings), checked, stored as numbers, and thr
 ## 2. The pieces and where they live
 
 ```
- BROWSER (React, marsad/frontend)                 MRSAD API (FastAPI, marsad/backend)                SIS (separate system)
+ BROWSER (React, marsad/frontend)                 MARSAD API (FastAPI, marsad/backend)                SIS (separate system)
  ┌──────────────────────────────┐   HTTPS JSON    ┌───────────────────────────────────────┐  HTTP     ┌──────────────┐
  │ pages: Attendance, Proctoring│ ──────────────► │ routes ─► controllers ─► services      │ ───────►  │ rosters,     │
  │ Enrollment, camera station   │                 │          ─► repositories ─► Postgres   │ (read    │ schedules,   │
@@ -118,7 +118,7 @@ about FastAPI, the database or the SIS. Its layout:
 0.92), sends it, and waits. The server analyses it and discards it. A lecture frame is never saved;
 an exam frame waits a few seconds in memory in case it becomes part of an evidence clip (§6.6).
 
-**Finding faces: MTCNN.** A face detector returns a box around each face and how sure it is. Mrsad
+**Finding faces: MTCNN.** A face detector returns a box around each face and how sure it is. Marsad
 keeps a face only if the detector is at least **95%** sure (`MTCNN_MIN_PROBABILITY`) and the face
 is at least **40 px** (`MTCNN_MIN_FACE_SIZE`). Each kept face is cropped with a **20 px** margin
 (`MTCNN_MARGIN`) and resized to **160×160**.
@@ -128,7 +128,7 @@ for facenet-pytorch's InceptionResnetV1, team decision D-ML-7) turns a 160×160 
 numbers, scaled so the vector has length 1. Two photos of the same person give vectors that point
 in nearly the same direction; different people point elsewhere. Comparing is a **cosine
 similarity**: 1.0 is identical, around 0 is unrelated. This works for people the model never saw
-in training, which is why Mrsad never needs to train anything.
+in training, which is why Marsad never needs to train anything.
 
 **`model_version` is the SHA-256 of the weights file** (`281cebca8662…`). Every stored vector
 carries it, and the search only compares vectors of the same version. Changing the model therefore
@@ -564,7 +564,7 @@ The full browser chain (enroll, attendance, Finalize, an exam, a drop) is the Pl
 
 | Question | Answer |
 |---|---|
-| Does Mrsad train a model on our students? | No. It uses stock pretrained models. Enrollment stores 512 numbers per photo; nothing is trained, and training never runs on this machine (D-ML-13). |
+| Does Marsad train a model on our students? | No. It uses stock pretrained models. Enrollment stores 512 numbers per photo; nothing is trained, and training never runs on this machine (D-ML-13). |
 | Can someone rebuild a face from the stored numbers? | The numbers are what the model needs to compare faces, not an image. They are still biometric data and are treated as such: scoped per university, deletable (`DELETE …/face-enrollment`), and never sent anywhere. |
 | Why not mark someone after one good frame? | One frame can be wrong; three agreeing frames within ten seconds rarely are. |
 | Why 0.70 if 0.47 is the "accept" score? | 0.47 is measured for one comparison. A classroom makes thousands per minute (every face × every photo × every student), and a still picture repeats one mistake on every frame. 0.70 cuts wrong marks to about 1 in 100 sessions in a class of 40, at the cost of some genuine faces needing one click ([ml.md](../ml.md) §3). |
@@ -573,7 +573,7 @@ The full browser chain (enroll, attendance, Finalize, an exam, a drop) is the Pl
 | Why per seat and not per room? | Shared room cameras see many people. "Two people in the hall" means nothing; "two people in Sara's seat for 6 seconds" is worth a look. |
 | Why are exam absences automatic and lecture absences not? | The spec: a lecture's register is the instructor's (Finalize); an exam's is decided by the grace window. |
 | What happens if the server restarts mid-class? | Draft rows are in the database. The in-memory counts restart, and students are recognised again within seconds. Clips still being recorded are marked failed. |
-| Who can see a clip? | The flagged student's own instructor and the university's directors, inside Mrsad only. Never a student, never by email or WhatsApp. |
+| Who can see a clip? | The flagged student's own instructor and the university's directors, inside Marsad only. Never a student, never by email or WhatsApp. |
 
 ## 15. File map
 

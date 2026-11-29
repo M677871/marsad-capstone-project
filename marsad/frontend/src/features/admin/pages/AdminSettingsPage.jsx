@@ -395,7 +395,7 @@ function AddPartnerCard() {
       <p className="meta settings-intro">
         A partner signs in on the same page and can do everything you can here: onboard and sync
         universities, and add partners. Give them their first password through a channel you
-        trust; Mrsad asks them to change it.
+        trust; Marsad asks them to change it.
       </p>
       <form
         className="stack partner-form"

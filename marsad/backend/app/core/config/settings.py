@@ -84,7 +84,7 @@ def _describe(error: ValidationError) -> str:
         else:
             problems.append(f"{name} is invalid: {problem['msg']}")
     return (
-        "Mrsad cannot start: "
+        "Marsad cannot start: "
         + "; ".join(problems)
         + ". Set it in marsad/backend/.env (every variable is documented in .env.example)."
     )

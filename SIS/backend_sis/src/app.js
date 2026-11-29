@@ -27,7 +27,7 @@ export function createApp({ config, prisma, keys }) {
   const app = express();
   app.disable('x-powered-by');
 
-  // Cross-origin resource policy is relaxed so other origins (e.g. Mrsad's header) can
+  // Cross-origin resource policy is relaxed so other origins (e.g. Marsad's header) can
   // render university logos served from /static.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(cors({ origin: config.CORS_ORIGINS }));

@@ -1,6 +1,6 @@
-# Mrsad backend
+# Marsad backend
 
-The Mrsad API lives in `marsad/backend/`.
+The Marsad API lives in `marsad/backend/`.
 - **Stack:** Python 3.13, FastAPI, async SQLAlchemy 2 (asyncpg), Alembic, PostgreSQL 17 with
   pgvector, and pydantic-settings.
 - **Inference:** face recognition and proctoring run in a separate process pool, through the
@@ -134,7 +134,7 @@ The full list, about 70 operations, is in the OpenAPI page at `/docs`.
     time from the app clock too, so both sides of that comparison use one clock.
   - A partner's email may not be another account's (409 `email_taken`) or a synced student's or
     instructor's (409 `email_of_university_user`): the sign-in form tries platform accounts first,
-    so such an account would lock that person out. **Known limit:** only emails Mrsad has synced
+    so such an account would lock that person out. **Known limit:** only emails Marsad has synced
     can be checked; a director's email, or an SIS login name that differs from the person's
     synced email, cannot be.
   - Removing an account is not offered anywhere (it was not part of the request); today it needs
@@ -184,7 +184,7 @@ The full list, about 70 operations, is in the OpenAPI page at `/docs`.
 - **Human-in-the-loop rules are CHECK constraints.** An AI attendance row must carry a
   confidence. A reviewed proctoring event must carry `reviewed_by`.
 
-![Mrsad ERD](design/02-erd-mrsad.svg)
+![Marsad ERD](design/02-erd-mrsad.svg)
 
 The schema as SQL is [design/schema.sql](design/schema.sql). It is reference only; the
 migrations remain the source of truth.

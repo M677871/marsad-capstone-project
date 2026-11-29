@@ -710,7 +710,7 @@ describe('absence automation', () => {
 
     from = api.calls.length;
     await user.click(screen.getByRole('button', { name: 'Yes, drop Omar Haddad' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Drop student' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, Drop Student' }));
     expect(await screen.findByText('The SIS did not answer.')).toBeInTheDocument();
     await expectCalls(api, from, [
       'POST /api/drop-prompts/p-2/decision | Bearer sis-token | {"decision":"yes"}',

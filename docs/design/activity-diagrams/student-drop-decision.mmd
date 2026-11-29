@@ -1,0 +1,37 @@
+flowchart TB
+    accTitle: Marsad student drop decision
+    start([Open dashboard drop prompts])
+    choose{"Action on the selected student?"}
+    confirm{"Confirm Drop Student dialog?"}
+    cancelled([Cancel, Close or Escape leaves the prompt open])
+    ask["Send one explicit Yes or No decision to Marsad"]
+    gate{"Authorized and prompt open?"}
+    denied([Reject unauthorized, missing or closed prompt])
+    outcome{"Decision submitted?"}
+    keep["Save No and the count carried by this prompt<br/>Audit the decision and queue a student reminder"]
+    requestDrop["Request SIS roster deletion with service key<br/>and acting user's bearer"]
+    sisResult{"SIS accepted the drop?"}
+    retry([Record SIS failure and allow retry<br/>Leave local enrollment intact])
+    drop["Mark mirrored section enrollment and absence state dropped<br/>Save Yes and audit the operation"]
+    refresh["Commit and refresh prompt and notification views"]
+    done([Decision recorded])
+
+    start --> choose
+    choose -->|Yes, drop| confirm
+    choose -->|No, keep| ask
+    confirm -->|Yes, Drop Student| ask
+    confirm -->|Cancel, Close or Escape| cancelled
+    ask --> gate
+    gate -->|No| denied
+    gate -->|Yes| outcome
+    outcome -->|No, keep| keep --> refresh
+    outcome -->|Yes, drop| requestDrop --> sisResult
+    sisResult -->|Yes| drop --> refresh --> done
+    sisResult -->|No or unreachable| retry
+
+    classDef terminal fill:#d8e8ff,stroke:#245399,color:#102443
+    classDef decision fill:#fff1cf,stroke:#90631b,color:#412b0c
+    classDef failure fill:#fbe5e6,stroke:#904652,color:#481b24
+    class start,cancelled,done terminal
+    class choose,confirm,gate,outcome,sisResult decision
+    class denied,retry failure

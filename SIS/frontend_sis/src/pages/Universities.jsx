@@ -4,7 +4,7 @@ import { useAuth } from '../auth/context.js';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { useLoad } from '../components/useLoad.js';
 
-// A director manages exactly one university: its name/logo (which Mrsad renders in its header)
+// A director manages exactly one university: its name/logo (which Marsad renders in its header)
 // and its semesters (which sections belong to).
 export default function Universities() {
   const { request, universityId } = useAuth();

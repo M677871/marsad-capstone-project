@@ -151,6 +151,6 @@ async def _authenticate(
         if error.status_code == 503:
             raise
         raise APIError(
-            502, "sis_token_rejected", "The SIS issued a token Mrsad could not verify"
+            502, "sis_token_rejected", "The SIS issued a token Marsad could not verify"
         ) from None
     return LoginResult("sis", token, max(0, int((claims.expires_at - now).total_seconds())))

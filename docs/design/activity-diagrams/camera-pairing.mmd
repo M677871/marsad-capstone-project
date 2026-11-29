@@ -1,0 +1,30 @@
+flowchart TB
+    accTitle: Pair a room camera to a running exam
+    start([Instructor or Director requests an extra exam camera])
+    active{"Can manage running exam?"}
+    issue["Create a label and expiring pairing code<br/>Store hash and expiry in Marsad"]
+    entry["Camera station opens /camera and enters the code"]
+    redeem{"Pairing allowed?"}
+    camera{"Browser grants camera access?"}
+    socket["Open exam camera WebSocket<br/>Authorize the station for this exam with its code"]
+    connected{"Stream authorized?"}
+    frames["Send JPEG frames and receive acknowledgements"]
+    done([Disconnect or stop when the exam ends])
+    refused([Show pairing, camera or stream error])
+
+    start --> active
+    active -->|Yes| issue --> entry --> redeem
+    active -->|No| refused
+    redeem -->|Yes| camera
+    redeem -->|Rate-limited, bad code or ended exam| refused
+    camera -->|Yes| socket --> connected
+    camera -->|No| refused
+    connected -->|Yes| frames --> done
+    connected -->|No| refused
+
+    classDef terminal fill:#d8e8ff,stroke:#245399,color:#102443
+    classDef decision fill:#fff1cf,stroke:#90631b,color:#412b0c
+    classDef failure fill:#fbe5e6,stroke:#904652,color:#481b24
+    class start,done terminal
+    class active,redeem,camera,connected decision
+    class refused failure

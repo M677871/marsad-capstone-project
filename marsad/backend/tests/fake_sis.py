@@ -288,7 +288,7 @@ class FakeSIS:
         )
 
         def drop(request: httpx.Request, item: str, student: str) -> httpx.Response:
-            """The ONE write Mrsad may make (spec §3.5)."""
+            """The ONE write Marsad may make (spec §3.5)."""
             if (denied := self._guard(request)) is not None:
                 return denied
             authorization = request.headers.get("Authorization", "")

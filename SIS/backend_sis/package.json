@@ -2,7 +2,7 @@
   "name": "mock-sis-backend",
   "version": "0.1.0",
   "private": true,
-  "description": "Mock Student Information System API consumed by Mrsad",
+  "description": "Mock Student Information System API consumed by Marsad",
   "type": "module",
   "engines": {
     "node": ">=22"

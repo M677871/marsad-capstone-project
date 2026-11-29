@@ -70,11 +70,11 @@ export function recordingNotice(policy) {
   const where =
     policy.scope === 'zone' ? "the flagged student's seat and a margin around it" : 'the whole camera view';
   const lines = [
-    `This exam is recorded for integrity review. When something is flagged, Mrsad keeps a short ` +
+    `This exam is recorded for integrity review. When something is flagged, Marsad keeps a short ` +
       `video of that moment — from about ${policy.pre_roll_seconds} s before to ` +
       `${policy.post_roll_seconds} s after, at most ${policy.max_seconds} s — showing ${where}, ` +
       'for you to watch before you confirm or dismiss the flag. Nothing else from the cameras is kept.',
-    `Clips stay inside Mrsad: they are never emailed or sent by WhatsApp. A dismissed flag's clip ` +
+    `Clips stay inside Marsad: they are never emailed or sent by WhatsApp. A dismissed flag's clip ` +
       `is deleted ${policy.retention_dismissed_days} days after the dismissal; any other clip ` +
       `${policy.retention_kept_days} days after the flag is confirmed, or after it was recorded if ` +
       'nobody reviews it.',

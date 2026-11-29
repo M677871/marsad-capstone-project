@@ -1,10 +1,10 @@
 flowchart TB
     USERS["Director, Instructor, Student<br/>(university accounts, owned by the SIS)"]
-    ADMIN["Platform Admin<br/>(the one local Mrsad account)"]
+    ADMIN["Platform Admin<br/>(the one local Marsad account)"]
     SISADMIN["SIS staff"]
 
     subgraph BROWSER["Browser"]
-        MUI["Mrsad UI (React + Vite)<br/>dashboard, attendance, proctoring, reports"]
+        MUI["Marsad UI (React + Vite)<br/>dashboard, attendance, proctoring, reports"]
         CAM["Webcam or paired room camera<br/>JPEG frames"]
         SUI["Mock SIS UI (React + Vite)<br/>plain data-entry console"]
     end
@@ -14,7 +14,7 @@ flowchart TB
     USERS --> CAM
     SISADMIN --> SUI
 
-    subgraph MRSAD["Mrsad backend (Python, FastAPI, one worker)"]
+    subgraph MRSAD["Marsad backend (Python, FastAPI, one worker)"]
         API["REST API /api/*"]
         WS["WebSockets<br/>/ws/camera, /ws/events"]
         POOL["Inference process pool<br/>MTCNN, InceptionResnetV1, YOLO11n"]
@@ -32,7 +32,7 @@ flowchart TB
     WS --> POOL
     API -- "login proxy, reads,<br/>the one drop write" --> SAPI
 
-    MDB[("Mrsad DB<br/>PostgreSQL 17 + pgvector")]
+    MDB[("Marsad DB<br/>PostgreSQL 17 + pgvector")]
     SDB[("SIS DB<br/>PostgreSQL 17")]
     FILES[("Evidence clips<br/>files on disk")]
     MAIL["SMTP and Twilio WhatsApp"]

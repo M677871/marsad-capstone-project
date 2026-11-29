@@ -1,6 +1,6 @@
-# Mrsad frontend
+# Marsad frontend
 
-The Mrsad dashboard lives in `marsad/frontend/`.
+The Marsad dashboard lives in `marsad/frontend/`.
 - **Stack:** React 19, Vite 8, React Router 7 and TanStack Query 5.
 - **Styling:** plain CSS with design tokens and the Jost font.
 - **Tests:** Vitest with React Testing Library, ESLint, and Playwright for end-to-end runs.
@@ -118,7 +118,7 @@ panel over the page; a tap outside, Escape, or choosing a page closes it.
 **The Platform Admin console (2026-11-28)** uses the same header, colours, type and container as
 the university pages. `shared/layout/HeaderBar.jsx` is the one header bar; `Header` (university
 pages: the university's logo, the five spec items, the person's tools in their menu) and
-`features/admin/components/AdminShell.jsx` (Mrsad's own logo with a "Platform" tag, and two items:
+`features/admin/components/AdminShell.jsx` (Marsad's own logo with a "Platform" tag, and two items:
 **Universities** and **Settings**) both build on it. The console reads `GET /api/admin/account` for
 the name in the header (and shows no avatar until it has one). If the API is older than the page
 and lacks the account routes, Settings says so and how to fix it (restart the API) instead of a
@@ -150,14 +150,14 @@ accessible name says the count in words.
 
 **The page** (`shared/layout/LoginLayout.jsx`, styles under "sign-in page" in
 `shared/styles/global.css`) keeps its palette: a plain white page on the light theme, plain black on the dark one. Since
-2026-11-28 there is no card and no side panel: one open column holds the Mrsad logo, the title
+2026-11-28 there is no card and no side panel: one open column holds the Marsad logo, the title
 and the form, over a faint square grid that fades out towards the edges (a soft glow behind the
 column on the dark theme). The grid, the fade and the glow are background layers of the page
 itself, never a layer of their own, so the logo's blend (multiply on white, invert + screen on
 black) always has the page behind it. Boxed fields with a focus ring; a rounded full-width button
 that lifts on hover and shows a spinner while signing in; the pieces fade up in turn on load
 (none under `prefers-reduced-motion`). The page has no sign-up or
-password-reset links, because Mrsad has neither: accounts belong to the university's SIS.
+password-reset links, because Marsad has neither: accounts belong to the university's SIS.
 
 ## 5. Cameras
 

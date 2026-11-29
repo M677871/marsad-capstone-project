@@ -25,10 +25,10 @@ function storedValues() {
 }
 
 describe('the one sign-in page', () => {
-  it('shows the form: username or email, password, one Login button, and nothing else', () => {
+  it('shows one sign-in form with the existing credential fields', () => {
     mockApi({});
     renderApp('/');
-    expect(screen.getByRole('img', { name: 'Mrsad' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Marsad' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Attendance & exam proctoring');
     expect(screen.getByText(/Sign in with your university account/)).toBeInTheDocument();
     const form = screen.getByRole('form', { name: 'Sign in' });
@@ -42,6 +42,34 @@ describe('the one sign-in page', () => {
     expect(screen.queryByRole('button', { name: 'Login with SIS' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Login as Admin' })).toBeNull();
     expect(screen.queryByText(/remember me|forgot/i)).toBeNull();
+  });
+
+  it('shows and hides the same password with the keyboard without signing in', async () => {
+    const { calls } = mockApi({ 'POST /api/auth/login': REFUSED });
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Username or email'), 'i1@u1.example');
+    const password = screen.getByLabelText('Password');
+    await user.type(password, PASSWORD);
+    await user.tab();
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('type', 'button');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Hide password' })).toBe(toggle);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(password).toHaveValue(PASSWORD);
+    await user.keyboard(' ');
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveValue(PASSWORD);
+    expect(calls).toHaveLength(0);
+
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await screen.findByText('Incorrect username, email or password.');
+    expect(calls).toEqual([
+      expect.objectContaining({ method: 'POST', body: { identifier: 'i1@u1.example', password: PASSWORD } }),
+    ]);
   });
 
   it('sends the identifier and password to the API on Enter, and never leaves the page', async () => {

@@ -3,7 +3,7 @@
 // documented contract without a mapping layer.
 //
 // Additions to the spec, documented in marsad/docs/IMPLEMENTATION_PLAN.md §5.1 / §16:
-//   - users.phone (E.164) — required for Mrsad's WhatsApp notices
+//   - users.phone (E.164) — required for Marsad's WhatsApp notices
 //   - section_enrollments.dropped_at — audit timestamp for drops
 //   - uniqueness constraints on natural keys
 

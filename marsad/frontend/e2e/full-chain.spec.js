@@ -51,8 +51,11 @@ test.describe.serial('the full chain: login → attendance → exam → automati
   test('the Platform Admin onboards the university, and only that', async ({ page, request }) => {
     await page.goto('/');
     await signInOnForm(page, env.adminEmail, env.adminPassword);
-    await expect(page.getByText('Mrsad · Platform administration')).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
+    await expect(page.getByRole('img', { name: 'Marsad' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link')).toHaveText([
+      'Universities',
+      'Settings',
+    ]);
 
     const onboard = page.getByRole('form', { name: 'Onboard university' });
     await onboard.getByLabel('SIS university id').fill(chain.universityId);
@@ -354,7 +357,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
     await expectMail(request, chain.kept.email, /^Attendance reminder$/);
   });
 
-  test('Yes drops the student in the SIS first, then in Mrsad', async ({ page, request }) => {
+  test('Yes drops the student in the SIS first, then in Marsad', async ({ page, request }) => {
     test.skip(!env.allowSisMutations, 'Writes to the SIS: set E2E_ALLOW_SIS_MUTATIONS=1');
     await signInWithSis(page, env.instructorEmail);
     const group = page
@@ -365,7 +368,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
       (response) => response.url().endsWith('/decision') && response.request().method() === 'POST',
     );
     await group.getByRole('button', { name: `Yes, drop ${chain.dropped.name}` }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Drop student' }).click();
+    await page.getByRole('dialog', { name: 'Drop Student' }).getByRole('button', { name: 'Yes, Drop Student' }).click();
     const answer = await decision;
     expect(answer.status()).toBe(200);
     expect((await answer.json()).dropped).toBe(true);
@@ -460,7 +463,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export CSV' }).click();
     const file = await download;
-    expect(file.suggestedFilename()).toMatch(/^mrsad-students-.+.csv$/);
+    expect(file.suggestedFilename()).toMatch(/^marsad-students-.+.csv$/);
     const csv = await readFile(await file.path(), 'utf8');
     expect(csv).toContain('Absences (official)');
     expect(csv).toContain(chain.kept.name);

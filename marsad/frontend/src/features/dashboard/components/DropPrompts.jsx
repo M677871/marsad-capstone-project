@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
@@ -6,6 +6,8 @@ import { ConfirmAction } from '../../../shared/ui/ConfirmAction.jsx';
 import { Card, ErrorMessage, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
 import { NOTIFICATIONS_KEY } from '../../../shared/api/query-keys.js';
 import { DROP_PROMPTS_KEY, answerDropPrompt, useDropPrompts } from '../services/dashboard.service.js';
+
+const DROP_DECISION_KEY = [...DROP_PROMPTS_KEY, 'decision'];
 
 function byCourse(prompts) {
   const groups = new Map();
@@ -21,25 +23,28 @@ export default function DropPrompts() {
   const { me, request } = useAuth();
   const queryClient = useQueryClient();
   const [error, setError] = useState(null);
-  const [deciding, setDeciding] = useState(null);
   const [pendingDrop, setPendingDrop] = useState(null);
   const isTeaching = me?.role === 'instructor' || me?.role === 'director';
 
   const prompts = useDropPrompts(isTeaching);
+  const deciding = useMutationState({
+    filters: { mutationKey: DROP_DECISION_KEY, status: 'pending' },
+    select: (mutation) => mutation.state.variables.id,
+  });
 
   const decide = useMutation({
+    mutationKey: DROP_DECISION_KEY,
     mutationFn: ({ id, decision }) => answerDropPrompt(request, id, decision),
-    onMutate: ({ id }) => setDeciding(id),
     onSuccess: () => {
       setError(null);
-      setDeciding(null);
-      queryClient.invalidateQueries({ queryKey: DROP_PROMPTS_KEY });
-      queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: DROP_PROMPTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+      ]);
     },
     onError: (cause) => {
-      setDeciding(null);
       setError(cause);
-      queryClient.invalidateQueries({ queryKey: DROP_PROMPTS_KEY });
+      return queryClient.invalidateQueries({ queryKey: DROP_PROMPTS_KEY });
     },
   });
 
@@ -74,21 +79,21 @@ export default function DropPrompts() {
                 </p>
                 {prompt.last_error && (
                   <p className="error">
-                    {prompt.last_error} — nothing was changed in Mrsad, so you can try again.
+                    {prompt.last_error} — nothing was changed in Marsad, so you can try again.
                   </p>
                 )}
                 <div className="row">
                   <button
                     type="button"
                     className="danger-outline"
-                    disabled={deciding === prompt.id}
+                    disabled={deciding.includes(prompt.id)}
                     onClick={() => setPendingDrop(prompt)}
                   >
                     Yes, drop {prompt.student_name}
                   </button>
                   <button
                     type="button"
-                    disabled={deciding === prompt.id}
+                    disabled={deciding.includes(prompt.id)}
                     onClick={() => decide.mutate({ id: prompt.id, decision: 'no' })}
                   >
                     No, keep {prompt.student_name}
@@ -101,15 +106,19 @@ export default function DropPrompts() {
       ))}
       {pendingDrop && (
         <ConfirmAction
-          title={`Drop ${pendingDrop.student_name}?`}
-          action="Drop student"
+          title="Drop Student"
+          action="Yes, Drop Student"
+          cancelAction="No, Cancel"
+          closeLabel="Close"
           onCancel={() => setPendingDrop(null)}
           onConfirm={() => {
             decide.mutate({ id: pendingDrop.id, decision: 'yes' });
             setPendingDrop(null);
           }}
         >
-          This removes the student from the course in the SIS and in Mrsad.
+          Are you sure you want to drop this student?
+          <br />{' '}
+          <strong>{pendingDrop.student_name}</strong> · {pendingDrop.course.course_code} · section {pendingDrop.section_name}
         </ConfirmAction>
       )}
     </section>

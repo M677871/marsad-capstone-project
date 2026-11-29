@@ -1,4 +1,4 @@
-# Mrsad local infrastructure. Its database is fully separate from the SIS's (no shared DB).
+# Marsad local infrastructure. Its database is fully separate from the SIS's (no shared DB).
 # Usage: cp marsad/.env.example marsad/.env (set a password), then
 #        docker compose -f marsad/docker-compose.yml up -d
 name: mrsad

@@ -96,12 +96,12 @@ export function instructorsRoutes({ prisma, config }) {
     res.json(serializeInstructor(instructor));
   });
 
-  // The sections formally assigned to an instructor — the basis of Mrsad's instructor scoping.
+  // The sections formally assigned to an instructor — the basis of Marsad's instructor scoping.
   router.get('/instructors/:id/assigned-sections', async (req, res) => {
     const instructorId = idParam(req, 'id', 'Instructor');
     requireAnyCredential(req);
     const instructor = await findInstructorOr404(prisma, instructorId);
-    // Readable by Mrsad, the university's directors, and the instructor themself.
+    // Readable by Marsad, the university's directors, and the instructor themself.
     if (req.auth.user?.id !== instructor.user_id) assertCanRead(req, instructor.user.university_id);
 
     const sections = await prisma.courseSection.findMany({

@@ -49,7 +49,7 @@ export default function Attendance() {
     <>
       <PageHeader
         title="Attendance"
-        subtitle="Mrsad picks the class happening now from your timetable. Start it, let the classroom camera take the register, then review and finalize."
+        subtitle="Marsad picks the class happening now from your timetable. Start it, let the classroom camera take the register, then review and finalize."
       />
       <ErrorMessage error={current.error ?? startSession.error} />
       {finalized && !started && (

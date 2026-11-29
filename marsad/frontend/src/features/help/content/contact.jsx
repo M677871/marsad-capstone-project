@@ -6,13 +6,13 @@ export const CONTACT = {
   body: (
     <>
       <p>
-        For anything Mrsad itself does — sign-in problems that the SIS is not causing, cameras,
-        recognition, reports or the absence automation — contact the Mrsad team:
+        For anything Marsad itself does — sign-in problems that the SIS is not causing, cameras,
+        recognition, reports or the absence automation — contact the Marsad team:
       </p>
       <ContactDetails />
       <p className="meta">
         Changes to who is enrolled where, or to an account&apos;s details, are made in the SIS, not
-        in Mrsad.
+        in Marsad.
       </p>
     </>
   ),

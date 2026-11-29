@@ -61,7 +61,7 @@ async def require_platform_admin(
     settings: AppSettings,
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> PlatformAdmin:
-    """Accepts ONLY a Mrsad-issued Platform Admin token (never an SIS token)."""
+    """Accepts ONLY a Marsad-issued Platform Admin token (never an SIS token)."""
     token = _bearer_token(credentials)
     claims = verify_admin_token_claims(token, secret=settings.admin_jwt_secret.get_secret_value())
     admin = await session.get(PlatformAdmin, claims.admin_id)

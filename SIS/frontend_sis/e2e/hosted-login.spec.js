@@ -16,7 +16,7 @@ test.describe('hosted "Login with SIS"', () => {
   }) => {
     const callback = new URL(env.redirectUri);
     const requestedUrls = [];
-    // Stand in for the relying party's callback page (Mrsad's UI is built in Phase 4).
+    // Stand in for the relying party's callback page (Marsad's UI is built in Phase 4).
     await page.route(`${callback.origin}/**`, (route) => {
       requestedUrls.push(route.request().url());
       return route.fulfill({
@@ -30,7 +30,17 @@ test.describe('hosted "Login with SIS"', () => {
     await expect(page.getByText(callback.origin)).toBeVisible();
 
     await page.getByLabel('Email').fill(env.studentEmail);
-    await page.getByLabel('Password').fill(env.password);
+    const password = page.getByLabel('Password', { exact: true });
+    await expect(password).toHaveAttribute('type', 'password');
+    await password.fill(env.password);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Show password' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(password).toHaveAttribute('type', 'text');
+    await expect(password).toHaveValue(env.password);
+    await page.getByRole('button', { name: 'Hide password' }).click();
+    await expect(password).toHaveAttribute('type', 'password');
+    await expect(page.getByText(callback.origin)).toBeVisible();
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await page.waitForURL((url) => url.href.startsWith(`${env.redirectUri}#`));
@@ -64,7 +74,7 @@ test.describe('hosted "Login with SIS"', () => {
 
     await page.goto(loginPath({ redirect_uri: 'https://evil.example/steal', state: 'x' }));
     await page.getByLabel('Email').fill(env.studentEmail);
-    await page.getByLabel('Password').fill(env.password);
+    await page.getByLabel('Password', { exact: true }).fill(env.password);
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page.getByRole('alert')).toContainText('not on the allowlist');
@@ -75,7 +85,7 @@ test.describe('hosted "Login with SIS"', () => {
   test('rejects wrong credentials without leaving the page', async ({ page }) => {
     await page.goto(loginPath({ redirect_uri: env.redirectUri, state: 's' }));
     await page.getByLabel('Email').fill(env.studentEmail);
-    await page.getByLabel('Password').fill('definitely-wrong-password');
+    await page.getByLabel('Password', { exact: true }).fill('definitely-wrong-password');
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page.getByRole('alert')).toContainText('Invalid email or password');
@@ -85,7 +95,7 @@ test.describe('hosted "Login with SIS"', () => {
   test('refuses a sign-in link without state and never shows the password field', async ({ page }) => {
     await page.goto(loginPath({ redirect_uri: env.redirectUri }));
     await expect(page.getByRole('alert')).toContainText('missing its state value');
-    await expect(page.getByLabel('Password')).toHaveCount(0);
+    await expect(page.getByLabel('Password', { exact: true })).toHaveCount(0);
   });
 
   test('the login page refuses to be framed', async ({ request }) => {

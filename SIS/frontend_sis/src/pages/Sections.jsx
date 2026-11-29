@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useAuth } from '../auth/context.js';
+import { ConfirmDropDialog } from '../components/ConfirmDropDialog.jsx';
 import { ErrorMessage } from '../components/ErrorMessage.jsx';
 import { useLoad } from '../components/useLoad.js';
 
@@ -444,6 +445,9 @@ function RosterEditor({ section, students }) {
   );
   const [studentId, setStudentId] = useState('');
   const [error, setError] = useState(null);
+  const [pendingDrop, setPendingDrop] = useState(null);
+  const [droppingIds, setDroppingIds] = useState([]);
+  const rosterHeadingRef = useRef(null);
   const byId = new Map(students.map((s) => [s.id, s]));
   const enrolledIds = new Set(
     (enrollments.data ?? []).filter((e) => e.status === 'enrolled').map((e) => e.student_id),
@@ -462,20 +466,22 @@ function RosterEditor({ section, students }) {
   }
 
   async function drop(enrollment) {
-    const student = byId.get(enrollment.student_id);
-    if (!window.confirm(`Drop ${student?.name ?? 'this student'} from the section?`)) return;
+    setPendingDrop(null);
+    setDroppingIds((ids) => [...ids, enrollment.id]);
     setError(null);
     try {
       await request(`/sections/${section.id}/roster/${enrollment.student_id}`, { method: 'DELETE' });
       enrollments.reload();
     } catch (caught) {
       setError(caught);
+    } finally {
+      setDroppingIds((ids) => ids.filter((id) => id !== enrollment.id));
     }
   }
 
   return (
     <div>
-      <h3>Roster</h3>
+      <h3 ref={rosterHeadingRef} tabIndex={-1}>Roster</h3>
       <ErrorMessage error={enrollments.error} />
       <ErrorMessage error={error} />
       {enrollments.data?.length === 0 && <p>No students enrolled yet.</p>}
@@ -503,7 +509,11 @@ function RosterEditor({ section, students }) {
                   <td>{when(enrollment.dropped_at)}</td>
                   <td>
                     {enrollment.status === 'enrolled' ? (
-                      <button type="button" onClick={() => drop(enrollment)}>
+                      <button
+                        type="button"
+                        disabled={droppingIds.includes(enrollment.id)}
+                        onClick={() => setPendingDrop(enrollment)}
+                      >
                         Drop
                       </button>
                     ) : (
@@ -538,6 +548,14 @@ function RosterEditor({ section, students }) {
         </label>
         <button type="submit">Enroll</button>
       </form>
+      {pendingDrop && (
+        <ConfirmDropDialog
+          studentName={byId.get(pendingDrop.student_id)?.name ?? pendingDrop.student_id}
+          fallbackFocusRef={rosterHeadingRef}
+          onCancel={() => setPendingDrop(null)}
+          onConfirm={() => drop(pendingDrop)}
+        />
+      )}
     </div>
   );
 }

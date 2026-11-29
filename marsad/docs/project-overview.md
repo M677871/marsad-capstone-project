@@ -1,6 +1,6 @@
-# Mrsad: project overview
+# Marsad: project overview
 
-Mrsad is an AI-assisted platform for **classroom attendance** and **exam proctoring**.
+Marsad is an AI-assisted platform for **classroom attendance** and **exam proctoring**.
 
 - **Attendance.** A classroom camera recognises enrolled students without any action from them, and
   drafts the register.
@@ -17,10 +17,10 @@ built is in [backend.md](backend.md), [frontend.md](frontend.md) and [ml.md](ml.
 
 ## 1. Two separate systems
 
-Mrsad is built as an **extension** of a university's Student Information System (SIS), not as a
+Marsad is built as an **extension** of a university's Student Information System (SIS), not as a
 standalone platform. This repository ships a **mock SIS** that plays the university's part.
 
-| | Mock SIS (`SIS/`) | Mrsad (`marsad/`) |
+| | Mock SIS (`SIS/`) | Marsad (`marsad/`) |
 |---|---|---|
 | Stack | Node, Express, Prisma, React | Python, FastAPI, SQLAlchemy, React |
 | Database | its own PostgreSQL | its own PostgreSQL + pgvector |
@@ -30,16 +30,16 @@ standalone platform. This repository ships a **mock SIS** that plays the univers
 The rules that keep the boundary real:
 
 - **No shared database and no shared code.** The only link is HTTP.
-- **Only one Mrsad module calls the SIS:** `marsad/backend/app/core/sis_client/`.
-- **Everything Mrsad does against the SIS is read-only, except one write.** That write is
+- **Only one Marsad module calls the SIS:** `marsad/backend/app/core/sis_client/`.
+- **Everything Marsad does against the SIS is read-only, except one write.** That write is
   `DELETE /sections/:id/roster/:studentId`, used only when an instructor answers **Yes** to a
   drop decision.
-- **A drop happens in the SIS first.** Only if the SIS succeeds is the student dropped in Mrsad.
+- **A drop happens in the SIS first.** Only if the SIS succeeds is the student dropped in Marsad.
 
 The payoff: swapping the mock SIS for a real one changes a base URL, a key and the
-service credential. It changes no Mrsad code.
+service credential. It changes no Marsad code.
 
-**The SIS API Mrsad uses:**
+**The SIS API Marsad uses:**
 
 | Purpose | Endpoint |
 |---|---|
@@ -58,7 +58,7 @@ service credential. It changes no Mrsad code.
 
 | Role | Can see and do | Signs in with |
 |---|---|---|
-| **Platform Admin** (administrator or partner) | Onboards universities (tenants) and runs their sync; adds partners; manages only their own account. Never sees university data. | Mrsad's own local accounts (`platform_admins`), the only local accounts |
+| **Platform Admin** (administrator or partner) | Onboards universities (tenants) and runs their sync; adds partners; manages only their own account. Never sees university data. | Marsad's own local accounts (`platform_admins`), the only local accounts |
 | **Director** | Everything in their university: enrollment of faces, course thresholds, every course's reports | SIS account |
 | **Instructor** | Only the sections assigned to them: attendance, exams, flags, drop decisions, reports | SIS account |
 | **Student** | Only their own attendance and exam record | SIS account |
@@ -69,22 +69,22 @@ the same access as administrators. Every account can see the list of accounts an
 name, email and password, and no account can change or remove another one. A password change
 signs that account out everywhere else.
 
-**Sign-in.** Everyone uses one sign-in form on Mrsad's home page.
+**Sign-in.** Everyone uses one sign-in form on Marsad's home page.
 - **Platform Admin:** the password is checked locally and **never sent to the SIS**.
-- **University users:** Mrsad's backend forwards the password once, server to server, to the
+- **University users:** Marsad's backend forwards the password once, server to server, to the
   SIS's `POST /auth/login`. It is held only for that request and never stored or logged.
-- **The token:** the SIS returns an RS256-signed token, and Mrsad verifies it with the SIS
+- **The token:** the SIS returns an RS256-signed token, and Marsad verifies it with the SIS
   public key.
 - **Separation:** an admin token never opens university data, and a SIS token never opens the
   admin area.
 
 ![Sign-in](design/03-auth-login.svg)
 
-## 3. What Mrsad does
+## 3. What Marsad does
 
 ### 3.1 Face enrollment (director)
 
-A student already exists in Mrsad, synced from the SIS. A director enrolls them like this:
+A student already exists in Marsad, synced from the SIS. A director enrolls them like this:
 - takes 3 to 5 photos, each with exactly one face;
 - every pair of photos must look like the same person;
 - the photos must not match another enrolled student. A near match is a question for the
@@ -96,7 +96,7 @@ What is stored:
 
 ### 3.2 Attendance (instructor)
 
-1. **The session is detected, never picked.** The instructor opens **Attendance**. Mrsad reads
+1. **The session is detected, never picked.** The instructor opens **Attendance**. Marsad reads
    the current day and time in the university's timezone and finds the matching regular class
    from the SIS timetable, or an extra session the instructor created. Only that session is
    shown. If nothing matches, nothing is shown.
@@ -151,7 +151,7 @@ The count is always computed from the attendance records and never stored as a c
    WhatsApp. This happens **once ever** for that student, course and semester.
 2. **Drop prompt.** At `drop_threshold`, the instructor gets a Yes/No prompt **inside the
    platform only**: a live alert plus a dashboard item. It is never emailed.
-3. **Yes.** Mrsad calls the SIS `DELETE` first.
+3. **Yes.** Marsad calls the SIS `DELETE` first.
    - Only on success is the student dropped locally and the decision logged.
    - If the SIS fails, nothing changes locally and the instructor sees the error and can retry.
 4. **No.** The student gets a reminder by email and WhatsApp. The prompt returns after
@@ -161,7 +161,7 @@ The count is always computed from the attendance records and never stored as a c
 > - **3rd absence:** Sara and her instructor are warned.
 > - **6th absence:** the instructor is asked whether to drop her.
 >   - **No:** Sara is reminded, and the question returns at the 7th absence.
->   - **Yes:** Sara is dropped in the SIS first, then in Mrsad.
+>   - **Yes:** Sara is dropped in the SIS first, then in Marsad.
 
 ### 3.5 What is pushed and what is pulled
 
@@ -172,7 +172,7 @@ The count is always computed from the attendance records and never stored as a c
 | Instructor answers No | student | **pushed**: email and WhatsApp |
 | Absent from an exam | student + instructor | **pushed**: email and WhatsApp |
 | Proctoring flag | instructor | live in the platform only |
-| Evidence clip | instructor of the flagged student, directors | watched inside Mrsad only; never emailed, never shown to a student |
+| Evidence clip | instructor of the flagged student, directors | watched inside Marsad only; never emailed, never shown to a student |
 | Reports | instructor, director, student (own record) | **pulled**, never pushed |
 
 **Every send is recorded,** as sent or failed. If a channel is not configured, the attempt is
@@ -197,23 +197,23 @@ shows up in every later view.
 
 - **Dashboard:** shows **today's** sessions that haven't finished yet. A session disappears as
   soon as it ends. A day with nothing on it shows nothing.
-- **Extra sessions:** instructors create them in Mrsad, only for the sections they teach.
+- **Extra sessions:** instructors create them in Marsad, only for the sections they teach.
 - **Help:** a per-role guide inside the app.
 
 ## 4. Principles
 
-1. **Separation at the boundary.** The SIS owns identity and rosters, and Mrsad owns everything
+1. **Separation at the boundary.** The SIS owns identity and rosters, and Marsad owns everything
    about attendance and proctoring.
-2. **Federated trust, not federated data.** Mrsad verifies signed tokens. The Platform Admin is
+2. **Federated trust, not federated data.** Marsad verifies signed tokens. The Platform Admin is
    its only local account.
 3. **Human in the loop.** Every AI result stores its confidence, a timestamp and a review state,
    and only a person makes it final.
-4. **One database, extended.** pgvector is a column type in Mrsad's PostgreSQL, not a separate
+4. **One database, extended.** pgvector is a column type in Marsad's PostgreSQL, not a separate
    vector store.
 5. **Training and inference are separate.** Models are trained offline on a GPU (Colab), and the
    platform runs inference on the CPU.
-6. **Biometric data belongs to Mrsad alone.** No SIS is ever expected to store it.
-7. **All database access goes through the ORM:** SQLAlchemy with Alembic in Mrsad, Prisma in the
+6. **Biometric data belongs to Marsad alone.** No SIS is ever expected to store it.
+7. **All database access goes through the ORM:** SQLAlchemy with Alembic in Marsad, Prisma in the
    SIS.
 8. **Nothing user-facing is hard-coded.** The logo, schedules, dashboard and rosters are always
    live data.
@@ -240,7 +240,7 @@ shows up in every later view.
   data; the review itself is unchanged and still the instructor's alone.
 - **One page container:** the header and every page share one width and gutter, so their edges
   line up at every screen size (details in [frontend.md](frontend.md) §2 and §6).
-- **The mock SIS UI** is deliberately plain. Mrsad's design does not apply to it.
+- **The mock SIS UI** is deliberately plain. Marsad's design does not apply to it.
 
 ## 6. Diagrams
 
@@ -249,7 +249,7 @@ All diagrams are in [design/](design/), as Mermaid sources (`.mmd`) with SVG exp
 | # | Diagram |
 |---|---|
 | 01 | [System design](design/01-system-design.svg) |
-| 02 | ERDs: [Mrsad](design/02-erd-mrsad.svg), [SIS](design/02-erd-sis.svg); the SQL schema is in [design/schema.sql](design/schema.sql) |
+| 02 | ERDs: [Marsad](design/02-erd-mrsad.svg), [SIS](design/02-erd-sis.svg); the SQL schema is in [design/schema.sql](design/schema.sql) |
 | 03 | [Sign-in](design/03-auth-login.svg) |
 | 04 | [Backend architecture](design/04-backend-architecture.svg) |
 | 05 | [ML pipeline](design/05-ml-pipeline.svg) |

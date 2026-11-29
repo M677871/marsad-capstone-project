@@ -206,7 +206,7 @@ async def test_when_the_sis_refuses_nothing_changes_in_mrsad(api: Api) -> None:
     )
     assert response.status_code == 502
     assert response.json()["error"]["code"] == "sis_drop_failed"
-    assert "nothing was changed in Mrsad" in response.json()["error"]["message"]
+    assert "nothing was changed in Marsad" in response.json()["error"]["message"]
 
     async with api.app.state.db.sessionmaker() as session:
         stored = await session.get(DropDecisionPrompt, prompt.id)

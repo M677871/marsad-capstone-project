@@ -2,7 +2,7 @@
   "name": "mrsad-frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "Mrsad dashboard (attendance and exam proctoring)",
+  "description": "Marsad dashboard (attendance and exam proctoring)",
   "type": "module",
   "engines": {
     "node": ">=22.12"

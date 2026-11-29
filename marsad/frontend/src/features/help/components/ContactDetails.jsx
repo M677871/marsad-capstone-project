@@ -1,6 +1,6 @@
 // Placeholder contact details for the demo: the reserved `.example` domain and a dummy number,
 // so nothing here can reach a real person. Replace both before a real deployment.
-const SUPPORT_EMAIL = 'support@mrsad.example';
+const SUPPORT_EMAIL = 'support@marsad.example';
 const SUPPORT_PHONE = '+961 1 000 000';
 
 export function ContactDetails() {

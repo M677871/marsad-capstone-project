@@ -22,7 +22,34 @@ beforeEach(() => {
   vi.mocked(navigateAway).mockReset();
 });
 
-describe('hosted login for Mrsad (IMPLEMENTATION_PLAN §6.2)', () => {
+it.each([
+  ['director console', '/login'],
+  ['hosted sign-in', hostedPath({ redirect_uri: CALLBACK, state: 's' })],
+])('toggles visibility without submitting on %s', async (_mode, path) => {
+  const { calls } = mockApi({});
+  renderApp(path);
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Email'), 'sara@uni.example');
+  const password = screen.getByLabelText('Password');
+  expect(password).toHaveAttribute('type', 'password');
+  expect(password).toHaveAttribute('autocomplete', 'current-password');
+  await user.type(password, 'example-password');
+  await user.tab();
+  const toggle = screen.getByRole('button', { name: 'Show password' });
+  expect(toggle).toHaveFocus();
+  expect(toggle).toHaveAttribute('type', 'button');
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('button', { name: 'Hide password' })).toBe(toggle);
+  expect(password).toHaveAttribute('type', 'text');
+  expect(password).toHaveValue('example-password');
+  await user.click(toggle);
+  expect(password).toHaveAttribute('type', 'password');
+  expect(password).toHaveValue('example-password');
+  expect(calls).toHaveLength(0);
+  expect(navigateAway).not.toHaveBeenCalled();
+});
+
+describe('hosted login for Marsad (IMPLEMENTATION_PLAN §6.2)', () => {
   it('sends redirect_uri to the SIS and returns to it with token and state in the fragment', async () => {
     const { calls } = mockApi({
       'POST /auth/login': [
@@ -52,7 +79,7 @@ describe('hosted login for Mrsad (IMPLEMENTATION_PLAN §6.2)', () => {
     expect(fragment.get('token')).toBe('header.payload.signature');
     expect(fragment.get('state')).toBe('n0nce & more/é');
     expect(destination).not.toContain('correct-password');
-    // The token belongs to Mrsad: no SIS console session is created.
+    // The token belongs to Marsad: no SIS console session is created.
     expect(sessionStorage.getItem(SESSION_KEY)).toBeNull();
   });
 

@@ -47,7 +47,7 @@ export function ClipPanel({ examId, eventId, clip, actions, label }) {
         {clip.note && <p className="meta clip-note">{clip.note}</p>}
         <p className="meta">
           {clip.scope === 'zone' ? "The student's seat, cropped. " : 'The whole camera view. '}
-          {keptUntil(clip)}. Shown only inside Mrsad.
+          {keptUntil(clip)}. Shown only inside Marsad.
         </p>
       </div>
       {actions && <div className="clip-actions">{actions}</div>}

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DIRECTOR_ME, mockApi, renderApp } from '../test/utils.jsx';
 
@@ -15,7 +15,7 @@ const students = [
 
 let state;
 
-function api() {
+function api(overrides = {}) {
   return mockApi({
     'GET /auth/me': [200, DIRECTOR_ME],
     'GET /universities/uni-1/courses': [200, [COURSE]],
@@ -53,6 +53,7 @@ function api() {
       );
       return [200, { success: true }];
     },
+    ...overrides,
   });
 }
 
@@ -122,7 +123,6 @@ describe('Sections page', () => {
 
   it('enrolls only active students who are not already enrolled, and drops with confirmation', async () => {
     const { calls } = api();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderApp('/sections?course=c-1', { session: { token: 'dir' } });
     const user = userEvent.setup();
     const detail = await openSection(user);
@@ -143,10 +143,50 @@ describe('Sections page', () => {
 
     const saraRow = within(roster).getByText('Sara Nassar').closest('tr');
     await user.click(within(saraRow).getByRole('button', { name: 'Drop' }));
-    expect(window.confirm).toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog', { name: 'Drop Student' });
+    expect(dialog).toHaveAccessibleDescription(/Are you sure you want to drop this student\? Sara Nassar/);
+    expect(within(dialog).getByRole('button', { name: 'No, Cancel' })).toHaveFocus();
+    expect(calls.filter((c) => c.method === 'DELETE')).toEqual([]);
+    await user.dblClick(within(dialog).getByRole('button', { name: 'Yes, Drop Student' }));
     await waitFor(() =>
       expect(within(detail).getByText('Sara Nassar').closest('tr')).toHaveTextContent('dropped'),
     );
-    expect(calls.some((c) => c.method === 'DELETE' && c.path === '/sections/s-1/roster/st-1')).toBe(true);
+    expect(within(detail).getByText('Karim Aoun').closest('tr')).toHaveTextContent('enrolled');
+    expect(calls.filter((c) => c.method === 'DELETE')).toEqual([
+      expect.objectContaining({ path: '/sections/s-1/roster/st-1' }),
+    ]);
+  });
+
+  it.each(['No, Cancel', 'Close', 'Escape'])('dismisses via %s without changing the roster', async (dismiss) => {
+    const { calls } = api();
+    renderApp('/sections?course=c-1', { session: { token: 'dir' } });
+    const user = userEvent.setup();
+    const detail = await openSection(user);
+    const trigger = await within(detail).findByRole('button', { name: 'Drop' });
+    await user.click(trigger);
+    const dialog = screen.getByRole('dialog', { name: 'Drop Student' });
+
+    if (dismiss === 'Escape') {
+      fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    } else {
+      await user.click(within(dialog).getByRole('button', { name: dismiss }));
+    }
+
+    expect(dialog).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    expect(calls.filter((c) => c.method === 'DELETE')).toEqual([]);
+  });
+
+  it('shows a failed drop request and allows another attempt', async () => {
+    api({ 'DELETE /sections/s-1/roster/st-1': [503, { error: { message: 'Try again later' } }] });
+    renderApp('/sections?course=c-1', { session: { token: 'dir' } });
+    const user = userEvent.setup();
+    const detail = await openSection(user);
+    const trigger = await within(detail).findByRole('button', { name: 'Drop' });
+    await user.click(trigger);
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Yes, Drop Student' }));
+
+    expect(await within(detail).findByRole('alert')).toHaveTextContent('Try again later');
+    expect(trigger).toBeEnabled();
   });
 });
