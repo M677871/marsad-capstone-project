@@ -58,7 +58,7 @@ export default function MatrixTab({ filters, table, onOpenStudent }) {
           <span className="meta dt-student-number" title={row.student.student_number}>
             {row.student.student_number}
           </span>
-          {row.student.enrollment_status === 'dropped' && <StatusPill>dropped</StatusPill>}
+          {row.student.enrollment_status === 'dropped' && <StatusPill tone="danger">dropped</StatusPill>}
         </>
       ),
     },
