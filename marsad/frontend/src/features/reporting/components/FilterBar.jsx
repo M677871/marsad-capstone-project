@@ -9,7 +9,9 @@ export default function FilterBar({ index, filters, dateProblem, onChange }) {
   const semester = semesters.find((s) => s.semester.id === filters.semester) ?? semesters[0];
   const courses = semester?.courses ?? [];
   const course = courses.find((c) => c.id === filters.course) ?? courses[0];
-  const sections = useSections(filters);
+  // The sections of the course shown here, which is always one of this user's: never of a course
+  // the address names that the user cannot see.
+  const sections = useSections({ semester: semester?.semester.id, course: course?.id });
   const sectionOptions = sections.data?.sections ?? [];
 
   const selectSemester = (id) => {

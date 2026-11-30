@@ -30,14 +30,23 @@ test.describe('the running stack', () => {
 
   test('a browser really does refuse to frame the SIS login page', async ({ page }) => {
     await page.goto('/');
-    await page.evaluate((src) => {
-      const frame = document.createElement('iframe');
-      frame.src = src;
-      document.body.append(frame);
-    }, env.sisLoginUrl);
-    await expect
-      .poll(() => page.frames().find((frame) => frame !== page.mainFrame())?.url() ?? '')
-      .toMatch(/^chrome-error:/);
+    // The iframe's load event fires once the browser has decided, refused or not.
+    await page.evaluate(
+      (src) =>
+        new Promise((resolve) => {
+          const frame = document.createElement('iframe');
+          frame.addEventListener('load', () => resolve(), { once: true });
+          frame.src = src;
+          document.body.append(frame);
+        }),
+      env.sisLoginUrl,
+    );
+    const frame = page.frames().find((candidate) => candidate !== page.mainFrame());
+    // A refused frame shows Chrome's error page: chrome-error:// up to Chrome 157, an empty URL
+    // since 158. Either way the SIS login form itself must never be inside it.
+    expect(frame.url()).toMatch(/^(chrome-error:.*)?$/);
+    expect(frame.url()).not.toBe(env.sisLoginUrl);
+    await expect(frame.locator('input[type="password"]')).toHaveCount(0);
   });
 
   test('a forged sign-in callback is refused and leaves no session behind', async ({ page }) => {

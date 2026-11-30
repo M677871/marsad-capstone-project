@@ -704,6 +704,13 @@ main.content {
   padding-top: var(--space-4);
 }
 
+.attendance-finalized {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .session-tags {
   display: flex;
   flex-wrap: wrap;

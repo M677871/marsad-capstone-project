@@ -22,9 +22,15 @@ async function checkLayout(page) {
       wrappedSingleLineElements: [...surface.querySelectorAll('.dt-table thead th, .pill, .dt-indicator, .badge-draft')]
         .filter((element) => getComputedStyle(element).whiteSpace !== 'nowrap' || element.scrollWidth > element.clientWidth + 1)
         .map((element) => element.textContent),
+      // Every badge is a full pill whose marker never shrinks: a dot badge's dot, or (since the
+      // 2026-11-28 severity system) an icon badge's icon, which has no dot.
       inconsistentPills: [...surface.querySelectorAll('.pill')].filter((pill) => {
-        const style = getComputedStyle(pill);
-        return style.borderRadius !== '999px' || getComputedStyle(pill, '::before').flexShrink !== '0';
+        if (getComputedStyle(pill).borderRadius !== '999px') return true;
+        if (pill.classList.contains('has-icon')) {
+          const icon = pill.querySelector('svg');
+          return !icon || getComputedStyle(icon).flexShrink !== '0';
+        }
+        return getComputedStyle(pill, '::before').flexShrink !== '0';
       }).map((pill) => pill.textContent),
     };
   });
@@ -223,11 +229,17 @@ test('large text, expanded exam evidence and shared navigation remain usable', a
   await page.setViewportSize({ width: 1920, height: 900 });
   await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   const pageWidth = () => page.locator('main').evaluate((element) => element.getBoundingClientRect().width);
-  expect(await pageWidth()).toBeGreaterThan(1152);
+  // Since 2026-11-28 every page, Reports included, sits in one container, --page-max (80rem).
+  const container = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    return parseFloat(root.getPropertyValue('--page-max')) * parseFloat(root.fontSize);
+  });
+  expect(container).toBe(1280);
+  expect(await pageWidth()).toBe(container);
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Attendance' }).click();
   const attendancePill = page.getByText('In progress', { exact: true });
   await expect(attendancePill).toHaveCSS('border-radius', '999px');
-  expect(await pageWidth()).toBe(1152);
+  expect(await pageWidth()).toBe(container);
   expect(errors).toEqual([]);
 });
 

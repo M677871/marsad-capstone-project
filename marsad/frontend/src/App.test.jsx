@@ -228,6 +228,26 @@ describe('dashboard', () => {
     expect(document.querySelectorAll('main .card')).toHaveLength(0);
   });
 
+  // QA B8: a meeting whose attendance is finalized is never offered again; its register is.
+  it('shows a finalized meeting as finalized instead of offering to take attendance', async () => {
+    const finalized = { ...SESSION, attendance: { session_id: 'att-1', status: 'finalized' } };
+    mockApi({
+      ...baseRoutes,
+      'GET /api/dashboard/today': [
+        200,
+        { date: '2026-09-21', timezone: 'Asia/Beirut', now: '2026-09-21T05:15:00Z', sessions: [finalized] },
+      ],
+    });
+    renderApp('/dashboard', { session: sisSession });
+    const card = (await screen.findByText(/CSIS222 — Data Structures/)).closest('.card');
+    expect(within(card).queryByRole('link', { name: 'Take attendance' })).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Attendance finalized');
+    expect(within(card).getByRole('link', { name: 'View attendance' })).toHaveAttribute(
+      'href',
+      '/reports/sessions/att-1',
+    );
+  });
+
   it('tags an extra session and flags a start that is minutes away', async () => {
     const soon = {
       ...SESSION,

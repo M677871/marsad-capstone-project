@@ -143,6 +143,9 @@ export async function routeReports(page, role, theme) {
         session: { course, start_time: '09:30', end_time: '11:30', sections: [{ section_name: 'A' }], rooms: [] },
       }),
       '/api/attendance/pending-finalization': () => [],
+      // The header's flag count (since 2026-11-28) reads running and ended exams.
+      '/api/exams': () => [],
+      '/api/exams/awaiting-review': () => [],
       '/api/adhoc-sessions': () => [],
       '/api/sections': () => [],
       '/api/reports/history': () => ({ semesters: [

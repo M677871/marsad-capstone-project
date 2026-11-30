@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+
 import { Icon } from './Icon.jsx';
 import { Card, StatusBadge } from './Pieces.jsx';
 
@@ -29,6 +31,19 @@ function relativeTime(session, now, state = session.state) {
   const urgent = !inProgress && minutes <= URGENT_MINUTES;
   if (minutes <= 0) return { text: inProgress ? 'ending now' : 'starting now', urgent };
   return { text: `${inProgress ? 'ends' : 'starts'} in ${duration(minutes)}`, urgent };
+}
+
+// A meeting whose attendance is finalized is closed for good: the card says so and leads to its
+// register, instead of offering to take attendance a second time.
+export function AttendanceFinalized({ sessionId }) {
+  return (
+    <div className="attendance-finalized">
+      <StatusBadge severity="success">Attendance finalized</StatusBadge>
+      <Link className="button" to={`/reports/sessions/${sessionId}`}>
+        View attendance
+      </Link>
+    </div>
+  );
 }
 
 export function SessionCard({ session, now, state = session.state, showInstructor = true, children, action }) {

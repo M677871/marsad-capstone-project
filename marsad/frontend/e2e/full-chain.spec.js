@@ -179,7 +179,7 @@ test.describe.serial('the full chain: login → attendance → exam → automati
 
     const detected = page.locator('.card').filter({ hasText: 'In progress' });
     await expect(detected).toContainText(chain.course.course_code);
-    await expect(detected).toContainText('extra session');
+    await expect(detected).toContainText('Extra session');
     await nav(page, 'Dashboard');
     await expect(page.locator('.card').filter({ hasText: localTime(startsAt) })).toContainText(
       chain.course.course_code,
@@ -238,6 +238,25 @@ test.describe.serial('the full chain: login → attendance → exam → automati
     );
     expect(absent.every((record) => record.marked_by.startsWith('instructor:'))).toBe(true);
     expect(absent.every((record) => record.confidence === null)).toBe(true);
+
+    // QA B8: a finalized meeting is closed for good. The page leads to its register instead of
+    // offering a second one, and the API refuses to start the meeting again.
+    const closed = page.locator('.card').filter({ hasText: 'In progress' });
+    await expect(closed).toContainText('Attendance finalized');
+    await expect(closed.getByRole('button', { name: 'Take attendance' })).toHaveCount(0);
+    await expect(closed.getByRole('link', { name: 'View attendance' })).toHaveAttribute(
+      'href',
+      `/reports/sessions/${mine.id}`,
+    );
+    const current = await (
+      await request.get(`${env.mrsadApi}/api/attendance/current`, asInstructor)
+    ).json();
+    const again = await request.post(`${env.mrsadApi}/api/attendance/sessions`, {
+      ...asInstructor,
+      data: { session_key: current.session.key },
+    });
+    expect(again.status()).toBe(409);
+    expect((await again.json()).error.code).toBe('already_finalized');
   });
 
   test('each absent student, and their instructor, gets the warning letter', async ({
@@ -392,9 +411,16 @@ test.describe.serial('the full chain: login → attendance → exam → automati
     await nav(page, 'Reports');
     await page.getByRole('combobox', { name: 'Course' }).selectOption(chain.course.id);
 
+    // Since 2026-11-28 the absences open as a chart; the table view lists the same numbers, with
+    // the student's name as each row's header (so Absences is the row's second cell).
+    await page
+      .getByRole('group', { name: 'Show absences as' })
+      .getByRole('button', { name: 'Table' })
+      .click();
     const summary = page.getByRole('table', { name: 'Absences this semester' });
     const keptRow = summary.locator('tr').filter({ hasText: chain.kept.name });
-    await expect(keptRow.getByRole('cell').nth(2)).toHaveText('2');
+    await expect(keptRow.getByRole('rowheader')).toHaveText(chain.kept.name);
+    await expect(keptRow.getByRole('cell').nth(1)).toHaveText('2');
     await expect(keptRow).toContainText('of 2');
     await expect(summary).not.toContainText(chain.seen.name);
 
@@ -421,7 +447,9 @@ test.describe.serial('the full chain: login → attendance → exam → automati
     await signInWithSis(page, env.instructorEmail);
     await nav(page, 'Reports');
     await page.getByRole('combobox', { name: 'Course' }).selectOption(chain.course.id);
-    await expect(page.getByRole('region', { name: 'Summary' })).toContainText('At or above drop');
+    // Since 2026-11-28 the summary tile counts them ("N at the drop threshold"); the "At or above
+    // drop" label moved to the standing chart below it.
+    await expect(page.getByRole('region', { name: 'Summary' })).toContainText('at the drop threshold');
 
     await page.getByRole('tab', { name: 'Attendance Matrix' }).click();
     const matrix = page.getByRole('table', { name: 'Attendance matrix' });

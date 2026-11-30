@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useAuth } from '../../../shared/auth/context.js';
 import { ErrorMessage, Loading, Note, PageHeader, SectionLabel } from '../../../shared/ui/Pieces.jsx';
-import { SessionCard } from '../../../shared/ui/SessionCard.jsx';
+import { AttendanceFinalized, SessionCard } from '../../../shared/ui/SessionCard.jsx';
 import {
   ATTENDANCE_KEY,
   startAttendanceSession,
@@ -74,7 +74,10 @@ export default function Attendance() {
             state="in_progress"
             showInstructor={false}
             action={
-              !started && (
+              !started &&
+              (session.attendance?.status === 'finalized' ? (
+                <AttendanceFinalized sessionId={session.attendance.session_id} />
+              ) : (
                 <button
                   type="button"
                   className="primary"
@@ -83,7 +86,7 @@ export default function Attendance() {
                 >
                   {startSession.isPending ? 'Starting…' : 'Take attendance'}
                 </button>
-              )
+              ))
             }
           >
             {current.data.other_matches > 0 && (

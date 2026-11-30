@@ -2,6 +2,7 @@ from app.features.scheduling.dto.adhoc_session_dto import AdhocSessionCreate, Ad
 from app.features.scheduling.dto.dashboard_dto import (
     CurrentSessionResponse,
     DashboardResponse,
+    MeetingAttendanceResponse,
     ScheduledSessionResponse,
 )
 
@@ -10,5 +11,6 @@ __all__ = [
     "AdhocSessionResponse",
     "CurrentSessionResponse",
     "DashboardResponse",
+    "MeetingAttendanceResponse",
     "ScheduledSessionResponse",
 ]

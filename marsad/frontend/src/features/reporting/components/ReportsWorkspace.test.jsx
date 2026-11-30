@@ -222,6 +222,32 @@ describe('the report workspace', () => {
     expect(request.search).toContain('section_id=sec-a');
   });
 
+  // An address can name a course this user cannot see: an old tab, the Back button after another
+  // user signed out, a colleague's link. The filter then shows the user's own first course, so
+  // every request must ask for that one, not the course in the address (which answers 404).
+  it('replaces a course the user cannot see with the one the filter shows', async () => {
+    const { calls } = mockApi(routes());
+    renderApp('/reports?semester=sem-1&course=someone-elses', { session: sisSession });
+
+    await screen.findByRole('region', { name: 'Summary' });
+    const asked = calls.filter((c) => c.path.startsWith('/api/reports/') && c.path !== '/api/reports/history');
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.filter((c) => c.search.includes('someone-elses'))).toEqual([]);
+    expect(callsTo(calls, '/api/reports/overview').at(-1).search).toContain('course_id=c-1');
+  });
+
+  it('replaces a semester the user has no courses in, and its course with it', async () => {
+    const { calls } = mockApi(routes());
+    renderApp('/reports?semester=another-semester&course=another-course', { session: sisSession });
+
+    await screen.findByRole('region', { name: 'Summary' });
+    const asked = calls.filter((c) => c.path.startsWith('/api/reports/') && c.path !== '/api/reports/history');
+    expect(asked.filter((c) => /another-(semester|course)/.test(c.search))).toEqual([]);
+    const overview = callsTo(calls, '/api/reports/overview').at(-1).search;
+    expect(overview).toContain('semester_id=sem-1');
+    expect(overview).toContain('course_id=c-1');
+  });
+
   it('shows the overview tiles with the thresholds they count against', async () => {
     mockApi(routes());
     renderApp('/reports', { session: sisSession });

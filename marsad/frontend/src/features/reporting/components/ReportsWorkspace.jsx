@@ -31,16 +31,23 @@ export default function ReportsWorkspace() {
     [setParams],
   );
 
-  const scoped = hasScope(filters);
+  // The address may name nothing yet, or a semester or course this user cannot see (an old tab,
+  // the Back button after another user signed out, a colleague's link). Either way the page uses
+  // the user's own, the one the filter shows, and asks the server for nothing else.
+  const inScope = Boolean(
+    index.data?.semesters
+      .find((s) => s.semester.id === filters.semester)
+      ?.courses.some((c) => c.id === filters.course),
+  );
   useEffect(() => {
     const semesters = index.data?.semesters ?? [];
-    if (scoped || semesters.length === 0) return;
+    if (inScope || semesters.length === 0) return;
     const semester = semesters.find((s) => s.semester.id === filters.semester) ?? semesters[0];
     const course = semester.courses.find((c) => c.id === filters.course) ?? semester.courses[0];
     if (course) {
       update({ semester: semester.semester.id, course: course.id }, { replace: true });
     }
-  }, [scoped, filters.semester, filters.course, index.data, update]);
+  }, [inScope, index.data, filters.semester, filters.course, update]);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -80,7 +87,7 @@ export default function ReportsWorkspace() {
   };
 
   const problem = dateRangeProblem(filters);
-  const ready = hasScope(filters) && !problem;
+  const ready = hasScope(filters) && inScope && !problem;
 
   // Addresses from before the report pages (…&exam=… or …&session=…) still open the report.
   if (params.get('exam')) return <Navigate to={detailPath('exams', params.get('exam'), params)} replace />;

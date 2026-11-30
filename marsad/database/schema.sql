@@ -974,6 +974,13 @@ CREATE INDEX ix_section_enrollments_student_status ON public.section_enrollments
 CREATE INDEX ix_students_university_sis_user ON public.students USING btree (university_id, sis_user_id);
 
 --
+-- Name: uq_attendance_sessions_open_meeting; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX uq_attendance_sessions_open_meeting ON public.attendance_sessions USING btree (course_id, session_date, start_time) WHERE ((status)::text <> 'finalized'::text);
+
+
+--
 -- Name: uq_drop_decision_prompts_open; Type: INDEX; Schema: public; Owner: -
 --
 

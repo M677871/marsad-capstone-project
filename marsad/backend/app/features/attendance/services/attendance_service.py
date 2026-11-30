@@ -66,12 +66,28 @@ async def start_session(
     scheduled: ScheduledSession,
     now: datetime,
 ) -> tuple[AttendanceSession, bool]:
-    """Begin taking attendance for the session happening now."""
+    """Begin taking attendance for the session happening now.
+
+    One meeting has one register: starting again returns the open session, and a meeting whose
+    register is finalized cannot be started again, so its absences are never counted twice.
+    """
+    university_id = principal.university.id
+    await session_repository.lock_meeting(session, course_id=scheduled.course_id)
     existing = await session_repository.active_session_for(
-        session, scheduled=scheduled, university_id=principal.university.id
+        session, scheduled=scheduled, university_id=university_id
     )
     if existing is not None:
         return existing, False
+
+    finalized = await session_repository.finalized_session_for(
+        session, scheduled=scheduled, university_id=university_id
+    )
+    if finalized is not None:
+        raise APIError(
+            409,
+            "already_finalized",
+            "Attendance for this class has already been finalized. Its register is in Reports.",
+        )
 
     if scheduled.instructor_id is None:
         raise APIError(
@@ -79,7 +95,7 @@ async def start_session(
         )
 
     attendance = AttendanceSession(
-        university_id=principal.university.id,
+        university_id=university_id,
         course_id=scheduled.course_id,
         section_ids=[section.id for section in scheduled.sections],
         instructor_id=scheduled.instructor_id,
@@ -307,3 +323,33 @@ async def present_count(session: AsyncSession, attendance: AttendanceSession) ->
 async def visible_section_ids(session: AsyncSession, principal: Principal) -> set[uuid.UUID]:
     """Sections the caller may see attendance for — used to scope WebSocket events."""
     return await section_repository.visible_ids(session, principal)
+
+
+@dataclass(frozen=True)
+class MeetingAttendance:
+    """How far a meeting's attendance has gone: its session and that session's status."""
+
+    session_id: uuid.UUID
+    status: AttendanceSessionStatus
+
+
+async def meeting_attendance(
+    session: AsyncSession, *, university_id: uuid.UUID, meetings: Sequence[ScheduledSession]
+) -> dict[str, MeetingAttendance]:
+    """Each meeting's attendance, by meeting key; an open session wins over a finalized one."""
+    if not meetings:
+        return {}
+    rows = await session_repository.sessions_on_days(
+        session, university_id=university_id, days={meeting.session_date for meeting in meetings}
+    )
+    by_meeting: dict[tuple[uuid.UUID, datetime], AttendanceSession] = {}
+    for row in rows:
+        known = by_meeting.get((row.course_id, row.start_time))
+        if known is None or known.status is AttendanceSessionStatus.FINALIZED:
+            by_meeting[(row.course_id, row.start_time)] = row
+    found: dict[str, MeetingAttendance] = {}
+    for meeting in meetings:
+        match = by_meeting.get((meeting.course_id, meeting.starts_at))
+        if match is not None:
+            found[meeting.key] = MeetingAttendance(session_id=match.id, status=match.status)
+    return found

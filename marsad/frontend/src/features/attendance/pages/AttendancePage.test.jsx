@@ -53,6 +53,51 @@ describe('Attendance auto-detection', () => {
     expect(within(card).getByRole('button', { name: 'Take attendance' })).toBeInTheDocument();
   });
 
+  // QA B8: Finalize closes a meeting for good; the page says so instead of offering it again.
+  it('shows a finalized meeting as finalized, never offering to take its attendance again', async () => {
+    mockApi({
+      ...base,
+      'GET /api/attendance/current': [
+        200,
+        {
+          now: '2026-09-21T05:15:00Z',
+          timezone: 'Asia/Beirut',
+          session: { ...SESSION, attendance: { session_id: 'att-1', status: 'finalized' } },
+          other_matches: 0,
+        },
+      ],
+    });
+    renderApp('/attendance', { session: sisSession });
+
+    const card = (await screen.findByText(/CSIS222 — Data Structures/)).closest('.card');
+    expect(within(card).queryByRole('button', { name: 'Take attendance' })).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Attendance finalized');
+    expect(within(card).getByRole('link', { name: 'View attendance' })).toHaveAttribute(
+      'href',
+      '/reports/sessions/att-1',
+    );
+  });
+
+  it('still offers a meeting whose attendance was started but not finalized', async () => {
+    mockApi({
+      ...base,
+      'GET /api/attendance/current': [
+        200,
+        {
+          now: '2026-09-21T05:15:00Z',
+          timezone: 'Asia/Beirut',
+          session: { ...SESSION, attendance: { session_id: 'att-1', status: 'ended' } },
+          other_matches: 0,
+        },
+      ],
+    });
+    renderApp('/attendance', { session: sisSession });
+
+    const card = (await screen.findByText(/CSIS222 — Data Structures/)).closest('.card');
+    expect(within(card).getByRole('button', { name: 'Take attendance' })).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('Attendance finalized');
+  });
+
   it('says plainly when nothing is scheduled right now', async () => {
     mockApi({ ...base, 'GET /api/attendance/current': [200, noSession] });
     renderApp('/attendance', { session: sisSession });

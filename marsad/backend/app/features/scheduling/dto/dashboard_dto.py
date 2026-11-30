@@ -3,7 +3,7 @@ from datetime import date, datetime, time
 from typing import TYPE_CHECKING, Literal
 
 from app.core.dto import APIModel, InstructorSummary, SessionCourse, SessionSectionResponse
-from app.core.enums import SessionSource
+from app.core.enums import AttendanceSessionStatus, SessionSource
 
 if TYPE_CHECKING:
     from app.features.scheduling.services.schedule_service import ScheduledSession
@@ -11,6 +11,13 @@ if TYPE_CHECKING:
 
 def _hhmm(value: time) -> str:
     return value.strftime("%H:%M")
+
+
+class MeetingAttendanceResponse(APIModel):
+    """Attendance already begun for this meeting (instructors and directors only)."""
+
+    session_id: uuid.UUID
+    status: AttendanceSessionStatus
 
 
 class ScheduledSessionResponse(APIModel):
@@ -28,9 +35,16 @@ class ScheduledSessionResponse(APIModel):
     ends_at: datetime
     state: Literal["upcoming", "in_progress", "finished"]
     adhoc_session_id: uuid.UUID | None
+    attendance: MeetingAttendanceResponse | None = None
 
     @classmethod
-    def from_session(cls, item: "ScheduledSession", *, now: datetime) -> "ScheduledSessionResponse":
+    def from_session(
+        cls,
+        item: "ScheduledSession",
+        *,
+        now: datetime,
+        attendance: MeetingAttendanceResponse | None = None,
+    ) -> "ScheduledSessionResponse":
         return cls(
             key=item.key,
             source=item.source,
@@ -57,6 +71,7 @@ class ScheduledSessionResponse(APIModel):
             ends_at=item.ends_at,
             state=item.state(now),
             adhoc_session_id=item.adhoc_session_id,
+            attendance=attendance,
         )
 
 

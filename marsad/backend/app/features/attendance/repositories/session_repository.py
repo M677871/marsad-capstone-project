@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
-from datetime import datetime
+from collections.abc import Collection, Sequence
+from datetime import date, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import AttendanceSessionStatus, Role
 from app.core.identity.services.principal import Principal
+from app.core.reference.models.academic import Course
 from app.features.attendance.models import AttendanceSession
 from app.features.scheduling import ScheduledSession
 
@@ -30,6 +31,46 @@ async def active_session_for(
     )
     found: AttendanceSession | None = await session.scalar(statement)
     return found
+
+
+async def finalized_session_for(
+    session: AsyncSession, *, scheduled: ScheduledSession, university_id: uuid.UUID
+) -> AttendanceSession | None:
+    """The finalized session of this meeting, if its register is already closed."""
+    statement = (
+        select(AttendanceSession)
+        .where(
+            AttendanceSession.university_id == university_id,
+            AttendanceSession.course_id == scheduled.course_id,
+            AttendanceSession.session_date == scheduled.session_date,
+            AttendanceSession.start_time == scheduled.starts_at,
+            AttendanceSession.status == AttendanceSessionStatus.FINALIZED,
+        )
+        .limit(1)
+    )
+    found: AttendanceSession | None = await session.scalar(statement)
+    return found
+
+
+async def lock_meeting(session: AsyncSession, *, course_id: uuid.UUID) -> None:
+    """Row-lock the course until commit, so two starts of its meetings at once queue up."""
+    await session.execute(select(Course.id).where(Course.id == course_id).with_for_update())
+
+
+async def sessions_on_days(
+    session: AsyncSession, *, university_id: uuid.UUID, days: Collection[date]
+) -> Sequence[AttendanceSession]:
+    """Every attendance session of these days in this university, oldest first."""
+    return (
+        await session.scalars(
+            select(AttendanceSession)
+            .where(
+                AttendanceSession.university_id == university_id,
+                AttendanceSession.session_date.in_(list(days)),
+            )
+            .order_by(AttendanceSession.created_at)
+        )
+    ).all()
 
 
 async def awaiting_finalization(

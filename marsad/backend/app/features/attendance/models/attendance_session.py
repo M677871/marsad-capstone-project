@@ -8,6 +8,7 @@ from sqlalchemy import (
     Index,
     String,
     Uuid,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -33,6 +34,16 @@ class AttendanceSession(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         CheckConstraint("cardinality(section_ids) >= 1", name="has_sections"),
         Index("ix_attendance_sessions_instructor_status", "instructor_id", "status"),
         Index("ix_attendance_sessions_course_date", "course_id", "session_date"),
+        # One open session per meeting (course + start instant): a page reload, a double click or
+        # two devices all reach the same register.
+        Index(
+            "uq_attendance_sessions_open_meeting",
+            "course_id",
+            "session_date",
+            "start_time",
+            unique=True,
+            postgresql_where=text("status <> 'finalized'"),
+        ),
     )
 
     university_id: Mapped[uuid.UUID] = mapped_column(

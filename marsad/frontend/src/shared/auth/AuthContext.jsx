@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ApiError, apiRequest } from '../api/http.js';
@@ -16,11 +17,18 @@ export function AuthProvider({ children }) {
     setSession(next);
   }, []);
 
+  // Answers are cached by what was asked, not by who asked. One browser tab can serve two people
+  // one after the other, so a change of user forgets every cached answer: the next user must
+  // never see, or act on, the previous user's courses, classes or reports.
+  const queryClient = useQueryClient();
+  const forgetCachedAnswers = useCallback(() => queryClient.clear(), [queryClient]);
+
   const signOut = useCallback(() => {
     clearSession();
     applySession(null);
     setProfile(null);
-  }, [applySession]);
+    forgetCachedAnswers();
+  }, [applySession, forgetCachedAnswers]);
 
   useEffect(() => {
     if (!session || session.kind !== 'sis') return undefined;
@@ -33,6 +41,7 @@ export function AuthProvider({ children }) {
           clearSession();
           applySession(null);
           setProfile(null);
+          forgetCachedAnswers();
         } else {
           setProfile({ token: session.token, error });
         }
@@ -40,7 +49,7 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [session, applySession]);
+  }, [session, applySession, forgetCachedAnswers]);
 
   const signIn = useCallback(async (identifier, password) => {
     const result = await apiRequest('/api/auth/login', {
@@ -48,11 +57,12 @@ export function AuthProvider({ children }) {
       body: { identifier, password },
     });
     const next = { kind: result.kind === 'admin' ? 'admin' : 'sis', token: result.access_token };
+    forgetCachedAnswers();
     saveSession(next);
     setProfile(null);
     applySession(next);
     return next.kind;
-  }, [applySession]);
+  }, [applySession, forgetCachedAnswers]);
 
   // A Platform Admin who changes their password gets a fresh token for this session; every
   // token issued before the change stops working on the server.
