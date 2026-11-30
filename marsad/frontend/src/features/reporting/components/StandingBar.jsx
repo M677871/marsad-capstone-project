@@ -1,11 +1,6 @@
 import { percent } from '../utils/present.js';
+import { STANDING } from '../utils/standing.js';
 import { EmptyState } from '../../../shared/ui/Pieces.jsx';
-
-const STANDING = [
-  { key: 'ok', label: 'Below warning', className: 'seg-good' },
-  { key: 'warning', label: 'At warning', className: 'seg-warning' },
-  { key: 'drop', label: 'At or above drop', className: 'seg-critical' },
-];
 
 export function StandingBar({ students, atWarning, atDrop }) {
   const counts = {

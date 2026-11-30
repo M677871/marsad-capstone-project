@@ -10,6 +10,7 @@ import {
   renderApp,
   sisSession,
 } from '../../../test/utils.jsx';
+import { shiftDay, todayIn } from '../utils/present.js';
 
 const SEMESTER = { id: 'sem-1', name: 'Fall 2026', start_date: '2026-09-01', end_date: '2027-01-15' };
 const COURSE = { id: 'c-1', sis_course_id: 'C1', course_code: 'CSIS222', course_name: 'Data Structures' };
@@ -244,6 +245,47 @@ describe('reports', () => {
     const row = within(table).getByRole('row', { name: /Karim Aoun/ });
     expect(within(row).getByText('3')).toBeInTheDocument();
     expect(within(row).getByText('50%')).toBeInTheDocument();
+  });
+
+  it('says each student’s standing in words in the absences table', async () => {
+    mockApi(base());
+    renderApp('/reports', { session: sisSession });
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Table' }));
+    const table = await screen.findByRole('table', { name: 'Absences this semester' });
+    expect(within(table).getByRole('columnheader', { name: 'Standing' })).toBeInTheDocument();
+    const row = within(table).getByRole('row', { name: /Karim Aoun/ });
+    expect(within(row).getByText('At warning')).toBeInTheDocument();
+  });
+
+  it('starts the single day on today in the university’s timezone and steps through days', async () => {
+    const { calls } = mockApi(base());
+    renderApp('/reports', { session: sisSession });
+    const user = userEvent.setup();
+    const today = todayIn(INSTRUCTOR_ME.university.timezone);
+    const yesterday = shiftDay(today, -1);
+
+    const input = await screen.findByLabelText('Date');
+    expect(input).toHaveValue(today);
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Today' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Previous day' }));
+    expect(input).toHaveValue(yesterday);
+    await waitFor(() =>
+      expect(calls.some((c) => c.path === '/api/reports/daily' && c.search.includes(`date=${yesterday}`))).toBe(true),
+    );
+    expect(screen.getByRole('button', { name: 'Next day' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Today' }));
+    expect(input).toHaveValue(today);
+  });
+
+  it('spells out the chosen day and counts its absences', async () => {
+    mockApi(base());
+    renderApp('/reports', { session: sisSession });
+    expect(await screen.findByText(/1 absence across 1 finalized session$/)).toBeInTheDocument();
   });
 
   it('says a day is incomplete when a session is still unfinalized', async () => {

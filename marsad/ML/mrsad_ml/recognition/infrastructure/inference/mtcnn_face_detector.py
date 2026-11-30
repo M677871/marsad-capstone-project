@@ -9,7 +9,7 @@ from torch import Tensor
 from mrsad_ml.recognition.config.face_detector_config import FaceDetectorConfig
 from mrsad_ml.recognition.config.model_facts import IMAGE_SIZE
 from mrsad_ml.recognition.domain.detected_face import DetectedFace
-from mrsad_ml.recognition.rules.face_filter import keeps_face
+from mrsad_ml.recognition.rules.face_filter import has_search_scale, keeps_face
 
 
 class MtcnnFaceDetector:
@@ -50,8 +50,13 @@ class MtcnnFaceDetector:
         return crops[0] if crops.ndim == 4 else crops
 
     def detect(self, image: Image.Image) -> list[DetectedFace]:
-        """Every face in the image that clears the probability and size thresholds."""
+        """Every face in the image that clears the probability and size thresholds.
+
+        An image too small to hold a face of min_face_size has none, so it is not searched.
+        """
         rgb = image.convert("RGB")
+        if not has_search_scale(rgb.width, rgb.height, self.min_face_size):
+            return []
         boxes, probabilities, points = self._mtcnn.detect(rgb, landmarks=True)
         if boxes is None:
             return []

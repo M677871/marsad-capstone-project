@@ -473,8 +473,18 @@ img, video {
   background: var(--surface-muted);
 }
 
-/* Keep the navigation in the header and reveal it in flow on small screens. */
+/* Keep the navigation in the header and reveal it in flow on small screens. The panel holds the
+   navigation and, on a phone, the person's part of the menu; from 768px it is no box at all, so
+   the navigation sits in the bar's grid exactly as before. */
 .nav-toggle {
+  display: none;
+}
+
+.header-panel {
+  display: contents;
+}
+
+.header-account {
   display: none;
 }
 
@@ -496,33 +506,103 @@ img, video {
   }
 }
 
+/* On a phone the bar is the brand, the theme switch and the menu button (three lines, its name
+   "Menu" kept for screen readers). Everything else, the navigation, the person, their tools and
+   Sign out, is in the menu. */
 @media (max-width: 767px) {
   .site-header-inner {
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 var(--space-xs);
     padding-block: 0.5rem;
   }
 
   .nav-toggle {
-    display: inline-flex;
-    gap: 0.35rem;
-    padding-inline: 0.55rem;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--target);
+    padding: 0;
   }
 
-  .site-header nav {
+  .header-actions .user-menu,
+  .header-actions .user-identity,
+  .header-actions .header-signout {
+    display: none;
+  }
+
+  .header-panel {
     display: none;
   }
 
   /* The menu opens as a panel over the page, under the bar, rather than pushing the page down. */
-  .site-header nav[data-expanded='true'] {
+  .header-panel[data-expanded='true'] {
     position: absolute;
     inset: 100% 0 auto;
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-2);
+    max-block-size: calc(100dvh - 4rem);
+    overflow-y: auto;
     padding: var(--space-2) var(--gutter) var(--space-3);
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     box-shadow: var(--shadow-raised);
+  }
+
+  .header-panel nav {
+    grid-row: auto;
+    grid-column: auto;
+    display: grid;
+    gap: var(--space-1);
+  }
+
+  .header-account {
+    display: grid;
+    gap: var(--space-1);
+    padding-block-start: var(--space-2);
+    border-block-start: 1px solid var(--border);
+  }
+
+  .account-identity {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .account-name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .account-links {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .account-links a,
+  .account-signout {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-block-size: var(--target);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-weight: 500;
+    text-align: start;
+    text-decoration: none;
+  }
+
+  .account-links a:hover,
+  .account-links a.active,
+  .account-signout:hover {
+    background: var(--surface-muted);
+    color: var(--text);
   }
 
   .site-header nav a {
@@ -556,48 +636,6 @@ img, video {
 @media (max-width: 560px) {
   .site-header .brand img {
     max-inline-size: 100%;
-  }
-
-  .user-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .header-actions {
-    gap: 0;
-  }
-
-  .header-actions .text-button {
-    padding-inline: 0.375rem;
-  }
-}
-
-@media (max-width: 379px) {
-  .nav-toggle {
-    min-inline-size: var(--target);
-  }
-
-  .nav-toggle span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .user-trigger, .user-identity {
-    gap: 0.15rem;
-    padding-inline: 0.2rem;
-  }
-
-  .avatar {
-    width: 1.75rem;
-    height: 1.75rem;
   }
 }
 

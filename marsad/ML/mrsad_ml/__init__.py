@@ -67,6 +67,7 @@ from mrsad_ml.recognition.preprocessing.quality_measurements import measure as m
 from mrsad_ml.recognition.rules.auto_mark_level import require_auto_mark_level
 from mrsad_ml.recognition.rules.batch_consistency import consistency
 from mrsad_ml.recognition.rules.duplicate_rule import duplicate_tier, most_severe
+from mrsad_ml.recognition.rules.face_filter import has_search_scale
 from mrsad_ml.recognition.rules.match_rule import decide
 from mrsad_ml.recognition.rules.photo_agreement import require_agreement, two_best_mean
 from mrsad_ml.recognition.rules.quality_rule import judge as judge_quality
@@ -245,6 +246,7 @@ __all__ = [
     "derived_version",
     "duplicate_tier",
     "file_sha256",
+    "has_search_scale",
     "intersection",
     "iou",
     "judge_quality",

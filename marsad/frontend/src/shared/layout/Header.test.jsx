@@ -110,6 +110,63 @@ describe('header', () => {
     expect(toolLink('Face enrollment')).not.toBeInTheDocument();
   });
 
+  // Below 768px the bar shows only the logo, the theme switch and this button; CSS hides the user
+  // menu and Sign out there, and everything they offer is in the panel the button opens.
+  async function openPhoneMenu(me) {
+    mockApi(routes(me));
+    renderApp('/dashboard', { session: sisSession });
+    const user = userEvent.setup();
+    const toggle = await screen.findByRole('button', { name: 'Menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    return { user, toggle, panel: document.getElementById(toggle.getAttribute('aria-controls')) };
+  }
+
+  it('shows three lines rather than the word Menu, which only a screen reader hears', async () => {
+    mockApi(routes(DIRECTOR_ME));
+    renderApp('/dashboard', { session: sisSession });
+    const toggle = await screen.findByRole('button', { name: 'Menu' });
+    expect(within(toggle).getByText('Menu')).toHaveClass('visually-hidden');
+  });
+
+  it('puts the five pages, the person, their tools and Sign out in the phone menu', async () => {
+    const { panel } = await openPhoneMenu(DIRECTOR_ME);
+
+    const nav = within(panel).getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('link')).toHaveLength(5);
+    expect(within(panel).getByText('Amine Bitar')).toBeInTheDocument();
+    const tools = within(panel).getByRole('list', { name: 'Your tools' });
+    expect(within(tools).getAllByRole('link').map((link) => link.textContent)).toEqual(TOOLS);
+    expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+  });
+
+  it('gives a student the person and Sign out in the phone menu, with no tools', async () => {
+    const { panel } = await openPhoneMenu(STUDENT_ME);
+
+    expect(within(panel).getByText('Sara Nassar')).toBeInTheDocument();
+    expect(within(panel).queryByRole('list', { name: 'Your tools' })).not.toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+  });
+
+  it('closes the phone menu once a tool is chosen, and goes there', async () => {
+    const { user, toggle, panel } = await openPhoneMenu(DIRECTOR_ME);
+
+    await user.click(within(panel).getByRole('link', { name: 'Notifications' }));
+
+    expect(await screen.findByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list', { name: 'Your tools' })).not.toBeInTheDocument();
+  });
+
+  it('signs out from the phone menu', async () => {
+    const { user, panel } = await openPhoneMenu(INSTRUCTOR_ME);
+
+    await user.click(within(panel).getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByRole('form', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
   it('marks the current page in the nav', async () => {
     mockApi(routes(DIRECTOR_ME));
     renderApp('/dashboard', { session: sisSession });

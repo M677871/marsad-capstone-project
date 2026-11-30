@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { useAuth } from '../../../shared/auth/context.js';
+import { Icon } from '../../../shared/ui/Icon.jsx';
 import {
   AlertCard,
   Card,
@@ -10,6 +12,7 @@ import {
   ScrollRegion,
   SectionLabel,
   StatusBadge,
+  StatusPill,
 } from '../../../shared/ui/Pieces.jsx';
 import {
   useDailyDigest,
@@ -18,12 +21,11 @@ import {
   useSessions,
 } from '../services/reporting.service.js';
 import { initialTable } from '../utils/table.js';
-import { onlyTime, percent } from '../utils/present.js';
+import { longDate, onlyTime, percent, shiftDay, todayIn } from '../utils/present.js';
+import { standingOf } from '../utils/standing.js';
 import { AbsenceBars } from './AbsenceBars.jsx';
 import { SessionTrend } from './SessionTrend.jsx';
 import { StandingBar } from './StandingBar.jsx';
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 const ALL_SESSIONS = initialTable({ sort: 'start_time', dir: 'asc', pageSize: 200 });
 
@@ -229,21 +231,28 @@ function SemesterSummary({ courseId, semesterId, thresholds }) {
                 <th scope="col">Student</th>
                 <th scope="col">Number</th>
                 <th scope="col" className="dt-number">Absences</th>
+                {thresholds && <th scope="col">Standing</th>}
                 <th scope="col" className="dt-number">Attended</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
-                <tr key={row.student_id}>
-                  <th scope="row"><div className="dt-name">{row.name}</div></th>
-                  <td>{row.student_number}</td>
-                  <td className="dt-number">{row.absences}</td>
-                  <td className="dt-number">
-                    {percent(row.attendance_rate)}{' '}
-                    <span className="meta">of {row.occasions}</span>
-                  </td>
-                </tr>
-              ))}
+              {rows.map((row) => {
+                const standing = standingOf(row.absences, thresholds);
+                return (
+                  <tr key={row.student_id}>
+                    <th scope="row"><div className="dt-name">{row.name}</div></th>
+                    <td>{row.student_number}</td>
+                    <td className="dt-number">{row.absences}</td>
+                    {standing && (
+                      <td><StatusPill tone={standing.tone}>{standing.label}</StatusPill></td>
+                    )}
+                    <td className="dt-number">
+                      {percent(row.attendance_rate)}{' '}
+                      <span className="meta">of {row.occasions}</span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </ScrollRegion>
@@ -256,11 +265,14 @@ function SemesterSummary({ courseId, semesterId, thresholds }) {
 }
 
 function DailyDigest({ courseId }) {
+  const { me } = useAuth();
+  const today = todayIn(me?.university?.timezone);
   const [day, setDay] = useState(today);
   const digest = useDailyDigest(courseId, day);
 
   const absences = digest.data?.absences ?? [];
   const pending = digest.data?.sessions_awaiting_finalization ?? 0;
+  const finalized = digest.data?.sessions_finalized ?? 0;
 
   return (
     <Card className="chart-card">
@@ -269,16 +281,54 @@ function DailyDigest({ courseId }) {
           <SectionLabel>A single day</SectionLabel>
           <p className="chart-subtitle">Who was absent on the day you pick.</p>
         </div>
-        <label className="digest-date">
-          Date
-          <input
-            type="date"
-            aria-label="Date"
-            value={day}
-            onChange={(event) => setDay(event.target.value)}
-          />
-        </label>
+        <div className="digest-picker" role="group" aria-label="Choose the day">
+          <div className="digest-stepper">
+            <button
+              type="button"
+              className="digest-step"
+              aria-label="Previous day"
+              disabled={!day}
+              onClick={() => setDay(shiftDay(day, -1))}
+            >
+              <Icon name="chevron-left" size={18} />
+            </button>
+            <label className="digest-date">
+              Date
+              <input
+                type="date"
+                aria-label="Date"
+                value={day}
+                max={today}
+                onChange={(event) => setDay(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="digest-step"
+              aria-label="Next day"
+              disabled={!day || day >= today}
+              onClick={() => setDay(shiftDay(day, 1))}
+            >
+              <Icon name="chevron-right" size={18} />
+            </button>
+          </div>
+          <button type="button" className="digest-today" disabled={day === today} onClick={() => setDay(today)}>
+            Today
+          </button>
+        </div>
       </div>
+      {day && (
+        <p className="meta digest-caption">
+          <span className="digest-weekday">{longDate(day)}</span>
+          {absences.length > 0 && (
+            <>
+              {' · '}
+              {absences.length} {absences.length === 1 ? 'absence' : 'absences'} across {finalized}{' '}
+              finalized {finalized === 1 ? 'session' : 'sessions'}
+            </>
+          )}
+        </p>
+      )}
       <ErrorMessage error={digest.error} />
 
       {pending > 0 && (

@@ -70,6 +70,7 @@ from mrsad_ml import (
     Thresholds,
     consistency,
     decide,
+    has_search_scale,
     require_agreement,
     require_auto_mark_level,
     two_best_mean,
@@ -279,21 +280,15 @@ def run_attendance(
 ) -> dict[str, Any]:
     recognition = models.recognition()
     seen: dict[str, FaceSet] = {}
-    detector_errors: list[dict[str, Any]] = []
+    too_small: list[dict[str, Any]] = []
 
     def faces_in(name: str) -> FaceSet:
         if name not in seen:
             image = read_image(data.images / name)
-            try:
-                found = recognition.faces(image)
-            except ValueError as exc:
-                # facenet-pytorch's MTCNN raises on an image too small for any detection scale
-                # (torch.cat of no boxes) instead of finding nothing; the platform does not
-                # catch it either. Nobody can be marked from such an image: count it as no face.
-                if "non-empty list of Tensors" not in str(exc):
-                    raise
-                detector_errors.append({"image": name, "size": list(image.size)})
-                found = []
+            if not has_search_scale(image.width, image.height, live.faces.min_face_size):
+                # The platform's detector does not search an image this small: no face.
+                too_small.append({"image": name, "size": list(image.size)})
+            found = recognition.faces(image)
             vectors = np.asarray([face.embedding for face in found], dtype=np.float64)
             subject = subject_of([face.box for face in found], data.boxes[name])
             vectors = vectors.reshape(len(found), EMBEDDING_DIMENSIONS)  # also when no face
@@ -493,7 +488,7 @@ def run_attendance(
             ),
             "max_batches_per_student": MAX_ENROLL_BATCHES,
             "images_through_the_pipeline": len(seen),
-            "images_the_detector_raised_on": detector_errors,
+            "images_too_small_to_search": too_small,
         },
         "unit": "one face image = one decision (the labelled person's face in the image)",
         "positive": (

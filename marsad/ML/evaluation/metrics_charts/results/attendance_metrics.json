@@ -61,7 +61,7 @@
     "students_needing_a_retaken_batch": 60,
     "max_batches_per_student": 10,
     "images_through_the_pipeline": 2304,
-    "images_the_detector_raised_on": [
+    "images_too_small_to_search": [
       {
         "image": "n003415/0263_01.jpg",
         "size": [

@@ -22,7 +22,8 @@ const SIGNING_IN = {
       </p>
       <p>
         You stay signed in for this browser tab only. Closing the tab signs you out, and so does{' '}
-        <strong>Sign out</strong> at the top right. The SIS&apos;s pass also expires after a
+        <strong>Sign out</strong> at the top right (on a phone, in the menu behind the three-line
+        button). The SIS&apos;s pass also expires after a
         working day, and then you simply sign in again.
       </p>
     </>
@@ -268,7 +269,8 @@ const NOTIFICATIONS = {
   title: 'Notifications',
   body: (
     <p>
-      <strong>Notifications</strong> in the menu under your name lists every warning letter,
+      <strong>Notifications</strong> in the menu under your name (on a phone, in the menu behind
+      the three-line button) lists every warning letter,
       reminder and exam-absence notice Marsad tried to send, with its channel and result. If email
       or WhatsApp is not set up on the server, the page says so, and those messages are recorded
       as <em>failed</em> rather than quietly skipped. A message also fails when the SIS has no
@@ -293,12 +295,16 @@ const REPORTS = {
           The count is the same one the warning letters use. The attendance rate is over the
           finalized sessions and exams the student was on the roster for, so someone who joined in
           week five is not shown as missing weeks one to four. The total is shown beside each
-          percentage.
+          percentage. Each bar is coloured by where the student stands, as in{' '}
+          <strong>Absence standing</strong>: green below the warning threshold, amber at it, red
+          at or above the drop threshold. The key names the colours, and the table view says the
+          standing in words.
         </li>
         <li>
           <strong>A single day</strong> shows who was absent that day, from finalized sessions
-          only. If a session that day has not been finalized, the report says so, because its
-          absences do not exist yet.
+          only. It opens on today; the arrows step a day back or forward and{' '}
+          <strong>Today</strong> comes back. If a session that day has not been finalized, the
+          report says so, because its absences do not exist yet.
         </li>
         <li>
           <strong>Past sessions</strong> and <strong>Past exams</strong> open the full record of
@@ -317,7 +323,7 @@ const DIRECTOR_TOOLS = {
     <>
       <p>
         As a director you see every course and section in your university, and two extra pages in
-        the menu under your name:
+        the menu under your name (on a phone, in the menu behind the three-line button):
       </p>
       <ul>
         <li>

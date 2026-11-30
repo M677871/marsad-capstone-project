@@ -4,8 +4,15 @@ import { ChartTooltip } from './ChartTooltip.jsx';
 import { useChartWidth } from '../hooks/useChartWidth.js';
 import { barPath } from '../utils/chart-paths.js';
 import { percent } from '../utils/present.js';
+import { STANDING, standingOf } from '../utils/standing.js';
 
 const ROW = 30;
+const absencesText = (n) => `${n} ${n === 1 ? 'absence' : 'absences'}`;
+
+// One bar per student, coloured by where they stand against the thresholds, with the same three
+// colours and labels as the absence standing card. Colour is never the only signal: the key names
+// each colour, each bar crosses the dashed threshold lines it has passed, its tooltip and label say
+// the standing in words, and the table view has a standing column.
 export function AbsenceBars({ rows, thresholds }) {
   const [tip, setTip] = useState(null);
   const [ref, width] = useChartWidth(640);
@@ -28,9 +35,19 @@ export function AbsenceBars({ rows, thresholds }) {
   return (
     <>
       {lines.length > 0 && (
-        <ul className="chart-thresholds" aria-label="Absence thresholds">
-          {lines.map((line) => <li key={line.key} className={line.key}>{line.label}</li>)}
-        </ul>
+        <div className="chart-key">
+          <ul className="chart-key-list" aria-label="Bar colours: absence standing">
+            {STANDING.map((band) => (
+              <li key={band.key}>
+                <span className={`swatch ${band.className}`} aria-hidden="true" />
+                {band.label}
+              </li>
+            ))}
+          </ul>
+          <ul className="chart-thresholds" aria-label="Absence thresholds">
+            {lines.map((line) => <li key={line.key} className={line.key}>{line.label}</li>)}
+          </ul>
+        </div>
       )}
       <div className="chart" ref={ref} onMouseLeave={() => setTip(null)}>
         <svg
@@ -47,20 +64,26 @@ export function AbsenceBars({ rows, thresholds }) {
             const rowY = top + index * ROW;
             const barH = 16;
             const barY = rowY + (ROW - barH) / 2;
-            const label = `${row.name}: ${row.absences} ${row.absences === 1 ? 'absence' : 'absences'}, attended ${percent(row.attendance_rate)} of ${row.occasions}`;
+            const standing = standingOf(row.absences, thresholds);
+            const attended = `attended ${percent(row.attendance_rate)} of ${row.occasions}`;
+            const words = [absencesText(row.absences), standing?.label.toLowerCase(), attended].filter(Boolean);
+            const label = `${row.name}: ${words.join(', ')}`;
             const show = () =>
               setTip({
                 x: (x(row.absences) / width) * 100,
                 y: (barY / height) * 100,
-                value: `${row.absences} ${row.absences === 1 ? 'absence' : 'absences'}`,
-                lines: [row.name, `attended ${percent(row.attendance_rate)} of ${row.occasions}`],
+                value: absencesText(row.absences),
+                lines: [row.name, ...(standing ? [standing.label] : []), attended],
               });
             return (
               <g key={row.student_id}>
                 <foreignObject x={0} y={rowY} width={nameWidth - 10} height={ROW} aria-hidden="true">
                   <div className="chart-name" style={{ lineHeight: `${ROW}px` }}>{row.name}</div>
                 </foreignObject>
-                <path className="chart-bar" d={barPath(nameWidth, barY, x(row.absences) - nameWidth, barH)} />
+                <path
+                  className={`chart-bar${standing ? ` ${standing.className}` : ''}`}
+                  d={barPath(nameWidth, barY, x(row.absences) - nameWidth, barH)}
+                />
                 <text x={x(row.absences) + 6} y={rowY + ROW / 2 + 4} className="chart-value">
                   {row.absences}
                 </text>

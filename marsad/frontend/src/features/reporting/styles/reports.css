@@ -329,6 +329,56 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   max-inline-size: 100%;
 }
 
+/* Previous day, the date and next day stay together (the date narrows on a small screen); Today
+   sits beside them, or under them when there is no room, rather than widening the card. */
+.digest-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.digest-stepper {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-xs);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.digest-stepper .digest-date {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.digest-stepper .digest-date input {
+  inline-size: 10.5rem;
+  max-inline-size: 100%;
+}
+
+.digest-step {
+  flex: none;
+  inline-size: var(--target);
+  padding: 0;
+  color: var(--text-muted);
+}
+
+.digest-today {
+  font-size: 14px;
+}
+
+.digest-caption {
+  margin: var(--space-xs) 0 var(--space-sm);
+  font-size: 13px;
+}
+
+.digest-weekday {
+  color: var(--text);
+  font-weight: 500;
+}
+
 .chart {
   position: relative;
 }
@@ -365,10 +415,15 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   overflow: hidden;
 }
 
+/* A halo in the card's colour keeps a value readable where a dashed reference line crosses it. */
 .chart-value {
   fill: var(--text-muted);
   font-size: 12px;
   font-weight: 500;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .chart-col,
@@ -379,6 +434,19 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 
 .chart:hover .chart-col:not(.active) {
   opacity: 0.55;
+}
+
+/* The absences chart colours each bar by standing, with the absence standing card's colours. */
+.chart-bar.seg-good {
+  fill: var(--chart-good);
+}
+
+.chart-bar.seg-warning {
+  fill: var(--chart-warning);
+}
+
+.chart-bar.seg-critical {
+  fill: var(--chart-critical);
 }
 
 .chart-hit {
@@ -457,6 +525,37 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
 
 .chart-thresholds .drop::before {
   color: var(--chart-critical);
+}
+
+/* A chart's key on one wrapping row: what the colours mean, then the dashed reference lines. */
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs) var(--space-lg);
+  margin: 0 0 var(--space-xs);
+}
+
+.chart-key .chart-thresholds {
+  margin: 0;
+}
+
+.chart-key-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.chart-key-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
 }
 
 .chart-tip strong {

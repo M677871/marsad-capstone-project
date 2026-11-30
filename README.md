@@ -35,6 +35,11 @@
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/L3FaATmxPUI"><img src="https://img.shields.io/badge/%E2%96%B6%20Live%20demo-YouTube-FF0000?logo=youtube&logoColor=white" alt="Live demo on YouTube" height="28"></a><br>
+  <b><a href="https://youtu.be/L3FaATmxPUI">Watch the live demo</a></b>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white" alt="Python 3.13">
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 17 + pgvector">
@@ -103,6 +108,8 @@ labelled exam footage.
 <a id="screenshots"></a>
 
 ## 2. 🖼️ Screenshots
+
+▶️ **Live demo:** [watch Marsad in use on YouTube](https://youtu.be/L3FaATmxPUI).
 
 | | |
 |:---:|:---:|

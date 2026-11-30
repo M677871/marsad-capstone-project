@@ -1,11 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 
-function initials(name) {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '-';
-  return (parts[0][0] + (parts.at(-1)?.[0] ?? '')).toUpperCase();
-}
+import { initials } from '../utils/initials.js';
 
 export function UserMenu({ name, links }) {
   const [open, setOpen] = useState(false);

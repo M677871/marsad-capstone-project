@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cellDetails, cellView, eventLabel, markedBy, percent } from './present.js';
+import { cellDetails, cellView, eventLabel, longDate, markedBy, percent, shiftDay, todayIn } from './present.js';
 
 const AI_PRESENT = {
   status: 'present',
@@ -85,5 +85,31 @@ describe('report values', () => {
   it('describes what a camera saw without accusing anybody', () => {
     const words = ['phone_detected', 'multiple_persons', 'face_not_visible'].map(eventLabel).join(' ');
     expect(words).not.toMatch(/cheat|violation|caught|guilty/i);
+  });
+});
+
+describe('the days a report is about', () => {
+  // 22:30 UTC on 29 November is already 30 November in Beirut (UTC+2).
+  const lateEvening = new Date('2026-11-29T22:30:00Z');
+
+  it('takes today in the university’s timezone, not in UTC', () => {
+    expect(todayIn('Asia/Beirut', lateEvening)).toBe('2026-11-30');
+    expect(todayIn('UTC', lateEvening)).toBe('2026-11-29');
+  });
+
+  it('falls back to the browser’s own day for a timezone it does not know', () => {
+    expect(todayIn('Not/A_Zone', lateEvening)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(todayIn(undefined, lateEvening)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('steps whole calendar days, across months and daylight saving', () => {
+    expect(shiftDay('2026-03-01', -1)).toBe('2026-02-28');
+    expect(shiftDay('2026-03-28', 1)).toBe('2026-03-29');
+    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('spells a day out with its weekday', () => {
+    expect(longDate('2026-11-30')).toMatch(/Monday/);
+    expect(longDate('2026-11-30')).toMatch(/30/);
   });
 });

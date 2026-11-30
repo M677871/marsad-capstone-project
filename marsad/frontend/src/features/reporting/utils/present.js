@@ -52,6 +52,40 @@ export const shortDate = (isoDate, includeYear = false) =>
     })
     : '—';
 
+// Days are the university's: today is the date in its timezone (the browser's own if that is
+// unknown or this browser does not know it), as YYYY-MM-DD.
+export function todayIn(timeZone, now = new Date()) {
+  const parts = (zone) =>
+    Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(now)
+        .map(({ type, value }) => [type, value]),
+    );
+  let p;
+  try {
+    p = parts(timeZone || undefined);
+  } catch {
+    p = parts(undefined);
+  }
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+// A calendar day moved by whole days (no clock, so no daylight-saving surprises).
+export function shiftDay(isoDate, days) {
+  const moment = new Date(`${isoDate}T00:00:00Z`);
+  moment.setUTCDate(moment.getUTCDate() + days);
+  return moment.toISOString().slice(0, 10);
+}
+
+export const longDate = (isoDate) =>
+  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString([], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
 export function cellView(cell, { inSession, finalized }) {
   if (!cell) {
     if (!inSession) return { kind: 'none', symbol: '', text: 'Not in this session’s sections' };
