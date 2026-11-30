@@ -1,4 +1,4 @@
-import { PRIVACY } from '../content/privacy.jsx';
+import { PRIVACY } from '../data/privacy.jsx';
 
 // Open to every signed-in role, like its footer link.
 export default function Privacy() {
