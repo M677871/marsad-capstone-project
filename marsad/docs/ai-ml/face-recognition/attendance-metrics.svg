@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1120 640" style="max-width: 1120px; background-color: white;" role="img" aria-labelledby="chart-title chart-desc">
+<title id="chart-title">Attendance: face recognition, evaluated on held-out faces</title>
+<desc id="chart-desc">Attendance face recognition on 900 held-out VGGFace2 face images. Confusion matrix: TP 307, FP 0, FN 193, TN 400. Accuracy 78.6%, precision 100.0%, recall 61.4%, F1 76.1%.</desc>
+<style>text{font-family:"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;} .num{font-variant-numeric:tabular-nums;}</style>
+<rect width="1120" height="640" fill="#ffffff"/>
+<text x="36" y="50" font-size="21" font-weight="600" fill="#0f172a" text-anchor="start">Attendance: face recognition, evaluated on held-out faces</text>
+<text x="36" y="78" font-size="13.5" font-weight="400" fill="#334155" text-anchor="start">Positive = a photo of an enrolled student; it counts as correct (TP) only when the system marks that student present.</text>
+<text x="36" y="97" font-size="13.5" font-weight="400" fill="#334155" text-anchor="start">Negative = a photo of a stranger who is not on the roster. One decision per face image, against a 100-student roster.</text>
+<text x="36" y="150" font-size="15" font-weight="600" fill="#0f172a" text-anchor="start">Confusion matrix</text>
+<text x="162" y="190" font-size="11" font-weight="600" fill="#64748b" text-anchor="end">ACTUAL</text>
+<text x="365" y="172" font-size="11" font-weight="600" fill="#64748b" text-anchor="middle">PLATFORM'S DECISION</text>
+<text x="270" y="190" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Marked present</text>
+<text x="460" y="190" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Not marked</text>
+<text x="162" y="258" font-size="13" font-weight="600" fill="#0f172a" text-anchor="end">Enrolled student</text>
+<text x="162" y="276" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">500 photos</text>
+<text x="162" y="372" font-size="13" font-weight="600" fill="#0f172a" text-anchor="end">Stranger</text>
+<text x="162" y="390" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">400 photos</text>
+<rect x="176" y="204" width="188" height="112" rx="4" fill="#f97316"/>
+<text x="188" y="226" font-size="12" font-weight="700" fill="#431407" text-anchor="start">TP</text>
+<text x="270" y="262" font-size="28" font-weight="600" fill="#431407" text-anchor="middle" class="num">307</text>
+<text x="270" y="284" font-size="12" font-weight="400" fill="#431407" text-anchor="middle">the right student marked</text>
+<text x="270" y="301" font-size="11.5" font-weight="400" fill="#431407" text-anchor="middle" class="num">61.4% of enrolled photos</text>
+<rect x="366" y="204" width="188" height="112" rx="4" fill="#fdba74"/>
+<text x="378" y="226" font-size="12" font-weight="700" fill="#431407" text-anchor="start">FN</text>
+<text x="460" y="262" font-size="28" font-weight="600" fill="#431407" text-anchor="middle" class="num">193</text>
+<text x="460" y="284" font-size="12" font-weight="400" fill="#431407" text-anchor="middle">not marked</text>
+<text x="460" y="301" font-size="11.5" font-weight="400" fill="#431407" text-anchor="middle" class="num">38.6% of enrolled photos</text>
+<rect x="176" y="318" width="188" height="112" rx="4" fill="#ffedd5"/>
+<text x="188" y="340" font-size="12" font-weight="700" fill="#431407" text-anchor="start">FP</text>
+<text x="270" y="376" font-size="28" font-weight="600" fill="#431407" text-anchor="middle" class="num">0</text>
+<text x="270" y="398" font-size="12" font-weight="400" fill="#431407" text-anchor="middle">0 of 400 strangers marked</text>
+<text x="270" y="415" font-size="11.5" font-weight="400" fill="#431407" text-anchor="middle" class="num">+ 0 students marked as another</text>
+<rect x="366" y="318" width="188" height="112" rx="4" fill="#c2410c"/>
+<text x="378" y="340" font-size="12" font-weight="700" fill="#ffffff" text-anchor="start">TN</text>
+<text x="460" y="376" font-size="28" font-weight="600" fill="#ffffff" text-anchor="middle" class="num">400</text>
+<text x="460" y="398" font-size="12" font-weight="400" fill="#ffffff" text-anchor="middle">not marked</text>
+<text x="460" y="415" font-size="11.5" font-weight="400" fill="#ffffff" text-anchor="middle" class="num">100.0% of stranger photos</text>
+<text x="36" y="456" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Shade = share of the actual row. FP also counts an enrolled student marked</text>
+<text x="36" y="473" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">as someone else (0 here); recall counts those as misses too. Of the 193 FN,</text>
+<text x="36" y="490" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">126 were offered to the instructor as suggestions (never marked automatically).</text>
+<text x="616" y="150" font-size="15" font-weight="600" fill="#0f172a" text-anchor="start">Accuracy, precision, recall and F1</text>
+<line x1="668" y1="426" x2="1084" y2="426" stroke="#cbd5e1" stroke-width="1"/>
+<text x="658" y="430" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">0%</text>
+<line x1="668" y1="371.5" x2="1084" y2="371.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="375.5" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">25%</text>
+<line x1="668" y1="317" x2="1084" y2="317" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="321" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">50%</text>
+<line x1="668" y1="262.5" x2="1084" y2="262.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="266.5" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">75%</text>
+<line x1="668" y1="208" x2="1084" y2="208" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="212" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">100%</text>
+<path d="M708,426 V258.749 Q708,254.749 712,254.749 H728 Q732,254.749 732,258.749 V426 Z" fill="#c2410c"/>
+<text x="720" y="245.749" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">78.6%</text>
+<text x="720" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Accuracy</text>
+<text x="720" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">707 / 900</text>
+<path d="M812,426 V212 Q812,208 816,208 H832 Q836,208 836,212 V426 Z" fill="#c2410c"/>
+<text x="824" y="199" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">100.0%</text>
+<text x="824" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Precision</text>
+<text x="824" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">307 / 307</text>
+<path d="M916,426 V296.148 Q916,292.148 920,292.148 H936 Q940,292.148 940,296.148 V426 Z" fill="#c2410c"/>
+<text x="928" y="283.148" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">61.4%</text>
+<text x="928" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Recall</text>
+<text x="928" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">307 / 500</text>
+<path d="M1020,426 V264.136 Q1020,260.136 1024,260.136 H1040 Q1044,260.136 1044,264.136 V426 Z" fill="#c2410c"/>
+<text x="1032" y="251.136" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">76.1%</text>
+<text x="1032" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">F1</text>
+<text x="1032" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">614 / 807</text>
+<line x1="36" y1="532" x2="1084" y2="532" stroke="#e2e8f0" stroke-width="1"/>
+<text x="36" y="554" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Dataset: VGGFace2 test split (public benchmark; its 500 identities are not in the model's training data). 100 enrolled with 3 photos each.</text>
+<text x="36" y="573" font-size="12" font-weight="400" fill="#334155" text-anchor="start">n = 900 face images: 500 positives (5 unseen photos per student) and 400 negatives (1 photo per stranger). Seed 20261129.</text>
+<text x="36" y="592" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Threshold (live defaults): accept ≥ 0.47 with margin 0.05, two-photo agreement, auto-mark ≥ 0.70; 0.39–0.47 = suggestion only.</text>
+<text x="36" y="611" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Model: MTCNN + InceptionResnetV1 (stock VGGFace2), model_version 281cebca8662. Per image, without the 3-in-10-s confirmation. Run 2026-11-30.</text>
+</svg>

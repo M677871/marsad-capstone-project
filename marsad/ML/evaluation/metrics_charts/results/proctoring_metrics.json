@@ -1,0 +1,111 @@
+{
+  "seed": 20261129,
+  "evaluated_on": "2026-11-30",
+  "script": "marsad/ML/evaluation/metrics_charts/make_metrics_charts.py",
+  "libraries": {
+    "torch": "2.14.0+cpu",
+    "torchvision": "0.29.0+cpu",
+    "facenet-pytorch": "2.6.0",
+    "ultralytics": "8.4.155",
+    "numpy": "2.5.2",
+    "pillow": "12.3.0"
+  },
+  "backend_defaults_checked": {
+    "match_accept": 0.47,
+    "match_review": 0.39,
+    "match_margin": 0.05,
+    "match_combine": "max",
+    "match_two_photo_agreement": true,
+    "match_auto_mark_level": 0.7,
+    "enroll_consistency": 0.6,
+    "mtcnn_margin": 20,
+    "mtcnn_min_face_size": 40,
+    "mtcnn_min_probability": 0.95,
+    "face_checkpoint_source": "vggface2",
+    "inference_torch_threads": 2,
+    "inference_multi_face_channels_last": true,
+    "yolo_weights": "yolo11n.pt",
+    "yolo_image_size": 640,
+    "yolo_person_confidence": 0.35,
+    "yolo_phone_confidence": 0.25
+  },
+  "model": {
+    "name": "YOLO11n, stock COCO weights",
+    "weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "image_size": 640,
+    "phone_confidence": 0.25
+  },
+  "dataset": {
+    "name": "COCO val2017 (generic benchmark, not exam-room footage)",
+    "annotations_sha256": "e8c7f7908f1d7278341fae127d0da654f102f11bd7b21d8aeefa635b8c810b6f",
+    "images": 5000,
+    "phone_category_id": 77,
+    "phone_annotations": 262,
+    "phone_annotations_crowd": 0
+  },
+  "unit": "one image = one decision",
+  "positive": "COCO annotates at least one cell phone in the image",
+  "negative": "no cell phone annotated in the image",
+  "counts": {
+    "n": 5000,
+    "positives": 214,
+    "negatives": 4786,
+    "tp": 80,
+    "fp": 27,
+    "fn": 134,
+    "tn": 4759
+  },
+  "metrics": {
+    "accuracy": {
+      "value": 0.9678,
+      "numerator": 4839,
+      "denominator": 5000
+    },
+    "precision": {
+      "value": 0.7476635514018691,
+      "numerator": 80,
+      "denominator": 107
+    },
+    "recall": {
+      "value": 0.37383177570093457,
+      "numerator": 80,
+      "denominator": 214
+    },
+    "f1": {
+      "value": 0.4984423676012461,
+      "numerator": 160,
+      "denominator": 321
+    }
+  },
+  "definitions": {
+    "accuracy": "(TP + TN) / n",
+    "precision": "TP / (TP + FP)",
+    "recall": "TP / (TP + FN)",
+    "f1": "2PR / (P + R) = 2TP / (2TP + FP + FN)"
+  },
+  "held_out_checks": {
+    "model_training_data": "COCO train2017 (Ultralytics' stock yolo11n.pt)",
+    "caveat": "Ultralytics uses val2017 as the validation set while training (checkpoint selection), so it is not unseen in the strictest sense; it is never trained on",
+    "thresholds_tuned_on": "none: 0.25 is the platform's design choice (Ultralytics' default)",
+    "train2017_images": 118287,
+    "val_image_ids_also_in_train2017": 0,
+    "val_file_names_also_in_train2017": 0
+  },
+  "recall_by_largest_phone_size": {
+    "small": {
+      "value": 0.14782608695652175,
+      "numerator": 17,
+      "denominator": 115
+    },
+    "medium": {
+      "value": 0.5882352941176471,
+      "numerator": 40,
+      "denominator": 68
+    },
+    "large": {
+      "value": 0.7419354838709677,
+      "numerator": 23,
+      "denominator": 31
+    }
+  }
+}

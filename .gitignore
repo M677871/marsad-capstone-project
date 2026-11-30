@@ -21,3 +21,7 @@ logs/
 marsad/ML/*.zip
 **/CLAUDE.md
 explain_deplyement.md
+QA_BASELINE.md
+QA_CHANGES.md
+QA_TEST_RESULTS.md
+

@@ -63,18 +63,19 @@
 4. [Features by role](#features-by-role)
 5. [System requirements](#system-requirements)
 6. [System specifications and design](#system-specifications-and-design)
-7. [Tech stack](#tech-stack)
-8. [API documentation](#api-documentation)
-9. [Getting started](#getting-started)
-10. [Project structure](#project-structure)
-11. [SDLC and project management](#sdlc-and-project-management)
-12. [Capstone project: courses that helped us](#courses-that-helped-us)
-13. [Tutorials and learning resources](#tutorials-and-learning-resources)
-14. [Problems encountered](#problems-encountered)
-15. [Known issues and future works](#known-issues-and-future-works)
-16. [References](#references)
-17. [Glossary](#glossary)
-18. [Team, acknowledgments and license](#team-acknowledgments-and-license)
+7. [AI evaluation results](#ai-evaluation-results)
+8. [Tech stack](#tech-stack)
+9. [API documentation](#api-documentation)
+10. [Getting started](#getting-started)
+11. [Project structure](#project-structure)
+12. [SDLC and project management](#sdlc-and-project-management)
+13. [Capstone project: courses that helped us](#courses-that-helped-us)
+14. [Tutorials and learning resources](#tutorials-and-learning-resources)
+15. [Problems encountered](#problems-encountered)
+16. [Known issues and future works](#known-issues-and-future-works)
+17. [References](#references)
+18. [Glossary](#glossary)
+19. [Team, acknowledgments and license](#team-acknowledgments-and-license)
 
 ---
 
@@ -108,8 +109,7 @@ labelled exam footage.
 | <a href=".github/assets/screenshots/instructor-dashboard.png"><img src=".github/assets/screenshots/instructor-dashboard.png" alt="Instructor dashboard" width="420"></a><br>**Instructor dashboard:** today's session and a pending drop decision | <a href=".github/assets/screenshots/attendance.png"><img src=".github/assets/screenshots/attendance.png" alt="Attendance" width="420"></a><br>**Attendance:** the session detected for right now, and extra sessions |
 | <a href=".github/assets/screenshots/proctoring.png"><img src=".github/assets/screenshots/proctoring.png" alt="Proctoring" width="420"></a><br>**Proctoring:** starting an exam over one or more sections | <a href=".github/assets/screenshots/reports.png"><img src=".github/assets/screenshots/reports.png" alt="Reports" width="420"></a><br>**Reports:** a course's semester overview against its thresholds |
 
-> These screenshots were taken before the UI redesign and the rename from *Mrsad* to *Marsad*; they
-> will be updated. All screenshots, by role, are in [marsad/docs/screenshots/](marsad/docs/screenshots/).
+> All screenshots, by role, are in [marsad/docs/screenshots/](marsad/docs/screenshots/).
 
 <p align="right"><a href="#readme-top">⬆ back to top</a></p>
 
@@ -310,9 +310,28 @@ sequences, states, ERDs per domain, AI pipelines, classes) and the RBAC matrix a
 
 <p align="right"><a href="#readme-top">⬆ back to top</a></p>
 
+<a id="ai-evaluation-results"></a>
+
+## 7. 📊 AI evaluation results
+
+Both models were run at the platform's live thresholds on public data they were never trained or
+tuned on. The script, the per-image predictions and the metrics are in
+[`marsad/ML/evaluation/metrics_charts/`](marsad/ML/evaluation/metrics_charts/); the method, a
+metrics table and the limitations are in [marsad/docs/README.md](marsad/docs/README.md#ai-evaluation-results).
+
+<a href="marsad/docs/ai-ml/face-recognition/attendance-metrics.svg"><img src="marsad/docs/ai-ml/face-recognition/attendance-metrics.svg" alt="Attendance face recognition: confusion matrix and accuracy, precision, recall and F1" width="100%"></a>
+
+*Attendance on 900 held-out VGGFace2 face images and a 100-student roster: no stranger was marked present (precision 100.0%), and 61.4% of enrolled students' photos were marked automatically; most of the rest went to the instructor as suggestions. [Full size](marsad/docs/ai-ml/face-recognition/attendance-metrics.svg)*
+
+<a href="marsad/docs/ai-ml/proctoring/proctoring-metrics.svg"><img src="marsad/docs/ai-ml/proctoring/proctoring-metrics.svg" alt="Proctoring phone detection: confusion matrix and accuracy, precision, recall and F1" width="100%"></a>
+
+*Phone detection on all 5,000 COCO val2017 images: 74.8% of phone flags were right, but only 37.4% of images with a phone were flagged; 98 of the 134 missed images show only a small phone (COCO's “small”: under 32² pixels of area). [Full size](marsad/docs/ai-ml/proctoring/proctoring-metrics.svg)*
+
+<p align="right"><a href="#readme-top">⬆ back to top</a></p>
+
 <a id="tech-stack"></a>
 
-## 7. 🧰 Tech stack
+## 8. 🧰 Tech stack
 
 | Layer | Technology | Version | Purpose |
 |---|---|---|---|
@@ -344,7 +363,7 @@ sequences, states, ERDs per domain, AI pipelines, classes) and the RBAC matrix a
 
 <a id="api-documentation"></a>
 
-## 8. 📡 API documentation
+## 9. 📡 API documentation
 
 The Marsad API has **75 HTTP operations and 2 WebSockets** (`/ws/camera`, `/ws/events`). FastAPI
 generates the documentation from the code:
@@ -367,7 +386,7 @@ repository. <!-- TODO: confirm — export the collection to the repo, or remove 
 
 <a id="getting-started"></a>
 
-## 9. 🚀 Getting started
+## 10. 🚀 Getting started
 
 <details open>
 <summary><b>Prerequisites</b></summary>
@@ -492,7 +511,7 @@ Admin's is the one you typed in step 5.
 
 <a id="project-structure"></a>
 
-## 10. 🗂️ Project structure
+## 11. 🗂️ Project structure
 
 ```text
 senior_project/
@@ -524,7 +543,7 @@ senior_project/
 
 <a id="sdlc-and-project-management"></a>
 
-## 11. 🔄 SDLC and project management
+## 12. 🔄 SDLC and project management
 
 We followed the **Waterfall** model: each phase produced a document or artifact that the next phase
 built on. The dates come from the repository history. <!-- TODO: confirm the phase boundaries -->
@@ -572,7 +591,7 @@ built on. The dates come from the repository history. <!-- TODO: confirm the pha
 
 <a id="courses-that-helped-us"></a>
 
-## 12. 🎓 Capstone project: courses that helped us
+## 13. 🎓 Capstone project: courses that helped us
 
 | Course | What we applied in Marsad |
 |---|---|
@@ -587,7 +606,7 @@ built on. The dates come from the repository history. <!-- TODO: confirm the pha
 
 <a id="tutorials-and-learning-resources"></a>
 
-## 13. 📚 Tutorials and learning resources
+## 14. 📚 Tutorials and learning resources
 
 | Resource | How it helped |
 |---|---|
@@ -604,7 +623,7 @@ suggested, and the design decisions and their trade-offs are ours.
 
 <a id="problems-encountered"></a>
 
-## 14. 🧗 Problems encountered
+## 15. 🧗 Problems encountered
 
 <details open>
 <summary><b>Problems and how we solved them</b></summary>
@@ -628,7 +647,7 @@ suggested, and the design decisions and their trade-offs are ours.
 
 <a id="known-issues-and-future-works"></a>
 
-## 15. 🔭 Known issues and future works
+## 16. 🔭 Known issues and future works
 
 <details open>
 <summary><b>Known issues and unfinished requirements</b></summary>
@@ -668,7 +687,7 @@ suggested, and the design decisions and their trade-offs are ours.
 
 <a id="references"></a>
 
-## 16. 📖 References
+## 17. 📖 References
 
 <details>
 <summary><b>Papers, datasets, software and documentation (APA)</b></summary>
@@ -697,7 +716,7 @@ suggested, and the design decisions and their trade-offs are ours.
 
 <a id="glossary"></a>
 
-## 17. 🔤 Glossary
+## 18. 🔤 Glossary
 
 | Term | Meaning |
 |---|---|
@@ -721,7 +740,7 @@ suggested, and the design decisions and their trade-offs are ours.
 
 <a id="team-acknowledgments-and-license"></a>
 
-## 18. 🤝 Team, acknowledgments and license
+## 19. 🤝 Team, acknowledgments and license
 
 | | Name | GitHub |
 |---|---|---|

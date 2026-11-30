@@ -1,0 +1,2010 @@
+{
+  "seed": 20261129,
+  "evaluated_on": "2026-11-30",
+  "script": "marsad/ML/evaluation/metrics_charts/make_metrics_charts.py",
+  "libraries": {
+    "torch": "2.14.0+cpu",
+    "torchvision": "0.29.0+cpu",
+    "facenet-pytorch": "2.6.0",
+    "ultralytics": "8.4.155",
+    "numpy": "2.5.2",
+    "pillow": "12.3.0"
+  },
+  "policy": {
+    "accept": 0.47,
+    "review": 0.39,
+    "margin": 0.05,
+    "combine": "max",
+    "two_photo_agreement": true,
+    "auto_mark_level": 0.7,
+    "enroll_consistency": 0.6,
+    "mtcnn": {
+      "margin": 20,
+      "min_face_size": 40,
+      "min_probability": 0.95
+    },
+    "confirm_k_applied": false
+  },
+  "backend_defaults_checked": {
+    "match_accept": 0.47,
+    "match_review": 0.39,
+    "match_margin": 0.05,
+    "match_combine": "max",
+    "match_two_photo_agreement": true,
+    "match_auto_mark_level": 0.7,
+    "enroll_consistency": 0.6,
+    "mtcnn_margin": 20,
+    "mtcnn_min_face_size": 40,
+    "mtcnn_min_probability": 0.95,
+    "face_checkpoint_source": "vggface2",
+    "inference_torch_threads": 2,
+    "inference_multi_face_channels_last": true,
+    "yolo_weights": "yolo11n.pt",
+    "yolo_image_size": 640,
+    "yolo_person_confidence": 0.35,
+    "yolo_phone_confidence": 0.25
+  },
+  "model": {
+    "name": "MTCNN + InceptionResnetV1, stock VGGFace2 weights",
+    "model_version": "281cebca8662831adb987a874bdcb36e73f5b1c6dc5ee5878f305e985625d99b",
+    "source": "vggface2"
+  },
+  "dataset": {
+    "name": "VGGFace2 test split (benchmark)",
+    "test_list_sha256": "ddee596d95c2e4077da8caf4fab6aa468aa4fd5de4dc31cc09e63735d6156f94",
+    "enrolled_students": 100,
+    "enrollment_photos_each": 3,
+    "probes_per_student": 5,
+    "strangers": 400,
+    "probes_per_stranger": 1,
+    "identities_refused_at_enrollment": 10,
+    "students_needing_a_retaken_batch": 60,
+    "max_batches_per_student": 10,
+    "images_through_the_pipeline": 2304,
+    "images_the_detector_raised_on": [
+      {
+        "image": "n003415/0263_01.jpg",
+        "size": [
+          32,
+          37
+        ]
+      }
+    ]
+  },
+  "unit": "one face image = one decision (the labelled person's face in the image)",
+  "positive": "a photo of an enrolled student, correct only when that student is marked present",
+  "negative": "a photo of a stranger who is not on the roster",
+  "counts": {
+    "n": 900,
+    "positives": 500,
+    "negatives": 400,
+    "tp": 307,
+    "fp": 0,
+    "fp_stranger_marked": 0,
+    "fp_student_marked_as_another": 0,
+    "fn": 193,
+    "tn": 400
+  },
+  "not_marked_breakdown": {
+    "no_face": 58,
+    "reject": 9,
+    "review": 126
+  },
+  "stranger_outcomes": {
+    "no_face": 41,
+    "reject": 163,
+    "review": 196
+  },
+  "metrics": {
+    "accuracy": {
+      "value": 0.7855555555555556,
+      "numerator": 707,
+      "denominator": 900
+    },
+    "precision": {
+      "value": 1.0,
+      "numerator": 307,
+      "denominator": 307
+    },
+    "recall": {
+      "value": 0.614,
+      "numerator": 307,
+      "denominator": 500
+    },
+    "f1": {
+      "value": 0.7608426270136307,
+      "numerator": 614,
+      "denominator": 807
+    }
+  },
+  "definitions": {
+    "accuracy": "(TP + TN) / n",
+    "precision": "TP / (TP + FP)",
+    "recall": "TP / positives (an enrolled photo marked as another student counts against it too)",
+    "f1": "2PR / (P + R) = 2TP / (2TP + FP + FN + students marked as another)"
+  },
+  "held_out_checks": {
+    "test_identities": 500,
+    "test_images_listed": 169396,
+    "train_identities_in_identity_meta": 8631,
+    "test_identities_not_flagged_test": 0,
+    "enrollment_photos_also_probes": 0,
+    "probe_images_distinct": true,
+    "model_training_data": "VGGFace2 training split only (facenet-pytorch 'vggface2' = David Sandberg's 20180402-114759 checkpoint; his wiki: only the training part of the dataset is used)",
+    "thresholds_tuned_on": "LFW (2026-09-18 calibration and the 2026-11 DEV half); never VGGFace2",
+    "test_identities_whose_name_is_also_an_lfw_person": 28
+  },
+  "sensitivity_without_lfw_names": {
+    "note": "the same decisions, counting only probes of people not named in LFW",
+    "probes": 840,
+    "counts": {
+      "FN": 176,
+      "TN": 380,
+      "TP": 284
+    },
+    "accuracy": {
+      "value": 0.7904761904761904,
+      "numerator": 664,
+      "denominator": 840
+    },
+    "precision": {
+      "value": 1.0,
+      "numerator": 284,
+      "denominator": 284
+    },
+    "recall": {
+      "value": 0.6173913043478261,
+      "numerator": 284,
+      "denominator": 460
+    },
+    "f1": {
+      "value": 0.7634408602150538,
+      "numerator": 568,
+      "denominator": 744
+    }
+  },
+  "enrolled": [
+    {
+      "identity": "n000596",
+      "photos": [
+        "n000596/0264_01.jpg",
+        "n000596/0184_01.jpg",
+        "n000596/0157_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6915915939251631,
+      "probes": [
+        "n000596/0086_01.jpg",
+        "n000596/0092_01.jpg",
+        "n000596/0218_01.jpg",
+        "n000596/0194_01.jpg",
+        "n000596/0358_01.jpg"
+      ]
+    },
+    {
+      "identity": "n000689",
+      "photos": [
+        "n000689/0240_01.jpg",
+        "n000689/0079_01.jpg",
+        "n000689/0126_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6828043864196682,
+      "probes": [
+        "n000689/0135_01.jpg",
+        "n000689/0148_01.jpg",
+        "n000689/0197_01.jpg",
+        "n000689/0075_01.jpg",
+        "n000689/0196_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004661",
+      "photos": [
+        "n004661/0210_02.jpg",
+        "n004661/0095_02.jpg",
+        "n004661/0234_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.6807247216285421,
+      "probes": [
+        "n004661/0116_01.jpg",
+        "n004661/0008_02.jpg",
+        "n004661/0205_01.jpg",
+        "n004661/0237_01.jpg",
+        "n004661/0329_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003134",
+      "photos": [
+        "n003134/0107_01.jpg",
+        "n003134/0012_02.jpg",
+        "n003134/0033_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.7067028669460402,
+      "probes": [
+        "n003134/0122_01.jpg",
+        "n003134/0045_01.jpg",
+        "n003134/0079_01.jpg",
+        "n003134/0047_01.jpg",
+        "n003134/0097_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004662",
+      "photos": [
+        "n004662/0096_01.jpg",
+        "n004662/0068_01.jpg",
+        "n004662/0021_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6962678486900703,
+      "probes": [
+        "n004662/0026_01.jpg",
+        "n004662/0012_01.jpg",
+        "n004662/0251_02.jpg",
+        "n004662/0250_01.jpg",
+        "n004662/0024_01.jpg"
+      ]
+    },
+    {
+      "identity": "n006772",
+      "photos": [
+        "n006772/0348_01.jpg",
+        "n006772/0097_02.jpg",
+        "n006772/0186_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 4,
+      "weakest_pair": 0.7542485791247335,
+      "probes": [
+        "n006772/0265_01.jpg",
+        "n006772/0309_01.jpg",
+        "n006772/0244_01.jpg",
+        "n006772/0456_02.jpg",
+        "n006772/0621_01.jpg"
+      ]
+    },
+    {
+      "identity": "n001683",
+      "photos": [
+        "n001683/0013_01.jpg",
+        "n001683/0675_01.jpg",
+        "n001683/0204_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 4,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.6029533202884927,
+      "probes": [
+        "n001683/0397_03.jpg",
+        "n001683/0125_05.jpg",
+        "n001683/0208_01.jpg",
+        "n001683/0083_02.jpg",
+        "n001683/0265_01.jpg"
+      ]
+    },
+    {
+      "identity": "n008662",
+      "photos": [
+        "n008662/0134_05.jpg",
+        "n008662/0114_03.jpg",
+        "n008662/0114_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.6933067382107787,
+      "probes": [
+        "n008662/0108_01.jpg",
+        "n008662/0056_01.jpg",
+        "n008662/0034_02.jpg",
+        "n008662/0047_01.jpg",
+        "n008662/0019_02.jpg"
+      ]
+    },
+    {
+      "identity": "n004380",
+      "photos": [
+        "n004380/0033_01.jpg",
+        "n004380/0077_01.jpg",
+        "n004380/0114_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7091712147570879,
+      "probes": [
+        "n004380/0193_02.jpg",
+        "n004380/0214_02.jpg",
+        "n004380/0124_01.jpg",
+        "n004380/0215_01.jpg",
+        "n004380/0136_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003079",
+      "photos": [
+        "n003079/0131_01.jpg",
+        "n003079/0215_01.jpg",
+        "n003079/0458_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7483780700557303,
+      "probes": [
+        "n003079/0041_02.jpg",
+        "n003079/0039_01.jpg",
+        "n003079/0184_02.jpg",
+        "n003079/0436_01.jpg",
+        "n003079/0125_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005670",
+      "photos": [
+        "n005670/0156_01.jpg",
+        "n005670/0067_01.jpg",
+        "n005670/0236_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.6329754010527417,
+      "probes": [
+        "n005670/0181_01.jpg",
+        "n005670/0316_01.jpg",
+        "n005670/0414_01.jpg",
+        "n005670/0032_01.jpg",
+        "n005670/0361_02.jpg"
+      ]
+    },
+    {
+      "identity": "n006922",
+      "photos": [
+        "n006922/0484_05.jpg",
+        "n006922/0175_01.jpg",
+        "n006922/0575_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 3,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.675588360537547,
+      "probes": [
+        "n006922/0142_01.jpg",
+        "n006922/0236_01.jpg",
+        "n006922/0602_01.jpg",
+        "n006922/0351_01.jpg",
+        "n006922/0226_01.jpg"
+      ]
+    },
+    {
+      "identity": "n009286",
+      "photos": [
+        "n009286/0042_01.jpg",
+        "n009286/0070_01.jpg",
+        "n009286/0078_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.8173956006167657,
+      "probes": [
+        "n009286/0143_01.jpg",
+        "n009286/0115_01.jpg",
+        "n009286/0048_01.jpg",
+        "n009286/0011_01.jpg",
+        "n009286/0267_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002389",
+      "photos": [
+        "n002389/0493_01.jpg",
+        "n002389/0039_01.jpg",
+        "n002389/0452_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.608403317322558,
+      "probes": [
+        "n002389/0224_01.jpg",
+        "n002389/0266_01.jpg",
+        "n002389/0171_01.jpg",
+        "n002389/0143_01.jpg",
+        "n002389/0348_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005680",
+      "photos": [
+        "n005680/0038_01.jpg",
+        "n005680/0307_01.jpg",
+        "n005680/0256_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7162552740703654,
+      "probes": [
+        "n005680/0327_01.jpg",
+        "n005680/0121_01.jpg",
+        "n005680/0051_02.jpg",
+        "n005680/0320_01.jpg",
+        "n005680/0045_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005233",
+      "photos": [
+        "n005233/0137_01.jpg",
+        "n005233/0102_01.jpg",
+        "n005233/0070_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.8137387996975403,
+      "probes": [
+        "n005233/0113_01.jpg",
+        "n005233/0036_01.jpg",
+        "n005233/0395_01.jpg",
+        "n005233/0105_01.jpg",
+        "n005233/0034_03.jpg"
+      ]
+    },
+    {
+      "identity": "n005104",
+      "photos": [
+        "n005104/0051_01.jpg",
+        "n005104/0189_01.jpg",
+        "n005104/0221_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6599140881537024,
+      "probes": [
+        "n005104/0131_01.jpg",
+        "n005104/0099_01.jpg",
+        "n005104/0211_02.jpg",
+        "n005104/0063_01.jpg",
+        "n005104/0115_02.jpg"
+      ]
+    },
+    {
+      "identity": "n004469",
+      "photos": [
+        "n004469/0851_02.jpg",
+        "n004469/0815_01.jpg",
+        "n004469/0033_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7943864743544223,
+      "probes": [
+        "n004469/0168_01.jpg",
+        "n004469/0257_02.jpg",
+        "n004469/0220_01.jpg",
+        "n004469/0813_02.jpg",
+        "n004469/0008_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002761",
+      "photos": [
+        "n002761/0123_01.jpg",
+        "n002761/0148_02.jpg",
+        "n002761/0169_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 9,
+      "weakest_pair": 0.7956232832054132,
+      "probes": [
+        "n002761/0131_02.jpg",
+        "n002761/0004_01.jpg",
+        "n002761/0343_02.jpg",
+        "n002761/0196_01.jpg",
+        "n002761/0604_02.jpg"
+      ]
+    },
+    {
+      "identity": "n005832",
+      "photos": [
+        "n005832/0048_01.jpg",
+        "n005832/0004_01.jpg",
+        "n005832/0487_03.jpg"
+      ],
+      "photos_retaken_not_single_face": 4,
+      "batches_retaken_inconsistent": 9,
+      "weakest_pair": 0.7386646607635613,
+      "probes": [
+        "n005832/0038_04.jpg",
+        "n005832/0162_04.jpg",
+        "n005832/0036_01.jpg",
+        "n005832/0008_01.jpg",
+        "n005832/0223_02.jpg"
+      ]
+    },
+    {
+      "identity": "n006808",
+      "photos": [
+        "n006808/0058_01.jpg",
+        "n006808/0123_01.jpg",
+        "n006808/0229_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6750221594338258,
+      "probes": [
+        "n006808/0283_01.jpg",
+        "n006808/0008_01.jpg",
+        "n006808/0405_02.jpg",
+        "n006808/0684_01.jpg",
+        "n006808/0104_01.jpg"
+      ]
+    },
+    {
+      "identity": "n007385",
+      "photos": [
+        "n007385/0124_05.jpg",
+        "n007385/0032_01.jpg",
+        "n007385/0095_03.jpg"
+      ],
+      "photos_retaken_not_single_face": 7,
+      "batches_retaken_inconsistent": 7,
+      "weakest_pair": 0.620985142675643,
+      "probes": [
+        "n007385/0884_01.jpg",
+        "n007385/0033_02.jpg",
+        "n007385/0022_01.jpg",
+        "n007385/0148_09.jpg",
+        "n007385/0940_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004353",
+      "photos": [
+        "n004353/0324_01.jpg",
+        "n004353/0203_01.jpg",
+        "n004353/0111_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.680470526413555,
+      "probes": [
+        "n004353/0171_02.jpg",
+        "n004353/0217_01.jpg",
+        "n004353/0438_01.jpg",
+        "n004353/0147_02.jpg",
+        "n004353/0164_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002216",
+      "photos": [
+        "n002216/0047_01.jpg",
+        "n002216/0515_01.jpg",
+        "n002216/0172_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6769577489623818,
+      "probes": [
+        "n002216/0070_01.jpg",
+        "n002216/0187_01.jpg",
+        "n002216/0087_04.jpg",
+        "n002216/0439_03.jpg",
+        "n002216/0073_03.jpg"
+      ]
+    },
+    {
+      "identity": "n005145",
+      "photos": [
+        "n005145/0194_01.jpg",
+        "n005145/0178_01.jpg",
+        "n005145/0219_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.699444256474614,
+      "probes": [
+        "n005145/0188_01.jpg",
+        "n005145/0046_01.jpg",
+        "n005145/0033_01.jpg",
+        "n005145/0239_01.jpg",
+        "n005145/0190_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004788",
+      "photos": [
+        "n004788/0042_01.jpg",
+        "n004788/0539_01.jpg",
+        "n004788/0247_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.6421188166077799,
+      "probes": [
+        "n004788/0330_01.jpg",
+        "n004788/0172_01.jpg",
+        "n004788/0122_01.jpg",
+        "n004788/0326_01.jpg",
+        "n004788/0211_01.jpg"
+      ]
+    },
+    {
+      "identity": "n006451",
+      "photos": [
+        "n006451/0037_01.jpg",
+        "n006451/0049_01.jpg",
+        "n006451/0010_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 5,
+      "weakest_pair": 0.6998576169508938,
+      "probes": [
+        "n006451/0048_01.jpg",
+        "n006451/0052_01.jpg",
+        "n006451/0150_01.jpg",
+        "n006451/0021_01.jpg",
+        "n006451/0012_01.jpg"
+      ]
+    },
+    {
+      "identity": "n006053",
+      "photos": [
+        "n006053/0007_01.jpg",
+        "n006053/0125_01.jpg",
+        "n006053/0277_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7276845856558924,
+      "probes": [
+        "n006053/0065_02.jpg",
+        "n006053/0046_01.jpg",
+        "n006053/0240_02.jpg",
+        "n006053/0177_01.jpg",
+        "n006053/0186_02.jpg"
+      ]
+    },
+    {
+      "identity": "n001291",
+      "photos": [
+        "n001291/0328_01.jpg",
+        "n001291/0140_01.jpg",
+        "n001291/0346_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6247584268118376,
+      "probes": [
+        "n001291/0200_01.jpg",
+        "n001291/0310_01.jpg",
+        "n001291/0080_01.jpg",
+        "n001291/0209_01.jpg",
+        "n001291/0363_01.jpg"
+      ]
+    },
+    {
+      "identity": "n000950",
+      "photos": [
+        "n000950/0082_01.jpg",
+        "n000950/0046_01.jpg",
+        "n000950/0038_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 19,
+      "batches_retaken_inconsistent": 8,
+      "weakest_pair": 0.7709391854347809,
+      "probes": [
+        "n000950/0296_01.jpg",
+        "n000950/0145_01.jpg",
+        "n000950/0029_01.jpg",
+        "n000950/0384_01.jpg",
+        "n000950/0121_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002109",
+      "photos": [
+        "n002109/0128_02.jpg",
+        "n002109/0134_02.jpg",
+        "n002109/0102_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6539309036814093,
+      "probes": [
+        "n002109/0053_01.jpg",
+        "n002109/0522_01.jpg",
+        "n002109/0540_02.jpg",
+        "n002109/0535_01.jpg",
+        "n002109/0518_03.jpg"
+      ]
+    },
+    {
+      "identity": "n004580",
+      "photos": [
+        "n004580/0149_01.jpg",
+        "n004580/0115_03.jpg",
+        "n004580/0295_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.7681756318930137,
+      "probes": [
+        "n004580/0370_01.jpg",
+        "n004580/0539_02.jpg",
+        "n004580/0569_05.jpg",
+        "n004580/0236_02.jpg",
+        "n004580/0037_03.jpg"
+      ]
+    },
+    {
+      "identity": "n008047",
+      "photos": [
+        "n008047/0226_03.jpg",
+        "n008047/0147_02.jpg",
+        "n008047/0144_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.7335381662391665,
+      "probes": [
+        "n008047/0136_06.jpg",
+        "n008047/0011_01.jpg",
+        "n008047/0018_01.jpg",
+        "n008047/0125_01.jpg",
+        "n008047/0312_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002749",
+      "photos": [
+        "n002749/0178_01.jpg",
+        "n002749/0402_05.jpg",
+        "n002749/0157_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6027015295886413,
+      "probes": [
+        "n002749/0137_02.jpg",
+        "n002749/0069_01.jpg",
+        "n002749/0099_01.jpg",
+        "n002749/0152_01.jpg",
+        "n002749/0115_01.jpg"
+      ]
+    },
+    {
+      "identity": "n001401",
+      "photos": [
+        "n001401/0116_03.jpg",
+        "n001401/0008_01.jpg",
+        "n001401/0165_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.8210339507995867,
+      "probes": [
+        "n001401/0247_01.jpg",
+        "n001401/0185_02.jpg",
+        "n001401/0297_02.jpg",
+        "n001401/0321_02.jpg",
+        "n001401/0224_02.jpg"
+      ]
+    },
+    {
+      "identity": "n002574",
+      "photos": [
+        "n002574/0084_01.jpg",
+        "n002574/0032_02.jpg",
+        "n002574/0124_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.7060114566389762,
+      "probes": [
+        "n002574/0308_01.jpg",
+        "n002574/0284_01.jpg",
+        "n002574/0058_02.jpg",
+        "n002574/0134_02.jpg",
+        "n002574/0211_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004658",
+      "photos": [
+        "n004658/0002_01.jpg",
+        "n004658/0378_01.jpg",
+        "n004658/0361_05.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 5,
+      "weakest_pair": 0.6779329825062533,
+      "probes": [
+        "n004658/0227_01.jpg",
+        "n004658/0255_04.jpg",
+        "n004658/0361_11.jpg",
+        "n004658/0382_04.jpg",
+        "n004658/0085_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003205",
+      "photos": [
+        "n003205/0060_01.jpg",
+        "n003205/0253_01.jpg",
+        "n003205/0380_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6046129002777086,
+      "probes": [
+        "n003205/0550_01.jpg",
+        "n003205/0355_01.jpg",
+        "n003205/0398_03.jpg",
+        "n003205/0114_01.jpg",
+        "n003205/0217_01.jpg"
+      ]
+    },
+    {
+      "identity": "n009175",
+      "photos": [
+        "n009175/0010_01.jpg",
+        "n009175/0007_01.jpg",
+        "n009175/0076_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7660259038819525,
+      "probes": [
+        "n009175/0048_01.jpg",
+        "n009175/0482_01.jpg",
+        "n009175/0476_01.jpg",
+        "n009175/0021_01.jpg",
+        "n009175/0029_01.jpg"
+      ]
+    },
+    {
+      "identity": "n006347",
+      "photos": [
+        "n006347/0142_02.jpg",
+        "n006347/0351_02.jpg",
+        "n006347/0192_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7449153255295184,
+      "probes": [
+        "n006347/0196_01.jpg",
+        "n006347/0089_03.jpg",
+        "n006347/0540_02.jpg",
+        "n006347/0385_02.jpg",
+        "n006347/0043_02.jpg"
+      ]
+    },
+    {
+      "identity": "n007021",
+      "photos": [
+        "n007021/0175_01.jpg",
+        "n007021/0177_01.jpg",
+        "n007021/0245_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 4,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.6943251558804413,
+      "probes": [
+        "n007021/0122_01.jpg",
+        "n007021/0289_01.jpg",
+        "n007021/0164_01.jpg",
+        "n007021/0167_01.jpg",
+        "n007021/0019_02.jpg"
+      ]
+    },
+    {
+      "identity": "n002081",
+      "photos": [
+        "n002081/0115_01.jpg",
+        "n002081/0130_01.jpg",
+        "n002081/0050_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 4,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.7038085143156514,
+      "probes": [
+        "n002081/0449_01.jpg",
+        "n002081/0468_02.jpg",
+        "n002081/0399_02.jpg",
+        "n002081/0462_01.jpg",
+        "n002081/0055_01.jpg"
+      ]
+    },
+    {
+      "identity": "n001878",
+      "photos": [
+        "n001878/0453_01.jpg",
+        "n001878/0310_01.jpg",
+        "n001878/0284_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7256286502885958,
+      "probes": [
+        "n001878/0392_01.jpg",
+        "n001878/0235_01.jpg",
+        "n001878/0323_01.jpg",
+        "n001878/0357_01.jpg",
+        "n001878/0268_02.jpg"
+      ]
+    },
+    {
+      "identity": "n002414",
+      "photos": [
+        "n002414/0015_01.jpg",
+        "n002414/0660_01.jpg",
+        "n002414/0004_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.6542461348276509,
+      "probes": [
+        "n002414/0075_02.jpg",
+        "n002414/0137_01.jpg",
+        "n002414/0138_01.jpg",
+        "n002414/0154_01.jpg",
+        "n002414/0142_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005619",
+      "photos": [
+        "n005619/0042_01.jpg",
+        "n005619/0445_01.jpg",
+        "n005619/0020_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 5,
+      "weakest_pair": 0.7733023427797774,
+      "probes": [
+        "n005619/0059_02.jpg",
+        "n005619/0047_07.jpg",
+        "n005619/0455_01.jpg",
+        "n005619/0208_02.jpg",
+        "n005619/0192_01.jpg"
+      ]
+    },
+    {
+      "identity": "n007651",
+      "photos": [
+        "n007651/0186_01.jpg",
+        "n007651/0147_01.jpg",
+        "n007651/0193_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.716970535745157,
+      "probes": [
+        "n007651/0776_01.jpg",
+        "n007651/0200_01.jpg",
+        "n007651/0035_02.jpg",
+        "n007651/0308_01.jpg",
+        "n007651/0189_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005473",
+      "photos": [
+        "n005473/0154_01.jpg",
+        "n005473/0096_01.jpg",
+        "n005473/0070_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6705875989195007,
+      "probes": [
+        "n005473/0167_01.jpg",
+        "n005473/0225_04.jpg",
+        "n005473/0484_02.jpg",
+        "n005473/0499_01.jpg",
+        "n005473/0135_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003356",
+      "photos": [
+        "n003356/0125_01.jpg",
+        "n003356/0055_01.jpg",
+        "n003356/0244_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.612225271430072,
+      "probes": [
+        "n003356/0312_01.jpg",
+        "n003356/0062_01.jpg",
+        "n003356/0089_01.jpg",
+        "n003356/0394_01.jpg",
+        "n003356/0064_01.jpg"
+      ]
+    },
+    {
+      "identity": "n000928",
+      "photos": [
+        "n000928/0016_02.jpg",
+        "n000928/0028_03.jpg",
+        "n000928/0012_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.6603437663870962,
+      "probes": [
+        "n000928/0153_01.jpg",
+        "n000928/0050_01.jpg",
+        "n000928/0103_02.jpg",
+        "n000928/0190_01.jpg",
+        "n000928/0059_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005474",
+      "photos": [
+        "n005474/0015_01.jpg",
+        "n005474/0118_02.jpg",
+        "n005474/0073_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.7079827572595898,
+      "probes": [
+        "n005474/0239_01.jpg",
+        "n005474/0743_04.jpg",
+        "n005474/0154_02.jpg",
+        "n005474/0072_02.jpg",
+        "n005474/0051_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005706",
+      "photos": [
+        "n005706/0337_01.jpg",
+        "n005706/0004_02.jpg",
+        "n005706/0196_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 5,
+      "weakest_pair": 0.6262129816011345,
+      "probes": [
+        "n005706/0010_01.jpg",
+        "n005706/0019_02.jpg",
+        "n005706/0081_01.jpg",
+        "n005706/0260_01.jpg",
+        "n005706/0217_02.jpg"
+      ]
+    },
+    {
+      "identity": "n004798",
+      "photos": [
+        "n004798/0081_01.jpg",
+        "n004798/0038_01.jpg",
+        "n004798/0097_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.9338916492800486,
+      "probes": [
+        "n004798/0190_01.jpg",
+        "n004798/0050_01.jpg",
+        "n004798/0059_01.jpg",
+        "n004798/0028_01.jpg",
+        "n004798/0187_02.jpg"
+      ]
+    },
+    {
+      "identity": "n008615",
+      "photos": [
+        "n008615/0145_01.jpg",
+        "n008615/0131_01.jpg",
+        "n008615/0076_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.6652831252655877,
+      "probes": [
+        "n008615/0092_01.jpg",
+        "n008615/0044_01.jpg",
+        "n008615/0151_01.jpg",
+        "n008615/0103_01.jpg",
+        "n008615/0083_01.jpg"
+      ]
+    },
+    {
+      "identity": "n008773",
+      "photos": [
+        "n008773/0059_01.jpg",
+        "n008773/0103_01.jpg",
+        "n008773/0271_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7224195060742282,
+      "probes": [
+        "n008773/0385_11.jpg",
+        "n008773/0370_05.jpg",
+        "n008773/0346_01.jpg",
+        "n008773/0051_01.jpg",
+        "n008773/0112_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003415",
+      "photos": [
+        "n003415/0016_01.jpg",
+        "n003415/0243_01.jpg",
+        "n003415/0094_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 16,
+      "batches_retaken_inconsistent": 7,
+      "weakest_pair": 0.650090665156163,
+      "probes": [
+        "n003415/0126_02.jpg",
+        "n003415/0070_03.jpg",
+        "n003415/0226_01.jpg",
+        "n003415/0051_01.jpg",
+        "n003415/1864_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004945",
+      "photos": [
+        "n004945/0163_01.jpg",
+        "n004945/0044_01.jpg",
+        "n004945/0006_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6834776487817165,
+      "probes": [
+        "n004945/0103_01.jpg",
+        "n004945/0123_01.jpg",
+        "n004945/0055_01.jpg",
+        "n004945/0121_01.jpg",
+        "n004945/0091_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003881",
+      "photos": [
+        "n003881/0133_01.jpg",
+        "n003881/0035_01.jpg",
+        "n003881/0062_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.7096765477222984,
+      "probes": [
+        "n003881/0216_01.jpg",
+        "n003881/0125_01.jpg",
+        "n003881/0019_02.jpg",
+        "n003881/0121_01.jpg",
+        "n003881/0177_01.jpg"
+      ]
+    },
+    {
+      "identity": "n008682",
+      "photos": [
+        "n008682/0281_01.jpg",
+        "n008682/0401_01.jpg",
+        "n008682/0047_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6920513150779547,
+      "probes": [
+        "n008682/0497_01.jpg",
+        "n008682/0121_01.jpg",
+        "n008682/0394_01.jpg",
+        "n008682/0291_01.jpg",
+        "n008682/0219_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003115",
+      "photos": [
+        "n003115/0010_01.jpg",
+        "n003115/0060_01.jpg",
+        "n003115/0104_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 3,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6631580446454053,
+      "probes": [
+        "n003115/0009_02.jpg",
+        "n003115/0123_01.jpg",
+        "n003115/0157_01.jpg",
+        "n003115/0087_02.jpg",
+        "n003115/0274_01.jpg"
+      ]
+    },
+    {
+      "identity": "n008710",
+      "photos": [
+        "n008710/0704_01.jpg",
+        "n008710/0222_02.jpg",
+        "n008710/0318_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7662026369494973,
+      "probes": [
+        "n008710/0301_02.jpg",
+        "n008710/0734_01.jpg",
+        "n008710/0220_02.jpg",
+        "n008710/0348_02.jpg",
+        "n008710/0631_03.jpg"
+      ]
+    },
+    {
+      "identity": "n008317",
+      "photos": [
+        "n008317/0168_02.jpg",
+        "n008317/0058_01.jpg",
+        "n008317/0117_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6067522920358783,
+      "probes": [
+        "n008317/0004_01.jpg",
+        "n008317/0065_04.jpg",
+        "n008317/0021_01.jpg",
+        "n008317/0169_02.jpg",
+        "n008317/0583_01.jpg"
+      ]
+    },
+    {
+      "identity": "n006134",
+      "photos": [
+        "n006134/0213_03.jpg",
+        "n006134/0287_02.jpg",
+        "n006134/0390_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6416503263717455,
+      "probes": [
+        "n006134/0122_04.jpg",
+        "n006134/0391_01.jpg",
+        "n006134/0186_01.jpg",
+        "n006134/0203_01.jpg",
+        "n006134/0080_01.jpg"
+      ]
+    },
+    {
+      "identity": "n000736",
+      "photos": [
+        "n000736/0060_01.jpg",
+        "n000736/0087_01.jpg",
+        "n000736/0266_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 4,
+      "weakest_pair": 0.6293286253615379,
+      "probes": [
+        "n000736/0343_01.jpg",
+        "n000736/0218_02.jpg",
+        "n000736/0142_01.jpg",
+        "n000736/0008_01.jpg",
+        "n000736/0080_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004482",
+      "photos": [
+        "n004482/0037_01.jpg",
+        "n004482/0072_01.jpg",
+        "n004482/0055_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.7230633998963922,
+      "probes": [
+        "n004482/0057_01.jpg",
+        "n004482/0183_01.jpg",
+        "n004482/0002_01.jpg",
+        "n004482/0034_01.jpg",
+        "n004482/0174_01.jpg"
+      ]
+    },
+    {
+      "identity": "n009028",
+      "photos": [
+        "n009028/0116_01.jpg",
+        "n009028/0200_01.jpg",
+        "n009028/0240_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7267800376840167,
+      "probes": [
+        "n009028/0076_01.jpg",
+        "n009028/0382_02.jpg",
+        "n009028/0006_01.jpg",
+        "n009028/0091_01.jpg",
+        "n009028/0045_02.jpg"
+      ]
+    },
+    {
+      "identity": "n009123",
+      "photos": [
+        "n009123/0364_02.jpg",
+        "n009123/0038_01.jpg",
+        "n009123/0437_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 8,
+      "weakest_pair": 0.6176697457622222,
+      "probes": [
+        "n009123/0155_01.jpg",
+        "n009123/0102_01.jpg",
+        "n009123/0012_01.jpg",
+        "n009123/0052_02.jpg",
+        "n009123/0002_02.jpg"
+      ]
+    },
+    {
+      "identity": "n001956",
+      "photos": [
+        "n001956/0152_02.jpg",
+        "n001956/0439_01.jpg",
+        "n001956/0046_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6932834268231267,
+      "probes": [
+        "n001956/0268_02.jpg",
+        "n001956/0437_01.jpg",
+        "n001956/0061_02.jpg",
+        "n001956/0166_01.jpg",
+        "n001956/0082_03.jpg"
+      ]
+    },
+    {
+      "identity": "n009199",
+      "photos": [
+        "n009199/0078_02.jpg",
+        "n009199/0158_01.jpg",
+        "n009199/0169_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7864260480623992,
+      "probes": [
+        "n009199/0244_01.jpg",
+        "n009199/0223_02.jpg",
+        "n009199/0024_01.jpg",
+        "n009199/0272_02.jpg",
+        "n009199/0154_01.jpg"
+      ]
+    },
+    {
+      "identity": "n009288",
+      "photos": [
+        "n009288/0063_01.jpg",
+        "n009288/0245_01.jpg",
+        "n009288/0110_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 4,
+      "batches_retaken_inconsistent": 5,
+      "weakest_pair": 0.7781323058621623,
+      "probes": [
+        "n009288/0250_01.jpg",
+        "n009288/0043_03.jpg",
+        "n009288/0350_02.jpg",
+        "n009288/0177_01.jpg",
+        "n009288/0055_01.jpg"
+      ]
+    },
+    {
+      "identity": "n008213",
+      "photos": [
+        "n008213/0101_01.jpg",
+        "n008213/0099_02.jpg",
+        "n008213/0114_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 3,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.6802163572248425,
+      "probes": [
+        "n008213/0296_02.jpg",
+        "n008213/0663_02.jpg",
+        "n008213/0074_02.jpg",
+        "n008213/0112_04.jpg",
+        "n008213/0044_02.jpg"
+      ]
+    },
+    {
+      "identity": "n005652",
+      "photos": [
+        "n005652/0159_01.jpg",
+        "n005652/0188_01.jpg",
+        "n005652/0052_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 5,
+      "batches_retaken_inconsistent": 4,
+      "weakest_pair": 0.7076413148437398,
+      "probes": [
+        "n005652/0131_02.jpg",
+        "n005652/0634_01.jpg",
+        "n005652/0018_01.jpg",
+        "n005652/0063_03.jpg",
+        "n005652/0603_01.jpg"
+      ]
+    },
+    {
+      "identity": "n000659",
+      "photos": [
+        "n000659/0559_01.jpg",
+        "n000659/0295_02.jpg",
+        "n000659/0315_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6631255568439243,
+      "probes": [
+        "n000659/0361_01.jpg",
+        "n000659/0253_01.jpg",
+        "n000659/0546_01.jpg",
+        "n000659/0054_03.jpg",
+        "n000659/0002_02.jpg"
+      ]
+    },
+    {
+      "identity": "n002267",
+      "photos": [
+        "n002267/0190_01.jpg",
+        "n002267/0169_01.jpg",
+        "n002267/0057_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7451989052045388,
+      "probes": [
+        "n002267/0114_01.jpg",
+        "n002267/0043_01.jpg",
+        "n002267/0270_02.jpg",
+        "n002267/0210_01.jpg",
+        "n002267/0030_02.jpg"
+      ]
+    },
+    {
+      "identity": "n003298",
+      "photos": [
+        "n003298/0153_01.jpg",
+        "n003298/0244_01.jpg",
+        "n003298/0119_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.697006860934056,
+      "probes": [
+        "n003298/0426_02.jpg",
+        "n003298/0346_01.jpg",
+        "n003298/0364_02.jpg",
+        "n003298/0193_03.jpg",
+        "n003298/0030_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002503",
+      "photos": [
+        "n002503/0277_01.jpg",
+        "n002503/0019_01.jpg",
+        "n002503/0104_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6489318799294,
+      "probes": [
+        "n002503/0182_01.jpg",
+        "n002503/0111_02.jpg",
+        "n002503/0267_01.jpg",
+        "n002503/0084_01.jpg",
+        "n002503/0185_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002384",
+      "photos": [
+        "n002384/0089_01.jpg",
+        "n002384/0047_02.jpg",
+        "n002384/0106_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 4,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.7056783126977244,
+      "probes": [
+        "n002384/0074_01.jpg",
+        "n002384/0112_01.jpg",
+        "n002384/0204_01.jpg",
+        "n002384/0117_02.jpg",
+        "n002384/0187_01.jpg"
+      ]
+    },
+    {
+      "identity": "n003215",
+      "photos": [
+        "n003215/0369_02.jpg",
+        "n003215/0055_01.jpg",
+        "n003215/0198_03.jpg"
+      ],
+      "photos_retaken_not_single_face": 7,
+      "batches_retaken_inconsistent": 8,
+      "weakest_pair": 0.7010779160665089,
+      "probes": [
+        "n003215/0122_05.jpg",
+        "n003215/0036_02.jpg",
+        "n003215/0006_02.jpg",
+        "n003215/0081_01.jpg",
+        "n003215/0002_05.jpg"
+      ]
+    },
+    {
+      "identity": "n005179",
+      "photos": [
+        "n005179/0002_01.jpg",
+        "n005179/0275_01.jpg",
+        "n005179/0259_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6523947166663029,
+      "probes": [
+        "n005179/0202_01.jpg",
+        "n005179/0003_01.jpg",
+        "n005179/0242_01.jpg",
+        "n005179/0208_01.jpg",
+        "n005179/0293_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004635",
+      "photos": [
+        "n004635/0075_01.jpg",
+        "n004635/0201_01.jpg",
+        "n004635/0018_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 6,
+      "weakest_pair": 0.6891559035019171,
+      "probes": [
+        "n004635/0221_03.jpg",
+        "n004635/0223_02.jpg",
+        "n004635/0003_01.jpg",
+        "n004635/0192_03.jpg",
+        "n004635/0060_01.jpg"
+      ]
+    },
+    {
+      "identity": "n009225",
+      "photos": [
+        "n009225/0058_01.jpg",
+        "n009225/0037_01.jpg",
+        "n009225/0154_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.6563256728697981,
+      "probes": [
+        "n009225/0027_01.jpg",
+        "n009225/0197_01.jpg",
+        "n009225/0038_01.jpg",
+        "n009225/0231_01.jpg",
+        "n009225/0168_01.jpg"
+      ]
+    },
+    {
+      "identity": "n008989",
+      "photos": [
+        "n008989/0299_02.jpg",
+        "n008989/0239_01.jpg",
+        "n008989/0037_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.8536724913739056,
+      "probes": [
+        "n008989/0378_01.jpg",
+        "n008989/0265_02.jpg",
+        "n008989/0300_01.jpg",
+        "n008989/0585_01.jpg",
+        "n008989/0087_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004180",
+      "photos": [
+        "n004180/0071_01.jpg",
+        "n004180/0020_01.jpg",
+        "n004180/0075_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.652935386909578,
+      "probes": [
+        "n004180/0173_01.jpg",
+        "n004180/0090_03.jpg",
+        "n004180/0067_01.jpg",
+        "n004180/0226_01.jpg",
+        "n004180/0256_02.jpg"
+      ]
+    },
+    {
+      "identity": "n002889",
+      "photos": [
+        "n002889/0268_01.jpg",
+        "n002889/0060_01.jpg",
+        "n002889/0127_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.8108102566467865,
+      "probes": [
+        "n002889/0168_02.jpg",
+        "n002889/0164_02.jpg",
+        "n002889/0410_01.jpg",
+        "n002889/0152_01.jpg",
+        "n002889/0277_02.jpg"
+      ]
+    },
+    {
+      "identity": "n001197",
+      "photos": [
+        "n001197/0049_01.jpg",
+        "n001197/0057_01.jpg",
+        "n001197/0337_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6905324940461585,
+      "probes": [
+        "n001197/0149_03.jpg",
+        "n001197/0113_01.jpg",
+        "n001197/0015_01.jpg",
+        "n001197/0066_01.jpg",
+        "n001197/0048_01.jpg"
+      ]
+    },
+    {
+      "identity": "n001418",
+      "photos": [
+        "n001418/0078_01.jpg",
+        "n001418/0212_01.jpg",
+        "n001418/0249_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 2,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6107847071803874,
+      "probes": [
+        "n001418/0120_01.jpg",
+        "n001418/0334_01.jpg",
+        "n001418/0149_01.jpg",
+        "n001418/0196_01.jpg",
+        "n001418/0466_02.jpg"
+      ]
+    },
+    {
+      "identity": "n006458",
+      "photos": [
+        "n006458/0056_01.jpg",
+        "n006458/0202_01.jpg",
+        "n006458/0140_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6551317411982094,
+      "probes": [
+        "n006458/0078_05.jpg",
+        "n006458/0130_01.jpg",
+        "n006458/0187_01.jpg",
+        "n006458/0024_01.jpg",
+        "n006458/0532_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004756",
+      "photos": [
+        "n004756/0518_01.jpg",
+        "n004756/0016_01.jpg",
+        "n004756/0323_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.7440537751844924,
+      "probes": [
+        "n004756/0226_01.jpg",
+        "n004756/0360_01.jpg",
+        "n004756/0134_01.jpg",
+        "n004756/0291_01.jpg",
+        "n004756/0123_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004424",
+      "photos": [
+        "n004424/0273_01.jpg",
+        "n004424/0267_01.jpg",
+        "n004424/0329_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 8,
+      "weakest_pair": 0.6412412832766194,
+      "probes": [
+        "n004424/0052_01.jpg",
+        "n004424/0168_01.jpg",
+        "n004424/0520_01.jpg",
+        "n004424/0345_01.jpg",
+        "n004424/0538_01.jpg"
+      ]
+    },
+    {
+      "identity": "n000259",
+      "photos": [
+        "n000259/0124_01.jpg",
+        "n000259/0001_01.jpg",
+        "n000259/0106_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 7,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.615399313810483,
+      "probes": [
+        "n000259/0140_01.jpg",
+        "n000259/0282_01.jpg",
+        "n000259/0306_02.jpg",
+        "n000259/0339_01.jpg",
+        "n000259/0168_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005709",
+      "photos": [
+        "n005709/0164_01.jpg",
+        "n005709/0401_04.jpg",
+        "n005709/0038_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.7758575776316372,
+      "probes": [
+        "n005709/0070_01.jpg",
+        "n005709/0333_02.jpg",
+        "n005709/0203_01.jpg",
+        "n005709/0406_01.jpg",
+        "n005709/0183_01.jpg"
+      ]
+    },
+    {
+      "identity": "n005723",
+      "photos": [
+        "n005723/0419_01.jpg",
+        "n005723/0090_01.jpg",
+        "n005723/0570_02.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.7066932133839119,
+      "probes": [
+        "n005723/0008_01.jpg",
+        "n005723/0390_02.jpg",
+        "n005723/0032_02.jpg",
+        "n005723/0624_01.jpg",
+        "n005723/0284_01.jpg"
+      ]
+    },
+    {
+      "identity": "n007594",
+      "photos": [
+        "n007594/0039_03.jpg",
+        "n007594/0655_02.jpg",
+        "n007594/0682_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 6,
+      "weakest_pair": 0.6908751886101623,
+      "probes": [
+        "n007594/0026_02.jpg",
+        "n007594/0076_01.jpg",
+        "n007594/0676_01.jpg",
+        "n007594/0059_01.jpg",
+        "n007594/0073_02.jpg"
+      ]
+    },
+    {
+      "identity": "n008613",
+      "photos": [
+        "n008613/0152_01.jpg",
+        "n008613/0214_01.jpg",
+        "n008613/0138_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.7626414826778485,
+      "probes": [
+        "n008613/0441_02.jpg",
+        "n008613/0037_05.jpg",
+        "n008613/0187_04.jpg",
+        "n008613/0207_01.jpg",
+        "n008613/0282_01.jpg"
+      ]
+    },
+    {
+      "identity": "n006123",
+      "photos": [
+        "n006123/0021_01.jpg",
+        "n006123/0180_01.jpg",
+        "n006123/0013_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 6,
+      "batches_retaken_inconsistent": 7,
+      "weakest_pair": 0.8061716906864074,
+      "probes": [
+        "n006123/0466_01.jpg",
+        "n006123/0130_02.jpg",
+        "n006123/0046_08.jpg",
+        "n006123/0126_01.jpg",
+        "n006123/0318_01.jpg"
+      ]
+    },
+    {
+      "identity": "n008858",
+      "photos": [
+        "n008858/0031_01.jpg",
+        "n008858/0183_01.jpg",
+        "n008858/0463_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.6421712134152164,
+      "probes": [
+        "n008858/0434_01.jpg",
+        "n008858/0022_01.jpg",
+        "n008858/0157_02.jpg",
+        "n008858/0158_01.jpg",
+        "n008858/0340_02.jpg"
+      ]
+    },
+    {
+      "identity": "n008020",
+      "photos": [
+        "n008020/0088_01.jpg",
+        "n008020/0574_03.jpg",
+        "n008020/0081_04.jpg"
+      ],
+      "photos_retaken_not_single_face": 1,
+      "batches_retaken_inconsistent": 1,
+      "weakest_pair": 0.6770154301126077,
+      "probes": [
+        "n008020/0651_02.jpg",
+        "n008020/0387_02.jpg",
+        "n008020/0595_02.jpg",
+        "n008020/0350_02.jpg",
+        "n008020/0560_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004712",
+      "photos": [
+        "n004712/0338_02.jpg",
+        "n004712/0303_01.jpg",
+        "n004712/0229_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 2,
+      "weakest_pair": 0.7203263180062616,
+      "probes": [
+        "n004712/0037_01.jpg",
+        "n004712/0110_01.jpg",
+        "n004712/0088_03.jpg",
+        "n004712/0343_02.jpg",
+        "n004712/0226_01.jpg"
+      ]
+    },
+    {
+      "identity": "n004338",
+      "photos": [
+        "n004338/0598_02.jpg",
+        "n004338/0065_01.jpg",
+        "n004338/0168_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 4,
+      "batches_retaken_inconsistent": 3,
+      "weakest_pair": 0.7259349913024156,
+      "probes": [
+        "n004338/0042_04.jpg",
+        "n004338/0110_02.jpg",
+        "n004338/0277_01.jpg",
+        "n004338/0234_01.jpg",
+        "n004338/0124_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002803",
+      "photos": [
+        "n002803/0061_01.jpg",
+        "n002803/0030_01.jpg",
+        "n002803/0173_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 3,
+      "batches_retaken_inconsistent": 8,
+      "weakest_pair": 0.6130874871675951,
+      "probes": [
+        "n002803/0081_01.jpg",
+        "n002803/0391_03.jpg",
+        "n002803/0160_01.jpg",
+        "n002803/0107_01.jpg",
+        "n002803/0219_01.jpg"
+      ]
+    },
+    {
+      "identity": "n002715",
+      "photos": [
+        "n002715/0014_01.jpg",
+        "n002715/0134_01.jpg",
+        "n002715/0100_01.jpg"
+      ],
+      "photos_retaken_not_single_face": 0,
+      "batches_retaken_inconsistent": 0,
+      "weakest_pair": 0.8102703315797174,
+      "probes": [
+        "n002715/0053_02.jpg",
+        "n002715/0276_01.jpg",
+        "n002715/0223_01.jpg",
+        "n002715/0315_01.jpg",
+        "n002715/0015_01.jpg"
+      ]
+    }
+  ],
+  "refused": [
+    {
+      "identity": "n000410",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n005328",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n003379",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n005427",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n007474",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n008778",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n007700",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n001341",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n000009",
+      "batches_tried": 10
+    },
+    {
+      "identity": "n000775",
+      "batches_tried": 10
+    }
+  ]
+}

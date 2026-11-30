@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1120 640" style="max-width: 1120px; background-color: white;" role="img" aria-labelledby="chart-title chart-desc">
+<title id="chart-title">Proctoring: phone detection, evaluated on a public benchmark</title>
+<desc id="chart-desc">Proctoring phone detection on 5,000 COCO val2017 images. Confusion matrix: TP 80, FP 27, FN 134, TN 4759. Accuracy 96.8%, precision 74.8%, recall 37.4%, F1 49.8%.</desc>
+<style>text{font-family:"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;} .num{font-variant-numeric:tabular-nums;}</style>
+<rect width="1120" height="640" fill="#ffffff"/>
+<text x="36" y="50" font-size="21" font-weight="600" fill="#0f172a" text-anchor="start">Proctoring: phone detection, evaluated on a public benchmark</text>
+<text x="36" y="78" font-size="13.5" font-weight="400" fill="#334155" text-anchor="start">Positive = a cell phone is visible in the image (cheating behaviour: a phone). Counted per image, not per event:</text>
+<text x="36" y="97" font-size="13.5" font-weight="400" fill="#334155" text-anchor="start">this measures the detector behind the platform's phone check. Negative = no phone in the image.</text>
+<text x="36" y="150" font-size="15" font-weight="600" fill="#0f172a" text-anchor="start">Confusion matrix</text>
+<text x="162" y="190" font-size="11" font-weight="600" fill="#64748b" text-anchor="end">ACTUAL</text>
+<text x="365" y="172" font-size="11" font-weight="600" fill="#64748b" text-anchor="middle">PLATFORM'S DECISION</text>
+<text x="270" y="190" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Phone flagged</text>
+<text x="460" y="190" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Not flagged</text>
+<text x="162" y="258" font-size="13" font-weight="600" fill="#0f172a" text-anchor="end">Phone in image</text>
+<text x="162" y="276" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">214 images</text>
+<text x="162" y="372" font-size="13" font-weight="600" fill="#0f172a" text-anchor="end">No phone</text>
+<text x="162" y="390" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">4,786 images</text>
+<rect x="176" y="204" width="188" height="112" rx="4" fill="#fdba74"/>
+<text x="188" y="226" font-size="12" font-weight="700" fill="#431407" text-anchor="start">TP</text>
+<text x="270" y="262" font-size="28" font-weight="600" fill="#431407" text-anchor="middle" class="num">80</text>
+<text x="270" y="284" font-size="12" font-weight="400" fill="#431407" text-anchor="middle">phone found</text>
+<text x="270" y="301" font-size="11.5" font-weight="400" fill="#431407" text-anchor="middle" class="num">37.4% of phone images</text>
+<rect x="366" y="204" width="188" height="112" rx="4" fill="#f97316"/>
+<text x="378" y="226" font-size="12" font-weight="700" fill="#431407" text-anchor="start">FN</text>
+<text x="460" y="262" font-size="28" font-weight="600" fill="#431407" text-anchor="middle" class="num">134</text>
+<text x="460" y="284" font-size="12" font-weight="400" fill="#431407" text-anchor="middle">phone missed</text>
+<text x="460" y="301" font-size="11.5" font-weight="400" fill="#431407" text-anchor="middle" class="num">62.6% of phone images</text>
+<rect x="176" y="318" width="188" height="112" rx="4" fill="#ffedd5"/>
+<text x="188" y="340" font-size="12" font-weight="700" fill="#431407" text-anchor="start">FP</text>
+<text x="270" y="376" font-size="28" font-weight="600" fill="#431407" text-anchor="middle" class="num">27</text>
+<text x="270" y="398" font-size="12" font-weight="400" fill="#431407" text-anchor="middle">phone reported, none there</text>
+<text x="270" y="415" font-size="11.5" font-weight="400" fill="#431407" text-anchor="middle" class="num">0.6% of phone-free images</text>
+<rect x="366" y="318" width="188" height="112" rx="4" fill="#c2410c"/>
+<text x="378" y="340" font-size="12" font-weight="700" fill="#ffffff" text-anchor="start">TN</text>
+<text x="460" y="376" font-size="28" font-weight="600" fill="#ffffff" text-anchor="middle" class="num">4,759</text>
+<text x="460" y="398" font-size="12" font-weight="400" fill="#ffffff" text-anchor="middle">correctly quiet</text>
+<text x="460" y="415" font-size="11.5" font-weight="400" fill="#ffffff" text-anchor="middle" class="num">99.4% of phone-free images</text>
+<text x="36" y="456" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">Shade = share of the actual row. Phones are rare in COCO, so accuracy mostly</text>
+<text x="36" y="473" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">reflects the TN cell: read precision and recall. The face-not-visible and</text>
+<text x="36" y="490" font-size="12" font-weight="400" fill="#64748b" text-anchor="start">extra-person checks work per seat over time; still images cannot measure them.</text>
+<text x="616" y="150" font-size="15" font-weight="600" fill="#0f172a" text-anchor="start">Accuracy, precision, recall and F1</text>
+<line x1="668" y1="426" x2="1084" y2="426" stroke="#cbd5e1" stroke-width="1"/>
+<text x="658" y="430" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">0%</text>
+<line x1="668" y1="371.5" x2="1084" y2="371.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="375.5" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">25%</text>
+<line x1="668" y1="317" x2="1084" y2="317" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="321" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">50%</text>
+<line x1="668" y1="262.5" x2="1084" y2="262.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="266.5" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">75%</text>
+<line x1="668" y1="208" x2="1084" y2="208" stroke="#e2e8f0" stroke-width="1"/>
+<text x="658" y="212" font-size="12" font-weight="400" fill="#64748b" text-anchor="end" class="num">100%</text>
+<path d="M708,426 V219.02 Q708,215.02 712,215.02 H728 Q732,215.02 732,219.02 V426 Z" fill="#c2410c"/>
+<text x="720" y="206.02" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">96.8%</text>
+<text x="720" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Accuracy</text>
+<text x="720" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">4,839 / 5,000</text>
+<path d="M812,426 V267.009 Q812,263.009 816,263.009 H832 Q836,263.009 836,267.009 V426 Z" fill="#c2410c"/>
+<text x="824" y="254.009" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">74.8%</text>
+<text x="824" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Precision</text>
+<text x="824" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">80 / 107</text>
+<path d="M916,426 V348.505 Q916,344.505 920,344.505 H936 Q940,344.505 940,348.505 V426 Z" fill="#c2410c"/>
+<text x="928" y="335.505" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">37.4%</text>
+<text x="928" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">Recall</text>
+<text x="928" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">80 / 214</text>
+<path d="M1020,426 V321.34 Q1020,317.34 1024,317.34 H1040 Q1044,317.34 1044,321.34 V426 Z" fill="#c2410c"/>
+<text x="1032" y="308.34" font-size="14" font-weight="600" fill="#0f172a" text-anchor="middle" class="num">49.8%</text>
+<text x="1032" y="448" font-size="13" font-weight="600" fill="#0f172a" text-anchor="middle">F1</text>
+<text x="1032" y="466" font-size="11.5" font-weight="400" fill="#64748b" text-anchor="middle" class="num">160 / 321</text>
+<line x1="36" y1="532" x2="1084" y2="532" stroke="#e2e8f0" stroke-width="1"/>
+<text x="36" y="554" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Dataset: COCO val2017 (generic public benchmark, not exam-room footage). Ground truth = COCO's 'cell phone' annotations.</text>
+<text x="36" y="573" font-size="12" font-weight="400" fill="#334155" text-anchor="start">n = 5,000 images (all of val2017, no sampling): 214 positives (at least one phone), 4,786 negatives.</text>
+<text x="36" y="592" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Threshold (live default): phone confidence ≥ 0.25 at 640 px. In an exam the phone must also stay in a seat zone for 3 s (not simulated).</text>
+<text x="36" y="611" font-size="12" font-weight="400" fill="#334155" text-anchor="start">Model: YOLO11n, stock COCO weights (sha256 0ebbc80d4a76). Not trained on val2017; Ultralytics validates on it. Run 2026-11-30.</text>
+</svg>
