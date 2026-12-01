@@ -330,6 +330,8 @@ CREATE TABLE public.notifications_log (
     sent_at timestamp with time zone,
     id uuid NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    subject text,
+    body text,
     CONSTRAINT ck_notifications_log_notification_channel CHECK (((channel)::text = ANY ((ARRAY['email'::character varying, 'whatsapp'::character varying])::text[]))),
     CONSTRAINT ck_notifications_log_notification_status CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'sent'::character varying, 'failed'::character varying])::text[]))),
     CONSTRAINT ck_notifications_log_notification_type CHECK (((type)::text = ANY ((ARRAY['absence_warning'::character varying, 'drop_reminder'::character varying, 'exam_absence'::character varying])::text[]))),

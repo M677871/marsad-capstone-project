@@ -40,3 +40,7 @@ class NotificationLog(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
         ForeignKey("students.id", ondelete="RESTRICT")
     )
     sent_at: Mapped[datetime | None]
+    # The exact message, kept so a failed notice can be retried word for word (a warning letter
+    # states the count at the moment it fired). NULL on rows written before 2026-11-30.
+    subject: Mapped[str | None] = mapped_column(Text)
+    body: Mapped[str | None] = mapped_column(Text)

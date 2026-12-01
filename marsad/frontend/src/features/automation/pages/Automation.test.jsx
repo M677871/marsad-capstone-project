@@ -368,3 +368,117 @@ describe('the notifications log', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 });
+
+describe('retrying a failed notice', () => {
+  const READY = [
+    200,
+    [
+      { name: 'email', configured: true, missing: '' },
+      { name: 'whatsapp', configured: false, missing: 'TWILIO_ACCOUNT_SID not set' },
+    ],
+  ];
+  const FAILED = {
+    id: 'n-3',
+    type: 'absence_warning',
+    channel: 'email',
+    status: 'failed',
+    recipient_type: 'student',
+    recipient_address: 'sara@u1.example',
+    error: 'SMTP refused the message: getaddrinfo failed',
+    related_student_id: 'st-1',
+    related_course_id: 'c-1',
+    created_at: '2026-09-21T09:00:00Z',
+    sent_at: null,
+    retryable: true,
+  };
+
+  it('sends it again and shows what happened', async () => {
+    const SENT = { ...FAILED, status: 'sent', error: null, sent_at: '2026-09-21T09:05:00Z', retryable: false };
+    let retried = false;
+    const { calls } = mockApi(
+      base({
+        'GET /api/notifications/channels': READY,
+        'GET /api/notifications': () => [200, [retried ? SENT : FAILED]],
+        'POST /api/notifications/n-3/retry': () => {
+          retried = true;
+          return [200, SENT];
+        },
+      }),
+    );
+    renderApp('/notifications', { session: sisSession });
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Retry Absence warning by email to sara@u1.example' }),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Sent again to sara@u1.example.');
+    const table = screen.getByRole('table', { name: 'Notification attempts' });
+    await waitFor(() => expect(table).toHaveTextContent('sent'));
+    expect(within(table).queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual([
+      '/api/notifications/n-3/retry',
+    ]);
+  });
+
+  it('says so when the retry fails again', async () => {
+    const STILL = { ...FAILED, error: 'SMTP refused the message: mailbox unavailable' };
+    mockApi(
+      base({
+        'GET /api/notifications/channels': READY,
+        'GET /api/notifications': [200, [FAILED]],
+        'POST /api/notifications/n-3/retry': [200, STILL],
+      }),
+    );
+    renderApp('/notifications', { session: sisSession });
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Retry Absence warning/ }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Still not delivered: SMTP refused the message: mailbox unavailable',
+    );
+  });
+
+  it('shows why a retry was refused', async () => {
+    mockApi(
+      base({
+        'GET /api/notifications/channels': READY,
+        'GET /api/notifications': [200, [FAILED]],
+        'POST /api/notifications/n-3/retry': [
+          409,
+          {
+            error: {
+              code: 'no_address',
+              message: 'There is no email address on file for this recipient. Add it in the SIS, then retry.',
+            },
+          },
+        ],
+      }),
+    );
+    renderApp('/notifications', { session: sisSession });
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Retry Absence warning/ }));
+
+    expect(await screen.findByText(/no email address on file for this recipient/)).toBeInTheDocument();
+  });
+
+  it('is not offered when it could not deliver or could not repeat the message', async () => {
+    mockApi(
+      base({
+        'GET /api/notifications/channels': READY,
+        'GET /api/notifications': [
+          200,
+          [
+            { ...FAILED, id: 'n-4', channel: 'whatsapp', recipient_address: '+96170000001' },
+            { ...FAILED, id: 'n-5', retryable: false },
+            { ...FAILED, id: 'n-6', status: 'sent', error: null, retryable: false },
+          ],
+        ],
+      }),
+    );
+    renderApp('/notifications', { session: sisSession });
+
+    const table = await screen.findByRole('table', { name: 'Notification attempts' });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    expect(within(table).queryByRole('button', { name: /Retry/ })).not.toBeInTheDocument();
+  });
+});

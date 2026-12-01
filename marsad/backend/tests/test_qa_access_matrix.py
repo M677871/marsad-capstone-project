@@ -77,6 +77,7 @@ ACCESS: dict[tuple[str, str], frozenset[str]] = {
     ("POST", "/api/drop-prompts/{prompt_id}/decision"): TEACHING,
     ("GET", "/api/notifications"): TEACHING,
     ("GET", "/api/notifications/channels"): TEACHING,
+    ("POST", "/api/notifications/{notification_id}/retry"): TEACHING,
     # Start, settle, end exams; flag incidents; issue camera codes: director, instructor.
     ("POST", "/api/exams"): TEACHING,
     ("GET", "/api/exams"): TEACHING,

@@ -519,17 +519,26 @@ export const TOPICS = [
     roles: TEACHING,
     summary:
       'Every warning letter, reminder and exam-absence notice Marsad tried to send, with its channel and result.',
-    keywords: 'email whatsapp failed sent message log phone number',
+    keywords: 'email whatsapp failed sent message log phone number retry resend',
     body: (
-      <p>
-        <strong>Notifications</strong> in the menu under your name (on a phone, in the menu behind
-        the three-line button) lists every warning letter, reminder (<strong>Drop reminder</strong>)
-        and exam-absence notice Marsad tried to send, with its channel and result. If email or
-        WhatsApp is not set up on the server, the page says so, and those messages are recorded as{' '}
-        <em>failed</em> rather than quietly skipped. A message also fails when the SIS has no
-        address or phone number for the person. The number has to be in international format
-        (+961…), and it is corrected in the SIS.
-      </p>
+      <>
+        <p>
+          <strong>Notifications</strong> in the menu under your name (on a phone, in the menu behind
+          the three-line button) lists every warning letter, reminder (<strong>Drop reminder</strong>)
+          and exam-absence notice Marsad tried to send, with its channel and result. If email or
+          WhatsApp is not set up on the server, the page says so, and those messages are recorded as{' '}
+          <em>failed</em> rather than quietly skipped. A message also fails when the SIS has no
+          address or phone number for the person. The number has to be in international format
+          (+961…), and it is corrected in the SIS.
+        </p>
+        <p>
+          A failed message is never sent again by itself. Once the cause is fixed (the server set up,
+          the address corrected in the SIS, or the connection back), <strong>Retry</strong> beside it
+          sends the very same message once more, to the address on file now, and the row then shows
+          the new result. <strong>Retry</strong> appears only when that channel is set up, and not for
+          messages recorded before Marsad began keeping their text.
+        </p>
+      </>
     ),
   },
   {

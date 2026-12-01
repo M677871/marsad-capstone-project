@@ -1,6 +1,16 @@
+import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { NOTIFICATIONS_KEY } from '../../../shared/api/query-keys.js';
 import { useAuth } from '../../../shared/auth/context.js';
 import { ErrorMessage, Loading, ScrollRegion, SectionLabel, StatusPill } from '../../../shared/ui/Pieces.jsx';
-import { useNotificationChannels, useNotifications } from '../services/automation.service.js';
+import {
+  retryNotification,
+  useNotificationChannels,
+  useNotifications,
+} from '../services/automation.service.js';
+
+const RETRY_KEY = [...NOTIFICATIONS_KEY, 'retry'];
 
 const LABEL = {
   absence_warning: 'Absence warning',
@@ -11,11 +21,36 @@ const LABEL = {
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 
 export default function Notifications() {
-  const { me } = useAuth();
+  const { me, request } = useAuth();
+  const queryClient = useQueryClient();
+  const [retryError, setRetryError] = useState(null);
+  const [outcome, setOutcome] = useState('');
   const isTeaching = me?.role === 'instructor' || me?.role === 'director';
 
   const notifications = useNotifications(isTeaching);
   const channels = useNotificationChannels(isTeaching);
+
+  const retrying = useMutationState({
+    filters: { mutationKey: RETRY_KEY, status: 'pending' },
+    select: (mutation) => mutation.state.variables,
+  });
+  const retry = useMutation({
+    mutationKey: RETRY_KEY,
+    mutationFn: (id) => retryNotification(request, id),
+    onSuccess: (row) => {
+      setRetryError(null);
+      setOutcome(
+        row.status === 'sent'
+          ? `Sent again to ${row.recipient_address}.`
+          : `Still not delivered: ${row.error}`,
+      );
+    },
+    onError: (cause) => {
+      setOutcome('');
+      setRetryError(cause);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY }),
+  });
 
   if (me && !isTeaching) {
     return (
@@ -27,6 +62,7 @@ export default function Notifications() {
   }
 
   const unconfigured = (channels.data ?? []).filter((channel) => !channel.configured);
+  const ready = new Set((channels.data ?? []).filter((c) => c.configured).map((c) => c.name));
   const rows = notifications.data ?? [];
 
   return (
@@ -44,6 +80,10 @@ export default function Notifications() {
       )}
 
       <SectionLabel>Recent attempts</SectionLabel>
+      <ErrorMessage error={retryError} />
+      <p role="status" className="meta">
+        {outcome}
+      </p>
       {notifications.isLoading ? (
         <Loading shape="table">Loading notification attempts…</Loading>
       ) : rows.length === 0 ? (
@@ -80,6 +120,18 @@ export default function Notifications() {
                       {row.status}
                     </StatusPill>
                     {row.error && <div className="meta">{row.error}</div>}
+                    {row.retryable && ready.has(row.channel) && (
+                      <button
+                        type="button"
+                        disabled={retrying.includes(row.id)}
+                        aria-label={`Retry ${LABEL[row.type] ?? row.type} by ${row.channel}${
+                          row.recipient_address ? ` to ${row.recipient_address}` : ''
+                        }`}
+                        onClick={() => retry.mutate(row.id)}
+                      >
+                        {retrying.includes(row.id) ? 'Retrying…' : 'Retry'}
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

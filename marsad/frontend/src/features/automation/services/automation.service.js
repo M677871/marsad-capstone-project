@@ -25,6 +25,10 @@ export function useNotifications(enabled) {
   });
 }
 
+// Sends a failed notice once more, word for word; answers with the row's real outcome.
+export const retryNotification = (request, id) =>
+  request(`/api/notifications/${id}/retry`, { method: 'POST' });
+
 export function useNotificationChannels(enabled) {
   const { request } = useAuth();
   return useQuery({

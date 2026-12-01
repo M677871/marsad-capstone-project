@@ -17,3 +17,9 @@ router.add_api_route(
     methods=["GET"],
     response_model=list[ChannelStatusResponse],
 )
+router.add_api_route(
+    "/notifications/{notification_id}/retry",
+    notification_controller.retry_notification,
+    methods=["POST"],
+    response_model=NotificationResponse,
+)

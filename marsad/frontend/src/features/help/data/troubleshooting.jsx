@@ -188,14 +188,32 @@ export const GUIDES = [
         question: 'Does the Notifications page say that email or WhatsApp is not set up?',
         options: [
           { label: 'Yes', next: 'server' },
+          { label: 'No', next: 'reason' },
+        ],
+      },
+      reason: {
+        question: 'Does its reason mention connecting, for example “Error connecting” or “getaddrinfo failed”?',
+        options: [
+          { label: 'Yes', next: 'connection' },
           { label: 'No', next: 'details' },
         ],
+      },
+      connection: {
+        solution: (
+          <p>
+            The server could not reach the mail service at that moment, usually because its
+            internet connection dropped. Once the connection is back, press{' '}
+            <strong>Retry</strong> beside the message on the Notifications page.
+          </p>
+        ),
+        topic: 'notifications',
       },
       server: {
         solution: (
           <p>
             Email or WhatsApp is not set up on the server, so those messages are recorded as failed
-            instead of being sent. Tell your administrator.
+            instead of being sent. Tell your administrator. Once it is set up,{' '}
+            <strong>Retry</strong> beside each failed message sends it.
           </p>
         ),
         topic: 'notifications',
@@ -205,6 +223,7 @@ export const GUIDES = [
           <p>
             The SIS has no valid address or international-format phone number (+961…) for that
             person. The reason is on the Notifications page; the details are corrected in the SIS.
+            Then press <strong>Retry</strong> beside the message.
           </p>
         ),
         topic: 'notifications',

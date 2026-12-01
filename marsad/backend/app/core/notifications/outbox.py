@@ -90,6 +90,8 @@ async def queue(
             dedupe_key=key,
             related_course_id=course_id,
             related_student_id=student_id,
+            subject=message.subject,
+            body=message.body,
         )
         session.add(row)
         try:
