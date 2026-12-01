@@ -84,7 +84,7 @@ export function HelpHome({ role, search, headingRef }) {
 
       {practice.length > 0 && (
         <section className="hc-section" aria-labelledby="hc-practice-title">
-          <h2 id="hc-practice-title">Practise safely</h2>
+          <h2 id="hc-practice-title">Practice safely</h2>
           <div className="hc-practice-links">
             {practice.map((item) => (
               <Link key={item.id} className="hc-callout" to={helpLink(item.id)}>
