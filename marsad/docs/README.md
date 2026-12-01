@@ -136,7 +136,7 @@ results; the script refuses to run if a threshold differs from the backend's def
 | Stream frames into an exam | — | ✅ | ✅ | — | ✅ that exam only |
 | Confirm or dismiss flags | — | ✅ university | ✅ exams covering an own section | — | — |
 | Watch evidence clips | — | ✅ university | ✅ own students | — | — |
-| Answer drop prompts, live events, notification log | — | ✅ university | ✅ own sections | — | — |
+| Answer drop prompts, live events, notification log, Retry a failed notice | — | ✅ university | ✅ own sections | — | — |
 | Reports and exports | — | ✅ university | ✅ own sections | own record only | — |
 
 ## Key facts
@@ -151,9 +151,13 @@ results; the script refuses to run if a threshold differs from the backend's def
   `uq_attendance_sessions_open_meeting`).
 - **Recognition:** accept ≥ 0.47 and 0.05 ahead, review ≥ 0.39, auto-mark level 0.70, 3 accepts in
   10 s; photos are never stored, only `vector(512)` embeddings per `model_version`.
+- **Notifications** are logged `pending`, then `sent` or `failed` with the reason; a failed one is
+  never resent by itself. A director or instructor can **Retry** it on the Notifications page: the
+  same row and the same words (`subject`/`body`, kept since 2026-11-30), to the address on file now,
+  only while the channel is set up; each retry is audited as `notification_retry`.
 - **Proctoring:** per seat, face not visible 25 s, more than one person 6 s, phone 3 s; flags are
   reviewed by a person; clips kept 7 days after a dismissal, otherwise 90.
-- **One uvicorn worker**; 75 HTTP operations and 2 WebSockets (`/ws/camera`, `/ws/events`); OpenAPI at
+- **One uvicorn worker**; 76 HTTP operations and 2 WebSockets (`/ws/camera`, `/ws/events`); OpenAPI at
   `/docs` on the API.
 - **Local ports:** Marsad API 8000, UI 5174, DB 5434; SIS API 4000, UI 5173, DB 5433.
   `bash start.sh` starts everything.
