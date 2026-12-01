@@ -30,7 +30,7 @@ export default function StudentsTab({ filters, table, openStudent, onOpenStudent
           <button type="button" className="text-button link" onClick={() => onOpenStudent(row.student_id)}>
             {row.name}
           </button>
-          {row.enrollment_status === 'dropped' && <StatusPill>dropped</StatusPill>}
+          {row.enrollment_status === 'dropped' && <StatusPill tone="danger">dropped</StatusPill>}
         </>
       ),
     },

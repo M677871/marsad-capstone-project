@@ -112,7 +112,7 @@ describe('Help Center home', () => {
     expect(tileTopics('Attendance')).toEqual(['How your attendance is taken']);
     expect(tileTopics('Reports')).toEqual(['Your record']);
     expect(screen.queryByRole('article', { name: 'Exams & Proctoring' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Practise safely' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Practice safely' })).not.toBeInTheDocument();
   });
 
   it('offers a getting-started path whose every step opens a topic', async () => {
