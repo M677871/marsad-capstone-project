@@ -4,8 +4,8 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Self
 
-from app.core.dto import APIModel
-from app.core.enums import ClipScope, ClipStatus
+from app.features.proctoring.clips.enums.clip_enums import ClipScope, ClipStatus
+from app.shared.dto import APIModel
 
 if TYPE_CHECKING:
     from app.features.proctoring.clips.services.clip_service import ClipView

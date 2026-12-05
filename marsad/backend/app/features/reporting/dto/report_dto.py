@@ -1,14 +1,15 @@
 import uuid
 from datetime import date, datetime
 
-from app.core.dto import APIModel, CourseSummary, SemesterSummary
-from app.core.enums import (
-    AttendanceStatus,
+from app.features.attendance import AttendanceStatus
+from app.features.proctoring import (
     ExamStatus,
     PreAttendanceStatus,
     ProctoringEventType,
     ProctoringReviewStatus,
 )
+from app.features.reference import CourseSummary, SemesterSummary
+from app.shared.dto import APIModel
 
 
 class ExamAttendeeResponse(APIModel):

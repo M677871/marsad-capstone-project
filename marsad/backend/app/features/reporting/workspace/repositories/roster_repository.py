@@ -9,10 +9,8 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import EnrollmentStatus
-from app.core.reference.models.academic import CourseSection, SectionEnrollment
-from app.core.reference.models.people import Student
 from app.features.attendance import Attendance, AttendanceSession
+from app.features.reference import CourseSection, EnrollmentStatus, SectionEnrollment, Student
 
 if TYPE_CHECKING:
     from app.features.reporting.workspace.services.report_filters import ReportScope

@@ -2,16 +2,8 @@ import uuid
 
 from fastapi import BackgroundTasks, Request
 
-from app.core.dependencies import (
-    DBSession,
-    Now,
-    TeachingUser,
-    get_channels,
-    get_event_hub,
-    get_sessionmaker,
-)
-from app.core.enums import ExamStatus
-from app.core.notifications import outbox as notifications
+from app.features.notifications import get_channels
+from app.features.notifications import outbox as notifications
 from app.features.proctoring.controllers.exam_views import (
     describe_exam,
     live_exam_response,
@@ -24,10 +16,13 @@ from app.features.proctoring.dto import (
     LiveExamResponse,
     StartExamRequest,
 )
+from app.features.proctoring.enums.proctoring_enums import ExamStatus
 from app.features.proctoring.models import ExamPreAttendance
 from app.features.proctoring.services import exam_absence_service as exam_absences
 from app.features.proctoring.services import exam_service
 from app.features.proctoring.services import live_proctoring_service as live_proctoring
+from app.shared.dependencies import DBSession, Now, get_event_hub, get_sessionmaker
+from app.shared.middleware.authorize import TeachingUser
 
 
 async def start(
@@ -38,7 +33,7 @@ async def start(
     now: Now,
 ) -> LiveExamResponse:
     """Start an exam."""
-    exam = await exam_service.start_exam(
+    exam = await exam_service.launch(
         session,
         principal,
         section_ids=body.section_ids,
@@ -46,7 +41,6 @@ async def start(
         grace_minutes=body.grace_minutes,
         now=now,
     )
-    await session.commit()
     live_proctoring.publish_exam_state(get_event_hub(request), exam, present=0, absent=0, now=now)
     return await live_exam_response(session, exam, request, principal)
 

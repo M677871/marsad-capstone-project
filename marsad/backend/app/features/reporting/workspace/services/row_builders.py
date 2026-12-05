@@ -2,8 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from app.core.enums import AttendanceReviewStatus, AttendanceSessionStatus
-from app.features.attendance import Attendance, AttendanceSession
+from app.features.attendance import (
+    Attendance,
+    AttendanceReviewStatus,
+    AttendanceSession,
+    AttendanceSessionStatus,
+)
 from app.features.proctoring import ProctoringEvent
 from app.features.reporting.workspace.services.report_filters import ReportScope
 from app.features.reporting.workspace.services.report_rows import (

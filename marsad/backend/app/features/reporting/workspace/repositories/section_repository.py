@@ -5,9 +5,9 @@ import uuid
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, CourseSection, Semester
+from app.features.reference import Course, CourseSection, Semester
 from app.features.reporting.repositories.scope_repository import visible_section_ids
+from app.shared.middleware.authenticate import Principal
 
 
 def _in_course(course: Course, semester: Semester) -> Select[tuple[CourseSection]]:

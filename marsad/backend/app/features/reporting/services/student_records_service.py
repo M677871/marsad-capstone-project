@@ -6,12 +6,11 @@ from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import Role
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, Semester
 from app.features.absence_automation import state_machine as absence_automation
+from app.features.reference import Course, Semester
 from app.features.reporting.repositories import scope_repository, student_records_repository
+from app.shared.middleware.authenticate import Principal
+from app.shared.middleware.authorize import require_student_self
 
 
 @dataclass
@@ -50,9 +49,7 @@ class StudentRecords:
 
 async def student_records(session: AsyncSession, principal: Principal) -> StudentRecords:
     """A student's own attendance, exam and absence record — and nobody else's."""
-    if principal.role is not Role.STUDENT or principal.student is None:
-        raise APIError(403, "not_a_student", "This view is a student's own record")
-    student_id = principal.student.id
+    student_id = require_student_self(principal).id
     records = StudentRecords()
 
     enrolled = await student_records_repository.enrolled_courses(session, student_id)

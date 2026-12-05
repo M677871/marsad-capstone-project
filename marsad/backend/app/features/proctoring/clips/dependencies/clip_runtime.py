@@ -7,8 +7,6 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import Settings
-from app.core.realtime.hub import EventHub
 from app.features.proctoring.clips.jobs.clip_worker import ClipWorker
 from app.features.proctoring.clips.repositories.clip_file_storage import LocalClipStorage
 from app.features.proctoring.clips.services.clip_recorder import ClipRecorder
@@ -20,6 +18,8 @@ from app.features.proctoring.clips.services.ffmpeg_encoder import (
 )
 from app.features.proctoring.clips.services.frame_buffer import FrameBuffers
 from app.features.proctoring.clips.services.ports import ClipStorage, EncoderUnavailableError
+from app.shared.config import Settings
+from app.shared.event_hub import EventHub
 
 logger = logging.getLogger("app.proctoring.clips")
 

@@ -6,12 +6,11 @@ from collections.abc import Sequence
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import AttendanceStatus
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, CourseSection, Semester
-from app.features.attendance import Attendance, AttendanceSession
+from app.features.attendance import Attendance, AttendanceSession, AttendanceStatus
 from app.features.proctoring import ExamSession, ProctoringEvent
+from app.features.reference import Course, CourseSection, Semester
 from app.features.reporting.repositories.scope_repository import visible_section_ids
+from app.shared.middleware.authenticate import Principal
 
 
 async def semesters_and_courses(

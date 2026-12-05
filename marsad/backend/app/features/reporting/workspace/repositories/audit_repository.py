@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import ManualOverrideLog, NotificationLog
-from app.core.reference.models.people import Instructor
+from app.features.audit import ManualOverrideLog
+from app.features.notifications import NotificationLog
+from app.features.reference import Instructor
 
 if TYPE_CHECKING:
     from app.features.reporting.workspace.services.report_filters import ReportScope

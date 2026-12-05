@@ -6,7 +6,6 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.identity.services.principal import Principal
 from app.features.absence_automation import state_machine as absence_automation
 from app.features.reporting.repositories import scope_repository
 from app.features.reporting.workspace.repositories import (
@@ -29,6 +28,7 @@ from app.features.reporting.workspace.services.report_rows import (
     threshold_status,
 )
 from app.features.reporting.workspace.services.table_paging import TablePage, TableQuery
+from app.shared.middleware.authenticate import Principal
 
 STUDENT_SORT_KEYS: dict[str, Any] = {
     "name": lambda r: r.name.casefold(),

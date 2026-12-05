@@ -6,15 +6,11 @@ from collections.abc import Collection
 from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import (
-    AttendanceSessionStatus,
-    PreAttendanceStatus,
-)
-from app.core.identity.services.access import visible_sections
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, CourseSection, Semester
-from app.features.attendance import Attendance, AttendanceSession
-from app.features.proctoring import ExamPreAttendance
+from app.features.attendance import Attendance, AttendanceSession, AttendanceSessionStatus
+from app.features.proctoring import ExamPreAttendance, PreAttendanceStatus
+from app.features.reference import Course, CourseSection, Semester
+from app.shared.middleware.authenticate import Principal
+from app.shared.middleware.authorize import visible_sections
 
 
 def visible_section_ids(principal: Principal) -> Select[tuple[uuid.UUID]]:

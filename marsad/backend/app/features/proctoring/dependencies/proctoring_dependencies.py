@@ -1,8 +1,8 @@
 from fastapi import Request
 
-from app.core.auth import FailureRateLimiter
 from app.features.proctoring.clips.dependencies.clip_runtime import ClipRuntime
 from app.features.proctoring.services.live_exam_registry import LiveExamRegistry
+from app.shared.rate_limit import FailureRateLimiter
 
 
 def get_live_exams(request: Request) -> LiveExamRegistry:

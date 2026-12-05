@@ -3,15 +3,13 @@ from __future__ import annotations
 import asyncio
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import ClipScope, ClipStatus, ProctoringReviewStatus, Role
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
+from app.features.proctoring.clips.enums.clip_enums import ClipScope, ClipStatus
 from app.features.proctoring.clips.models import ProctoringClip, ProctoringClipAccess
 from app.features.proctoring.clips.repositories import clip_repository
 from app.features.proctoring.clips.services.clip_recorder import ClipJob, Recording
@@ -20,15 +18,29 @@ from app.features.proctoring.clips.services.clip_window import (
     marker_seconds,
     purge_after,
 )
-from app.features.proctoring.clips.services.ports import ClipError, ClipStorage, EncodedClip
-from app.features.proctoring.clips.validators.range_header import ByteRange
+from app.features.proctoring.clips.services.ports import (
+    ClipError,
+    ClipMissingError,
+    ClipStorage,
+    EncodedClip,
+)
+from app.features.proctoring.clips.validators import found_clip, require_can_watch, streamable
+from app.features.proctoring.clips.validators.range_header import (
+    ByteRange,
+    RangeNotSatisfiableError,
+    parse_range,
+)
+from app.features.proctoring.enums.proctoring_enums import ProctoringReviewStatus
 from app.features.proctoring.models import ExamSession, ProctoringEvent
 from app.features.proctoring.repositories import (
     event_repository,
     pre_attendance_repository,
-    reference_repository,
 )
 from app.features.proctoring.services import exam_service
+from app.features.proctoring.validators import found_event
+from app.shared.errors import APIError
+from app.shared.middleware.authenticate import Principal, Role
+from app.shared.middleware.authorize import visible_section_ids
 
 logger = logging.getLogger("app.proctoring.clips")
 
@@ -180,10 +192,6 @@ class ClipView:
     can_watch: bool
 
 
-async def _my_section_ids(session: AsyncSession, principal: Principal) -> set[uuid.UUID]:
-    return await reference_repository.visible_section_ids(session, principal)
-
-
 async def _sections_of(
     session: AsyncSession, exam: ExamSession, student_ids: set[uuid.UUID]
 ) -> dict[uuid.UUID, uuid.UUID]:
@@ -214,7 +222,11 @@ def _allowed(
 async def can_watch(
     session: AsyncSession, principal: Principal, exam: ExamSession, event: ProctoringEvent
 ) -> bool:
-    mine = await _my_section_ids(session, principal) if principal.role is Role.INSTRUCTOR else set()
+    mine = (
+        await visible_section_ids(session, principal)
+        if principal.role is Role.INSTRUCTOR
+        else set()
+    )
     sections = await _sections_of(session, exam, {event.student_id} if event.student_id else set())
     return _allowed(principal, exam, event, mine=mine, sections=sections)
 
@@ -234,7 +246,11 @@ async def views_for(
     }
     if not clips:
         return {}
-    mine = await _my_section_ids(session, principal) if principal.role is Role.INSTRUCTOR else set()
+    mine = (
+        await visible_section_ids(session, principal)
+        if principal.role is Role.INSTRUCTOR
+        else set()
+    )
     sections = await _sections_of(
         session, exam, {e.student_id for e in events if e.student_id is not None}
     )
@@ -253,19 +269,9 @@ async def load_watchable(
 ) -> tuple[ExamSession, ProctoringEvent, ProctoringClip]:
     """The exam, event and clip, if this caller may watch it; otherwise the right refusal."""
     exam = await exam_service.load_for(session, principal, exam_id)
-    event = await event_repository.in_exam(session, exam, event_id)
-    if event is None:
-        raise APIError(404, "event_not_found", "No such proctoring event in this exam")
-    if not await can_watch(session, principal, exam, event):
-        raise APIError(
-            403,
-            "clip_not_yours",
-            "Only this student's own instructor and the university's directors can watch this "
-            "clip.",
-        )
-    clip = await clip_repository.for_event(session, event.id)
-    if clip is None:
-        raise APIError(404, "clip_not_found", "No clip was recorded for this flag.")
+    event = found_event(await event_repository.in_exam(session, exam, event_id))
+    require_can_watch(await can_watch(session, principal, exam, event))
+    clip = found_clip(await clip_repository.for_event(session, event.id))
     return exam, event, clip
 
 
@@ -290,3 +296,72 @@ async def log_access(
         ),
     )
     await clip_repository.flush(session)
+
+
+async def review(
+    session: AsyncSession,
+    principal: Principal,
+    exam_id: uuid.UUID,
+    *,
+    event_id: uuid.UUID,
+    review_status: ProctoringReviewStatus,
+    retention: Retention,
+    now: datetime,
+) -> tuple[ExamSession, ProctoringEvent]:
+    """Confirm or dismiss an event; its evidence clip is then kept according to the review."""
+    exam = await exam_service.load_for(session, principal, exam_id)
+    event = await exam_service.review_event(
+        session, exam, principal, event_id=event_id, review_status=review_status, now=now
+    )
+    await apply_review(session, event, retention)
+    await session.commit()
+    return exam, event
+
+
+@dataclass(frozen=True)
+class ServedClip:
+    """The bytes a stream request gets, and what it asked for."""
+
+    chunks: Iterator[bytes]
+    size: int
+    served: ByteRange
+    requested: ByteRange | None
+
+
+async def open_stream(
+    session: AsyncSession,
+    principal: Principal,
+    exam_id: uuid.UUID,
+    event_id: uuid.UUID,
+    *,
+    storage: ClipStorage,
+    range_header: str | None,
+    now: datetime,
+) -> ServedClip:
+    """A clip's bytes for a viewer who may watch it; every served request is logged first."""
+    _exam, _event, clip = await load_watchable(session, principal, exam_id, event_id)
+    key = streamable(clip)
+
+    try:
+        size = await asyncio.to_thread(storage.size, key)
+    except ClipMissingError as exc:
+        raise APIError(410, "clip_missing", "This clip's video is no longer stored.") from exc
+    try:
+        requested = parse_range(range_header, size)
+    except RangeNotSatisfiableError as exc:
+        raise APIError(
+            416,
+            "range_not_satisfiable",
+            "That byte range is outside the clip.",
+            headers={"Content-Range": f"bytes */{size}"},
+        ) from exc
+    served = requested or ByteRange(start=0, end=size - 1)
+
+    await log_access(session, clip, principal, served, now=now)
+    await session.commit()
+
+    try:
+        chunks = await asyncio.to_thread(storage.read, key, served.start, served.end)
+    except ClipMissingError as exc:
+        raise APIError(410, "clip_missing", "This clip's video is no longer stored.") from exc
+    return ServedClip(chunks=chunks, size=size, served=served, requested=requested)

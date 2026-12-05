@@ -1,14 +1,10 @@
 from __future__ import annotations
 
-import asyncio
 import uuid
 
 from fastapi import Request, status
 from fastapi.responses import StreamingResponse
 
-from app.core.dependencies import DBSession, Now, TeachingUser, get_app_settings
-from app.core.enums import ClipStatus
-from app.core.errors import APIError
 from app.features.proctoring.clips.dto import (
     ClipPolicyResponse,
     ClipResponse,
@@ -17,16 +13,12 @@ from app.features.proctoring.clips.dto import (
 from app.features.proctoring.clips.jobs.clip_worker import publish_clip_state
 from app.features.proctoring.clips.services import clip_service as service
 from app.features.proctoring.clips.services import flag_service as flags
-from app.features.proctoring.clips.services.ports import ClipMissingError
-from app.features.proctoring.clips.validators.range_header import (
-    ByteRange,
-    RangeNotSatisfiableError,
-    parse_range,
-)
 from app.features.proctoring.dependencies import get_clip_runtime, get_live_exams
 from app.features.proctoring.dto import ProctoringEventResponse
 from app.features.proctoring.services import exam_service
 from app.features.proctoring.services.live_exam_registry import LiveExamRegistry
+from app.shared.dependencies import DBSession, Now, get_app_settings
+from app.shared.middleware.authorize import TeachingUser
 
 
 def stream_path(exam_id: uuid.UUID, event_id: uuid.UUID) -> str:
@@ -70,51 +62,26 @@ async def clip_stream(
     now: Now,
 ) -> StreamingResponse:
     """The video itself, with HTTP Range support so a player can seek."""
-    _exam, _event, clip = await service.load_watchable(session, principal, exam_id, event_id)
-    if clip.status is ClipStatus.EXPIRED:
-        raise APIError(
-            410, "clip_expired", "This clip was deleted when its retention period ended."
-        )
-    if clip.status is ClipStatus.PROCESSING:
-        raise APIError(409, "clip_processing", "This clip is still being recorded or encoded.")
-    if clip.status is ClipStatus.FAILED or clip.storage_key is None:
-        raise APIError(409, "clip_failed", clip.failure_reason or "This clip could not be made.")
-
-    storage = get_clip_runtime(request).storage
-    key = clip.storage_key
-    try:
-        size = await asyncio.to_thread(storage.size, key)
-    except ClipMissingError as exc:
-        raise APIError(410, "clip_missing", "This clip's video is no longer stored.") from exc
-    try:
-        requested = parse_range(request.headers.get("range"), size)
-    except RangeNotSatisfiableError as exc:
-        raise APIError(
-            416,
-            "range_not_satisfiable",
-            "That byte range is outside the clip.",
-            headers={"Content-Range": f"bytes */{size}"},
-        ) from exc
-    served = requested or ByteRange(start=0, end=size - 1)
-
-    await service.log_access(session, clip, principal, served, now=now)
-    await session.commit()
-
-    try:
-        chunks = await asyncio.to_thread(storage.read, key, served.start, served.end)
-    except ClipMissingError as exc:
-        raise APIError(410, "clip_missing", "This clip's video is no longer stored.") from exc
+    clip = await service.open_stream(
+        session,
+        principal,
+        exam_id,
+        event_id,
+        storage=get_clip_runtime(request).storage,
+        range_header=request.headers.get("range"),
+        now=now,
+    )
     headers = {
         "Accept-Ranges": "bytes",
-        "Content-Length": str(served.length),
+        "Content-Length": str(clip.served.length),
         "Cache-Control": "no-store, private",
     }
-    if requested is not None:
-        headers["Content-Range"] = requested.content_range(size)
+    if clip.requested is not None:
+        headers["Content-Range"] = clip.requested.content_range(clip.size)
     return StreamingResponse(
-        chunks,
+        clip.chunks,
         status_code=status.HTTP_206_PARTIAL_CONTENT
-        if requested is not None
+        if clip.requested is not None
         else status.HTTP_200_OK,
         media_type="video/mp4",
         headers=headers,
@@ -143,7 +110,6 @@ async def flag_incident(
         camera_id=body.camera_id,
         note=body.note,
     )
-    await session.commit()
     flags.publish_flag(clips.hub, exam, flagged)
     publish_clip_state(clips.hub, exam, [flagged.clip])
     view = service.ClipView(

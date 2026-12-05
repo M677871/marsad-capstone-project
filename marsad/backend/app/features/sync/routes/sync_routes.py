@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
-from app.core.dto import SyncResultResponse
 from app.features.sync.controllers import sync_controller
+from app.features.sync.dto.sync_dto import SyncResultResponse
 
 router = APIRouter(tags=["sync"])
 

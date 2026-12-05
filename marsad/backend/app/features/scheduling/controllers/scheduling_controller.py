@@ -4,9 +4,6 @@ from typing import Annotated
 
 from fastapi import Query
 
-from app.core.dependencies import DBSession, Now, TeachingUser, UniversityUser
-from app.core.enums import Role
-from app.core.identity.services.principal import Principal
 from app.features.attendance import attendance_service
 from app.features.scheduling.dto import (
     AdhocSessionCreate,
@@ -17,7 +14,6 @@ from app.features.scheduling.dto import (
     ScheduledSessionResponse,
 )
 from app.features.scheduling.models import AdhocAttendanceSession
-from app.features.scheduling.repositories import adhoc_session_repository
 from app.features.scheduling.services import (
     ScheduledSession,
     adhoc_session_service,
@@ -26,6 +22,9 @@ from app.features.scheduling.services import (
     tenant_timezone,
     todays_sessions,
 )
+from app.shared.dependencies import DBSession, Now
+from app.shared.middleware.authenticate import Principal, Role, UniversityUser
+from app.shared.middleware.authorize import TeachingUser
 
 
 async def _meeting_attendance(
@@ -80,9 +79,7 @@ async def get_current_session(
 async def _adhoc_response(
     session: DBSession, adhoc: AdhocAttendanceSession
 ) -> AdhocSessionResponse:
-    section, course, instructor = await adhoc_session_repository.section_course_instructor(
-        session, adhoc
-    )
+    section, course, instructor = await adhoc_session_service.describe(session, adhoc)
     return AdhocSessionResponse.from_rows(adhoc, section, course, instructor)
 
 
@@ -96,7 +93,7 @@ async def list_adhoc_sessions(
     """Ad-hoc sessions the caller can see; defaults to today onwards."""
     today = local_date(now, tenant_timezone(principal))
     start = from_date or today
-    rows = await adhoc_session_repository.visible_from(
+    rows = await adhoc_session_service.visible_from(
         session, principal, start=start, to_date=to_date
     )
     return [await _adhoc_response(session, row) for row in rows]

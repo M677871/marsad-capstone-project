@@ -6,17 +6,17 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.notifications import outbox as notifications
-from app.core.notifications.channels import Channels
-from app.core.realtime.hub import EventHub
 from app.features.absence_automation import DropDecisionPrompt
 from app.features.absence_automation import drop_decision_service as drop_decisions
+from app.features.notifications import Channels
+from app.features.notifications import outbox as notifications
 from app.features.proctoring.models import ExamSession
 from app.features.proctoring.repositories import exam_repository
 from app.features.proctoring.services import exam_absence_service as exam_absences
 from app.features.proctoring.services import exam_service
 from app.features.proctoring.services import live_proctoring_service as live_proctoring
 from app.features.proctoring.services.live_exam_registry import LiveExamRegistry
+from app.shared.event_hub import EventHub
 
 logger = logging.getLogger("app.ticker")
 

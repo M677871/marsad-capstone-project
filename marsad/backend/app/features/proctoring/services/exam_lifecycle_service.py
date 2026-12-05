@@ -7,23 +7,24 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import (
-    ExamStatus,
-    PreAttendanceStatus,
-    Role,
-)
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import (
-    Course,
-)
-from app.core.reference.models.people import Instructor
+from app.features.proctoring.enums.proctoring_enums import ExamStatus, PreAttendanceStatus
 from app.features.proctoring.models import ExamPreAttendance, ExamSession
 from app.features.proctoring.repositories import (
     exam_repository,
     pre_attendance_repository,
     reference_repository,
 )
+from app.features.proctoring.validators import (
+    found_exam,
+    require_not_ended,
+    require_pre_attendance,
+    require_sections,
+    require_single_section_per_student,
+    require_visible_sections,
+)
+from app.features.reference import Course, Instructor
+from app.shared.middleware.authenticate import Principal, Role
+from app.shared.middleware.authorize import visible_section_ids
 
 logger = logging.getLogger("app.exams")
 
@@ -66,13 +67,11 @@ async def start_exam(
     now: datetime,
 ) -> ExamSession:
     """Begin an exam over one or more sections."""
-    if not section_ids:
-        raise APIError(422, "no_sections", "An exam needs at least one section")
+    require_sections(section_ids)
 
-    visible = await reference_repository.visible_section_ids(session, principal)
+    visible = await visible_section_ids(session, principal)
     unknown = [sid for sid in section_ids if sid not in visible]
-    if unknown:
-        raise APIError(404, "section_not_found", "One or more sections are not yours to examine")
+    require_visible_sections(unknown)
 
     exam = ExamSession(
         university_id=principal.university.id,
@@ -94,16 +93,7 @@ async def start_exam(
         if entry.student_id in seen:
             clashing.append(entry.name)
         seen[entry.student_id] = entry.name
-    if clashing:
-        raise APIError(
-            422,
-            "student_in_two_sections",
-            "These students are enrolled in more than one section of this exam, so their "
-            "results could not be attributed to a single course: "
-            f"{', '.join(sorted(set(clashing)))}. "
-            "Split the exam, or correct the enrolments in the SIS.",
-            details={"students": sorted(set(clashing))},
-        )
+    require_single_section_per_student(clashing)
 
     pre_attendance_repository.add_pending(session, exam, roster)
     await exam_repository.flush(session)
@@ -136,8 +126,7 @@ async def close_grace_window(
     session: AsyncSession, exam: ExamSession, *, now: datetime
 ) -> GraceResult:
     """Settle the register (spec §4.5 step 4): recognised students present, everyone else absent."""
-    if exam.status is not ExamStatus.PRE_ATTENDANCE:
-        raise APIError(409, "grace_already_closed", "Pre-attendance is already settled")
+    require_pre_attendance(exam)
 
     rows = await pre_attendance_repository.for_update(session, exam)
     result = GraceResult(exam=exam)
@@ -163,8 +152,7 @@ async def close_grace_window(
 
 async def end_exam(session: AsyncSession, exam: ExamSession, *, now: datetime) -> ExamSession:
     """Stop monitoring."""
-    if exam.status is ExamStatus.ENDED:
-        raise APIError(409, "already_ended", "That exam has already ended")
+    require_not_ended(exam)
     if exam.status is ExamStatus.PRE_ATTENDANCE:
         await close_grace_window(session, exam, now=now)
     exam.status = ExamStatus.ENDED
@@ -186,15 +174,22 @@ async def can_manage(session: AsyncSession, principal: Principal, exam: ExamSess
         return True
     if principal.role is not Role.INSTRUCTOR or principal.instructor is None:
         return False
-    visible = await reference_repository.visible_section_ids(session, principal)
+    visible = await visible_section_ids(session, principal)
     return any(section_id in visible for section_id in exam.course_section_ids)
 
 
-async def load_for(session: AsyncSession, principal: Principal, exam_id: uuid.UUID) -> ExamSession:
+async def managed_exam(
+    session: AsyncSession, principal: Principal, exam_id: uuid.UUID
+) -> ExamSession | None:
+    """The exam with this id, if the caller manages it."""
     exam = await exam_repository.get(session, exam_id)
     if exam is None or not await can_manage(session, principal, exam):
-        raise APIError(404, "exam_not_found", "No such exam session")
+        return None
     return exam
+
+
+async def load_for(session: AsyncSession, principal: Principal, exam_id: uuid.UUID) -> ExamSession:
+    return found_exam(await managed_exam(session, principal, exam_id))
 
 
 async def active_exams_for(session: AsyncSession, principal: Principal) -> list[ExamSession]:
@@ -220,7 +215,7 @@ async def _visible_to(
 ) -> list[ExamSession]:
     if principal.role is Role.DIRECTOR:
         return exams
-    visible = await reference_repository.visible_section_ids(session, principal)
+    visible = await visible_section_ids(session, principal)
     return [
         exam
         for exam in exams

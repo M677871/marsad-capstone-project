@@ -5,11 +5,9 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import EnrollmentStatus
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import CourseSection, SectionEnrollment
-from app.core.reference.models.people import Student
+from app.features.reference import CourseSection, EnrollmentStatus, SectionEnrollment, Student
 from app.features.reporting.repositories.scope_repository import visible_section_ids
+from app.shared.middleware.authenticate import Principal
 
 
 async def enrolled_students(

@@ -5,9 +5,7 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import AttendanceSessionStatus, AttendanceStatus
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
+from app.features.attendance import AttendanceSessionStatus, AttendanceStatus
 from app.features.reporting.workspace.repositories import (
     attendance_repository,
     audit_repository,
@@ -27,6 +25,8 @@ from app.features.reporting.workspace.services.row_builders import (
     session_column,
 )
 from app.features.reporting.workspace.services.table_paging import TablePage, TableQuery
+from app.features.reporting.workspace.validators import found_session
+from app.shared.middleware.authenticate import Principal
 
 SESSION_SORT_KEYS: dict[str, Any] = {
     "start_time": lambda r: r.session.start_time,
@@ -94,14 +94,9 @@ async def session_students(
     session: AsyncSession, principal: Principal, session_id: uuid.UUID, query: TableQuery
 ) -> tuple[SessionRow, TablePage[SessionStudentRow]]:
     """One attendance session in full, a row per student of the caller's sections in it."""
-    attendance = await attendance_repository.attendance_session(session, session_id)
+    found = await attendance_repository.attendance_session(session, session_id)
     visible = await section_repository.visible_section_id_set(session, principal)
-    if (
-        attendance is None
-        or attendance.university_id != principal.university.id
-        or not visible.intersection(attendance.section_ids)
-    ):
-        raise APIError(404, "session_not_found", "No such attendance session")
+    attendance = found_session(found, principal.university.id, visible)
     sections = list(visible.intersection(attendance.section_ids))
     people = await roster_repository.session_roster(session, attendance, sections)
     records = await attendance_repository.attendance_records(

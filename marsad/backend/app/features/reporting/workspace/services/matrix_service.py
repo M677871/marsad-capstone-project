@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.identity.services.principal import Principal
 from app.features.reporting.workspace.repositories import (
     attendance_repository,
     audit_repository,
@@ -26,6 +25,7 @@ from app.features.reporting.workspace.services.students_service import (
     student_rows,
 )
 from app.features.reporting.workspace.services.table_paging import TablePage, TableQuery
+from app.shared.middleware.authenticate import Principal
 
 
 async def attendance_matrix(

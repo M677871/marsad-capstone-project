@@ -4,12 +4,10 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from app.core.dto import APIModel, SessionCourse, SessionSectionResponse
-from app.core.enums import (
-    ExamStatus,
-    PreAttendanceStatus,
-)
 from app.features.proctoring.clips.dto import CameraFeedResponse
+from app.features.proctoring.enums.proctoring_enums import ExamStatus, PreAttendanceStatus
+from app.features.reference import SessionCourse, SessionSectionResponse
+from app.shared.dto import APIModel
 
 if TYPE_CHECKING:
     pass

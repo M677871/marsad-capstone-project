@@ -12,10 +12,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import ACTOR_ID_LENGTH, Base, CreatedAtMixin, UUIDPrimaryKeyMixin, str_enum
-from app.core.enums import (
-    ExamStatus,
-)
+from app.features.proctoring.enums.proctoring_enums import ExamStatus
+from app.shared.database import ACTOR_ID_LENGTH, Base, CreatedAtMixin, UUIDPrimaryKeyMixin, str_enum
 
 
 class ExamSession(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

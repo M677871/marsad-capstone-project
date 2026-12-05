@@ -6,9 +6,12 @@ from collections.abc import Sequence
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import ProctoringEventType, ProctoringReviewStatus
-from app.core.reference.models.people import Student
+from app.features.proctoring.enums.proctoring_enums import (
+    ProctoringEventType,
+    ProctoringReviewStatus,
+)
 from app.features.proctoring.models import ExamSession, ProctoringEvent
+from app.features.reference import Student
 
 
 async def with_student_names(

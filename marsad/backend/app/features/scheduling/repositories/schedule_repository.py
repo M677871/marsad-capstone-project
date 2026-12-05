@@ -4,12 +4,17 @@ from datetime import date
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import DayOfWeek
-from app.core.identity.services.access import visible_sections
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, CourseSection, SectionSchedule, Semester
-from app.core.reference.models.people import Instructor
+from app.features.reference import (
+    Course,
+    CourseSection,
+    DayOfWeek,
+    Instructor,
+    SectionSchedule,
+    Semester,
+)
 from app.features.scheduling.models import AdhocAttendanceSession
+from app.shared.middleware.authenticate import Principal
+from app.shared.middleware.authorize import visible_sections
 
 
 async def weekly_slots_on(

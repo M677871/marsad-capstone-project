@@ -13,11 +13,11 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import ACTOR_ID_LENGTH, Base, UUIDPrimaryKeyMixin, str_enum
-from app.core.enums import (
+from app.features.proctoring.enums.proctoring_enums import (
     ProctoringEventType,
     ProctoringReviewStatus,
 )
+from app.shared.database import ACTOR_ID_LENGTH, Base, UUIDPrimaryKeyMixin, str_enum
 
 
 class ProctoringEvent(UUIDPrimaryKeyMixin, Base):

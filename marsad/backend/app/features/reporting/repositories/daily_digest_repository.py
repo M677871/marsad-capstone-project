@@ -7,14 +7,15 @@ from datetime import date, datetime
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import (
+from app.features.attendance import (
+    Attendance,
+    AttendanceSession,
     AttendanceSessionStatus,
     AttendanceStatus,
 )
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.people import Student
-from app.features.attendance import Attendance, AttendanceSession
+from app.features.reference import Student
 from app.features.reporting.repositories.scope_repository import visible_section_ids
+from app.shared.middleware.authenticate import Principal
 
 
 async def session_counts(

@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import ClipStatus
+from app.features.proctoring.clips.enums.clip_enums import ClipStatus
 from app.features.proctoring.clips.models import ProctoringClip, ProctoringClipAccess
 
 

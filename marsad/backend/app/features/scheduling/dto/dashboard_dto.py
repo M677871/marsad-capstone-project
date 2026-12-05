@@ -2,8 +2,9 @@ import uuid
 from datetime import date, datetime, time
 from typing import TYPE_CHECKING, Literal
 
-from app.core.dto import APIModel, InstructorSummary, SessionCourse, SessionSectionResponse
-from app.core.enums import AttendanceSessionStatus, SessionSource
+from app.features.attendance import AttendanceSessionStatus, SessionSource
+from app.features.reference import InstructorSummary, SessionCourse, SessionSectionResponse
+from app.shared.dto import APIModel
 
 if TYPE_CHECKING:
     from app.features.scheduling.services.schedule_service import ScheduledSession

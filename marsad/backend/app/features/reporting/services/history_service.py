@@ -6,12 +6,12 @@ from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import AttendanceStatus
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, Semester
+from app.features.attendance import AttendanceStatus
 from app.features.proctoring import exam_service
+from app.features.reference import Course, Semester
 from app.features.reporting.repositories import history_repository
 from app.features.reporting.services.scope_service import course_in_scope, semester_in_scope
+from app.shared.middleware.authenticate import Principal
 
 
 @dataclass

@@ -7,10 +7,14 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import NotificationType, RecipientType
-from app.core.notifications import outbox as notifications
-from app.core.notifications.templates import exam_absence_instructor, exam_absence_student
 from app.features.absence_automation import state_machine as absence_automation
+from app.features.notifications import (
+    NotificationType,
+    RecipientType,
+    exam_absence_instructor,
+    exam_absence_student,
+)
+from app.features.notifications import outbox as notifications
 from app.features.proctoring.models import ExamPreAttendance, ExamSession
 from app.features.proctoring.repositories import exam_repository, reference_repository
 from app.features.proctoring.services import exam_service

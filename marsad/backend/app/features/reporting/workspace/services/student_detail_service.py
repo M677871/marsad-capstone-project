@@ -4,8 +4,6 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
 from app.features.reporting.workspace.repositories import (
     attendance_repository,
     audit_repository,
@@ -34,18 +32,24 @@ from app.features.reporting.workspace.services.row_builders import (
     session_column,
 )
 from app.features.reporting.workspace.services.students_service import student_rows
+from app.features.reporting.workspace.validators import found_student
+from app.shared.middleware.authenticate import Principal
 
 
 async def student_detail(
     session: AsyncSession, principal: Principal, filters: ReportFilters, student_id: uuid.UUID
 ) -> StudentDetail:
     scope = await resolve_scope(session, principal, filters)
-    entry = next(
-        (e for e in await roster_repository.roster(session, scope) if e.student.id == student_id),
-        None,
+    entry = found_student(
+        next(
+            (
+                e
+                for e in await roster_repository.roster(session, scope)
+                if e.student.id == student_id
+            ),
+            None,
+        )
     )
-    if entry is None:
-        raise APIError(404, "student_not_found", "No such student in this course")
     [row], limits = await student_rows(session, scope, [entry])
 
     every_session = await attendance_repository.sessions_in_scope(session, scope, use_dates=False)

@@ -6,11 +6,10 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import DayOfWeek, SessionSource
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course
-from app.core.reference.models.people import Instructor
+from app.features.attendance import SessionSource
+from app.features.reference import Course, DayOfWeek, Instructor
 from app.features.scheduling.repositories import schedule_repository
+from app.shared.middleware.authenticate import Principal
 
 
 @dataclass(frozen=True)

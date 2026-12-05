@@ -6,13 +6,14 @@ from fastapi import Query
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.dependencies import DBSession, TeachingUser
-from app.core.identity.services.principal import Principal
 from app.features.reporting.workspace.dependencies import Enrollment, Filters, StudentStatus, Table
 from app.features.reporting.workspace.services import export_service as export
 from app.features.reporting.workspace.services import workspace_service as service
 from app.features.reporting.workspace.services.report_filters import ReportFilters, resolve_scope
 from app.features.reporting.workspace.services.table_paging import TableQuery
+from app.shared.dependencies import DBSession
+from app.shared.middleware.authenticate import Principal
+from app.shared.middleware.authorize import TeachingUser
 
 FileFormat = Literal["csv", "xlsx"]
 Columns = Annotated[str | None, Query(max_length=2000)]

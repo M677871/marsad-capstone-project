@@ -15,17 +15,17 @@ from mrsad_ml import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import Settings
-from app.core.enums import ExamStatus, ProctoringEventType
-from app.core.inference import thresholds_from
-from app.core.realtime.hub import Event, EventHub
 from app.features.enrollment import best_per_student, guard_photo_agreement
+from app.features.inference import thresholds_from
 from app.features.proctoring.clips.dependencies.clip_runtime import ClipRuntime
 from app.features.proctoring.clips.services import clip_hooks
+from app.features.proctoring.enums.proctoring_enums import ExamStatus, ProctoringEventType
 from app.features.proctoring.models import ExamSession, ProctoringEvent
 from app.features.proctoring.repositories import event_repository
 from app.features.proctoring.services import exam_service
 from app.features.proctoring.services.live_exam_registry import CameraView, LiveExam
+from app.shared.config import Settings
+from app.shared.event_hub import Event, EventHub
 
 logger = logging.getLogger("app.proctoring")
 

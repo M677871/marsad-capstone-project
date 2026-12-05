@@ -7,18 +7,17 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import Settings
-from app.core.enums import ExamStatus
-from app.core.inference import FaceInference, InferenceUnavailableError
-from app.core.realtime.hub import EventHub
-from app.core.realtime.protocol import MAX_FRAME_BYTES, _is_close_request
+from app.features.inference import FaceInference, InferenceUnavailableError
 from app.features.proctoring.clips.dependencies.clip_runtime import ClipRuntime
 from app.features.proctoring.clips.services import clip_hooks
+from app.features.proctoring.enums.proctoring_enums import ExamStatus
 from app.features.proctoring.models import ExamSession
-from app.features.proctoring.repositories import exam_repository, pre_attendance_repository
 from app.features.proctoring.services import exam_service
 from app.features.proctoring.services import live_proctoring_service as live_proctoring
 from app.features.proctoring.services.live_exam_registry import LiveExamRegistry
+from app.shared.config import Settings
+from app.shared.event_hub import EventHub
+from app.shared.websocket import MAX_FRAME_BYTES, _is_close_request
 
 
 async def open_live_exam(
@@ -28,7 +27,7 @@ async def open_live_exam(
     exams: LiveExamRegistry,
 ) -> Any:
     roster = await exam_service.exam_roster(session, exam)
-    seen = await pre_attendance_repository.detected_student_ids(session, exam)
+    seen = await exam_service.detected_student_ids(session, exam)
     return exams.open(
         exam_id=exam.id,
         university_id=exam.university_id,
@@ -77,7 +76,7 @@ async def stream_exam_frames(
 
         now = datetime.now(UTC)
         async with sessionmaker() as session:
-            exam = await exam_repository.get(session, exam_id)
+            exam = await exam_service.exam_by_id(session, exam_id)
             if exam is None or exam.status is ExamStatus.ENDED:
                 await websocket.send_json({"type": "session_closed"})
                 return

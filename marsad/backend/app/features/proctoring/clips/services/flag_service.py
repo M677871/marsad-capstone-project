@@ -5,14 +5,19 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import ExamStatus, ProctoringEventType
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.realtime.hub import Event, EventHub
 from app.features.proctoring.clips.dependencies.clip_runtime import ClipRuntime
 from app.features.proctoring.clips.models import ProctoringClip
 from app.features.proctoring.clips.repositories import clip_repository
 from app.features.proctoring.clips.services import clip_service as service
+from app.features.proctoring.clips.validators import (
+    clips_enabled,
+    require_exam_live,
+    require_flag_target,
+    require_in_exam,
+    require_seats,
+    require_streaming,
+)
+from app.features.proctoring.enums.proctoring_enums import ProctoringEventType
 from app.features.proctoring.models import (
     ExamSession,
     ProctoringEvent,
@@ -24,6 +29,8 @@ from app.features.proctoring.repositories import (
     reference_repository,
 )
 from app.features.proctoring.services.live_exam_registry import LiveExam
+from app.shared.event_hub import Event, EventHub
+from app.shared.middleware.authenticate import Principal
 
 PAIRED_PREFIX = "paired:"
 
@@ -98,32 +105,20 @@ async def flag_incident(
     note: str | None,
 ) -> Flagged:
     """Create the instructor's event and start its clip."""
-    if exam.status is ExamStatus.ENDED:
-        raise APIError(409, "exam_ended", "That exam has ended; there is no live picture to flag.")
-    if clips is None or not clips.enabled:
-        raise APIError(
-            409, "clips_disabled", "Evidence clips are turned off, so a flag would have no clip."
-        )
-    if student_id is None and camera_id is None:
-        raise APIError(422, "nothing_to_flag", "Choose a seat (student) or a camera to flag.")
+    require_exam_live(exam)
+    clips = clips_enabled(clips)
+    require_flag_target(student_id, camera_id)
 
     student_name: str | None = None
     if student_id is not None:
-        on_roster = await pre_attendance_repository.roster_entry_id(session, exam, student_id)
-        if on_roster is None:
-            raise APIError(404, "student_not_in_exam", "That student is not sitting this exam.")
+        require_in_exam(await pre_attendance_repository.roster_entry_id(session, exam, student_id))
         student = await reference_repository.student(session, student_id)
         student_name = student.name if student is not None else None
 
     def streaming(camera: str) -> bool:
         return clips.recorder.latest_frame_time(exam.id, camera) is not None
 
-    if camera_id is not None and not streaming(camera_id):
-        raise APIError(
-            409,
-            "camera_not_streaming",
-            "That camera is not streaming, so there is no recent picture to clip.",
-        )
+    require_streaming(camera_id is None or streaming(camera_id))
 
     zone = None
     if student_id is not None:
@@ -134,13 +129,7 @@ async def flag_incident(
             and streaming(name)
             and (camera_id is None or name == camera_id)
         ]
-        if not seats:
-            raise APIError(
-                409,
-                "no_seat_zone",
-                "No streaming camera has placed this student in a seat yet. Flag the whole "
-                "camera instead.",
-            )
+        require_seats(seats)
         seat, camera_id = max(seats, key=lambda pair: pair[0].last_confirmed)
         zone = seat.box
     assert camera_id is not None  # noqa: S101 - one of the two was given, or a seat chose it
@@ -183,6 +172,7 @@ async def flag_incident(
     )
     clip_repository.add(session, clip)
     await clip_repository.flush(session)
+    await session.commit()
     return Flagged(event=event, clip=clip, student_name=student_name)
 
 

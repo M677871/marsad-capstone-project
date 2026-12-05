@@ -8,21 +8,14 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.auth import FailureRateLimiter
-from app.core.config import Settings
-from app.core.enums import AttendanceSessionStatus, ExamStatus, Role
-from app.core.identity.services.principal import Principal
-from app.core.inference import InferencePool, InferenceUnavailableError
-from app.core.realtime.hub import EventHub
-from app.core.realtime.protocol import (
-    RefusedError,
-    _accept_if_allowed_origin,
-    _authenticate,
-    _close,
+from app.features.attendance import (
+    AttendanceSession,
+    LiveSessionRegistry,
+    attendance_service,
 )
-from app.features.attendance import AttendanceSession, LiveSessionRegistry, attendance_service
 from app.features.attendance import open_live_session as _open_live
 from app.features.attendance import stream_frames as _stream
+from app.features.inference import InferencePool, InferenceUnavailableError
 from app.features.proctoring import (
     ClipRuntime,
     ExamSession,
@@ -32,6 +25,14 @@ from app.features.proctoring import (
 )
 from app.features.proctoring import open_live_exam as _open_live_exam
 from app.features.proctoring import stream_exam_frames as _stream_exam
+from app.features.realtime.validators import bindable_attendance, bindable_exam
+from app.shared.config import Settings
+from app.shared.event_hub import EventHub
+from app.shared.middleware.authenticate import Principal, _authenticate
+from app.shared.middleware.authorize import require_teaching_socket, visible_section_ids
+from app.shared.middleware.cors import _accept_if_allowed_origin
+from app.shared.rate_limit import FailureRateLimiter
+from app.shared.websocket import RefusedError, _close
 
 logger = logging.getLogger("app.ws")
 
@@ -46,11 +47,8 @@ async def events_socket(websocket: WebSocket) -> None:
     try:
         async with sessionmaker() as session:
             principal = await _authenticate(websocket, session)
-            if principal.role is Role.STUDENT:
-                raise RefusedError(
-                    "forbidden", "Only instructors and directors receive live events"
-                )
-            sections = await attendance_service.visible_section_ids(session, principal)
+            require_teaching_socket(principal, "Only instructors and directors receive live events")
+            sections = await visible_section_ids(session, principal)
     except RefusedError as refusal:
         await _close(websocket, refusal)
         return
@@ -180,8 +178,7 @@ async def _authenticate_camera(websocket: WebSocket, session: AsyncSession) -> _
         return _Binding("exam", exam.id, f"paired:{token.id}", live)
 
     principal = await _authenticate(websocket, session, message)
-    if principal.role is Role.STUDENT:
-        raise RefusedError("forbidden", "Only instructors and directors may stream a camera")
+    require_teaching_socket(principal, "Only instructors and directors may stream a camera")
 
     target = await _bind(websocket, session, principal)
     if isinstance(target, ExamSession):
@@ -209,18 +206,7 @@ async def _bind(
 
     kind = message.get("session_kind", "attendance")
     if kind == "exam":
-        exam = await session.get(ExamSession, session_id)
-        if exam is None or not await exam_service.can_manage(session, principal, exam):
-            raise RefusedError("session_not_found", "No such exam session")
-        if exam.status is ExamStatus.ENDED:
-            raise RefusedError("session_not_active", "That exam has ended")
-        return exam
-
-    attendance = await session.get(AttendanceSession, session_id)
-    if attendance is None or not await attendance_service.can_manage(
-        session, principal, attendance
-    ):
-        raise RefusedError("session_not_found", "No such attendance session")
-    if attendance.status is not AttendanceSessionStatus.ACTIVE:
-        raise RefusedError("session_not_active", "That session is no longer taking attendance")
-    return attendance
+        return bindable_exam(await exam_service.managed_exam(session, principal, session_id))
+    return bindable_attendance(
+        await attendance_service.managed_session(session, principal, session_id)
+    )

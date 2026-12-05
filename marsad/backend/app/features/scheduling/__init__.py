@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING
 
-from app.core.surface import lazy_exports
+from app.shared.surface import lazy_exports
 
 if TYPE_CHECKING:
     from app.features.scheduling.models import AdhocAttendanceSession as AdhocAttendanceSession

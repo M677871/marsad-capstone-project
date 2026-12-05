@@ -3,14 +3,14 @@ from typing import Annotated
 
 from fastapi import Query, Request
 
-from app.core.dependencies import DBSession, Now, TeachingUser
-from app.core.enums import ProctoringReviewStatus
 from app.features.proctoring.clips.services import clip_service
 from app.features.proctoring.controllers.exam_views import exam_events
 from app.features.proctoring.dependencies import get_clip_runtime
 from app.features.proctoring.dto import ProctoringEventResponse, ReviewEventRequest
-from app.features.proctoring.repositories import reference_repository
+from app.features.proctoring.enums.proctoring_enums import ProctoringReviewStatus
 from app.features.proctoring.services import exam_service
+from app.shared.dependencies import DBSession, Now
+from app.shared.middleware.authorize import TeachingUser
 
 
 async def list_events(
@@ -33,20 +33,16 @@ async def review(
     now: Now,
 ) -> ProctoringEventResponse:
     """Confirm or dismiss an event."""
-    exam = await exam_service.load_for(session, principal, exam_id)
-    event = await exam_service.review_event(
+    exam, event = await clip_service.review(
         session,
-        exam,
         principal,
+        exam_id,
         event_id=event_id,
         review_status=ProctoringReviewStatus(body.review_status),
+        retention=get_clip_runtime(request).retention,
         now=now,
     )
-    await clip_service.apply_review(session, event, get_clip_runtime(request).retention)
-    await session.commit()
-    student = (
-        await reference_repository.student(session, event.student_id) if event.student_id else None
-    )
+    student = await exam_service.student(session, event.student_id) if event.student_id else None
     views = await clip_service.views_for(session, principal, exam, [event])
     return ProctoringEventResponse.from_event(
         event, student_name=student.name if student else None, clip=views.get(event.id)

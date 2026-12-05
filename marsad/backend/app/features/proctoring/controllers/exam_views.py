@@ -1,9 +1,5 @@
 from fastapi import Request
 
-from app.core.dependencies import DBSession, get_event_hub
-from app.core.dto import SessionCourse, SessionSectionResponse
-from app.core.enums import ExamStatus
-from app.core.identity.services.principal import Principal
 from app.features.absence_automation import drop_decision_service as drop_decisions
 from app.features.proctoring.clips.dto import CameraFeedResponse
 from app.features.proctoring.clips.services import clip_service
@@ -15,10 +11,13 @@ from app.features.proctoring.dto import (
     LiveExamResponse,
     ProctoringEventResponse,
 )
+from app.features.proctoring.enums.proctoring_enums import ExamStatus
 from app.features.proctoring.models import ExamSession
-from app.features.proctoring.repositories import pre_attendance_repository, reference_repository
 from app.features.proctoring.services import exam_absence_service as exam_absences
 from app.features.proctoring.services import exam_service
+from app.features.reference import SessionCourse, SessionSectionResponse
+from app.shared.dependencies import DBSession, get_event_hub
+from app.shared.middleware.authenticate import Principal
 
 
 def publish_drop_prompts(
@@ -34,7 +33,7 @@ def publish_drop_prompts(
 
 async def describe_exam(session: DBSession, exam: ExamSession) -> ExamSessionResponse:
     counts = await exam_service.pre_attendance_counts(session, exam)
-    sections = await reference_repository.sections_by_ids(session, exam.course_section_ids)
+    sections = await exam_service.sections_of(session, exam)
     courses = await exam_service.courses_in(session, exam)
     return ExamSessionResponse(
         id=exam.id,
@@ -59,7 +58,7 @@ async def describe_exam(session: DBSession, exam: ExamSession) -> ExamSessionRes
 
 
 async def exam_students(session: DBSession, exam: ExamSession) -> list[ExamStudentResponse]:
-    rows = await pre_attendance_repository.with_students(session, exam)
+    rows = await exam_service.students_of(session, exam)
     courses = {c.id: c for c in await exam_service.courses_in(session, exam)}
     out = []
     for row, student in rows:

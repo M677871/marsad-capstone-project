@@ -8,11 +8,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
-from app.core.enums import ClipScope, ProctoringReviewStatus
+from app.features.proctoring.clips.enums.clip_enums import ClipScope
 from app.features.proctoring.clips.services.ports import Crop
+from app.features.proctoring.enums.proctoring_enums import ProctoringReviewStatus
 
 if TYPE_CHECKING:
-    from app.core.config import Settings
+    from app.shared.config import Settings
 
 Box = tuple[float, float, float, float]
 

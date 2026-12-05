@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from typing import Literal
 
-from app.core.enums import AttendanceStatus
+from app.features.attendance import AttendanceStatus
 
 ThresholdStatus = Literal["ok", "warning", "drop"]
 AI_ACTOR = "ai"

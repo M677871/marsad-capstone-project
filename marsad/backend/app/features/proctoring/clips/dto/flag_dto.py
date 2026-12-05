@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from app.core.dto import APIModel
+from app.shared.dto import APIModel
 
 if TYPE_CHECKING:
     pass

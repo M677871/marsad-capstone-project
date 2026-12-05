@@ -9,13 +9,13 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import (
+from app.features.attendance import (
+    Attendance,
+    AttendanceSession,
     AttendanceSessionStatus,
     AttendanceStatus,
-    PreAttendanceStatus,
 )
-from app.features.attendance import Attendance, AttendanceSession
-from app.features.proctoring import ExamPreAttendance
+from app.features.proctoring import ExamPreAttendance, PreAttendanceStatus
 
 if TYPE_CHECKING:
     from app.features.reporting.workspace.services.report_filters import ReportScope

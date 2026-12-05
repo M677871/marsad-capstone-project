@@ -2,12 +2,12 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING, Literal, Self
 
-from app.core.dto import APIModel
-from app.core.enums import (
+from app.features.proctoring.clips.dto import ClipSummary
+from app.features.proctoring.enums.proctoring_enums import (
     ProctoringEventType,
     ProctoringReviewStatus,
 )
-from app.features.proctoring.clips.dto import ClipSummary
+from app.shared.dto import APIModel
 
 if TYPE_CHECKING:
     from app.features.proctoring.clips.services.clip_service import ClipView

@@ -1,43 +1,43 @@
 import uuid
-from datetime import datetime
+from collections.abc import Sequence
+from datetime import date, datetime
 
+from sqlalchemy import Row
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import APIError
-from app.core.identity.services.access import can_access_section
-from app.core.identity.services.principal import Principal
+from app.features.reference import Course, CourseSection, Instructor
 from app.features.scheduling.dto import AdhocSessionCreate
 from app.features.scheduling.models import AdhocAttendanceSession
 from app.features.scheduling.repositories import adhoc_session_repository
 from app.features.scheduling.services.schedule_service import local_date, tenant_timezone
-from app.features.scheduling.validators import parse_hhmm
+from app.features.scheduling.validators import (
+    found_adhoc,
+    found_section,
+    parse_hhmm,
+    require_instructor,
+    require_not_in_past,
+    require_section_access,
+)
+from app.shared.errors import APIError
+from app.shared.middleware.authenticate import Principal
+from app.shared.middleware.authorize import can_access_section
 
 
 async def create_adhoc_session(
     session: AsyncSession, principal: Principal, body: AdhocSessionCreate, *, now: datetime
 ) -> AdhocAttendanceSession:
     """Check, create and commit an extra session; the caller describes it."""
-    if not await can_access_section(session, principal, body.section_id):
-        raise APIError(404, "not_found", "Section not found")
+    require_section_access(await can_access_section(session, principal, body.section_id))
 
     today = local_date(now, tenant_timezone(principal))
-    if body.date < today:
-        raise APIError(422, "date_in_past", "An extra session cannot be created in the past")
+    require_not_in_past(body.date, today)
 
-    section = await adhoc_session_repository.get_section(session, body.section_id)
-    if section is None:
-        raise APIError(404, "not_found", "Section not found")
+    section = found_section(await adhoc_session_repository.get_section(session, body.section_id))
 
-    instructor_id = (
+    instructor_id = require_instructor(
         principal.instructor.id if principal.instructor is not None else section.instructor_id
     )
-    if instructor_id is None:
-        raise APIError(
-            422,
-            "section_has_no_instructor",
-            "Assign an instructor to this section in the SIS before adding an extra session",
-        )
 
     adhoc = AdhocAttendanceSession(
         id=uuid.uuid4(),
@@ -56,9 +56,9 @@ async def create_adhoc_session(
 async def delete_adhoc_session(
     session: AsyncSession, principal: Principal, adhoc_id: uuid.UUID
 ) -> None:
-    adhoc = await adhoc_session_repository.get(session, adhoc_id)
-    if adhoc is None or not await can_access_section(session, principal, adhoc.section_id):
-        raise APIError(404, "not_found", "Extra session not found")
+    found = await adhoc_session_repository.get(session, adhoc_id)
+    allowed = found is not None and await can_access_section(session, principal, found.section_id)
+    adhoc = found_adhoc(found, allowed)
     await adhoc_session_repository.delete(session, adhoc)
     try:
         await adhoc_session_repository.flush(session)
@@ -73,6 +73,22 @@ async def delete_adhoc_session(
             "Its attendance records are kept.",
         ) from None
     await session.commit()
+
+
+async def visible_from(
+    session: AsyncSession, principal: Principal, *, start: date, to_date: date | None
+) -> Sequence[AdhocAttendanceSession]:
+    """Extra sessions on sections the caller can see, from `start` (to `to_date` if given)."""
+    return await adhoc_session_repository.visible_from(
+        session, principal, start=start, to_date=to_date
+    )
+
+
+async def describe(
+    session: AsyncSession, adhoc: AdhocAttendanceSession
+) -> Row[tuple[CourseSection, Course, Instructor]]:
+    """The section, its course and the session's instructor."""
+    return await adhoc_session_repository.section_course_instructor(session, adhoc)
 
 
 def _attendance_refers_to_it(error: IntegrityError) -> bool:

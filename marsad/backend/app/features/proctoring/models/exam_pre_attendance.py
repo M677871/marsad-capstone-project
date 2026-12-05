@@ -9,10 +9,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base, UUIDPrimaryKeyMixin, str_enum
-from app.core.enums import (
-    PreAttendanceStatus,
-)
+from app.features.proctoring.enums.proctoring_enums import PreAttendanceStatus
+from app.shared.database import Base, UUIDPrimaryKeyMixin, str_enum
 
 
 class ExamPreAttendance(UUIDPrimaryKeyMixin, Base):

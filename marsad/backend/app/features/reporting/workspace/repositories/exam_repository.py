@@ -8,10 +8,14 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import PreAttendanceStatus, ProctoringReviewStatus
-from app.core.reference.models.academic import CourseSection
-from app.core.reference.models.people import Student
-from app.features.proctoring import ExamPreAttendance, ExamSession, ProctoringEvent
+from app.features.proctoring import (
+    ExamPreAttendance,
+    ExamSession,
+    PreAttendanceStatus,
+    ProctoringEvent,
+    ProctoringReviewStatus,
+)
+from app.features.reference import CourseSection, Student
 
 if TYPE_CHECKING:
     from app.features.reporting.workspace.services.report_filters import ReportScope

@@ -3,11 +3,17 @@ from datetime import date, datetime
 
 from pydantic import Field, model_validator
 
-from app.core.dto import APIModel, InstructorSummary, SessionCourse, SessionSectionResponse
-from app.core.reference.models.academic import Course, CourseSection
-from app.core.reference.models.people import Instructor
+from app.features.reference import (
+    Course,
+    CourseSection,
+    Instructor,
+    InstructorSummary,
+    SessionCourse,
+    SessionSectionResponse,
+)
 from app.features.scheduling.models import AdhocAttendanceSession
 from app.features.scheduling.validators import TIME_PATTERN, require_end_after_start
+from app.shared.dto import APIModel
 
 
 class AdhocSessionCreate(APIModel):

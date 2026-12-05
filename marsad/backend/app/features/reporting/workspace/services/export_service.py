@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 import xlsxwriter
 
-from app.core.enums import AttendanceStatus
+from app.features.attendance import AttendanceStatus
 from app.features.reporting.workspace.services.report_rows import (
     Cell,
     ExamRow,

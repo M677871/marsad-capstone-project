@@ -2,13 +2,9 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import (
-    AttendanceSessionStatus,
-    AttendanceStatus,
-    DropPromptStatus,
-    ProctoringReviewStatus,
-)
-from app.core.identity.services.principal import Principal
+from app.features.absence_automation import DropPromptStatus
+from app.features.attendance import AttendanceSessionStatus, AttendanceStatus
+from app.features.proctoring import ProctoringReviewStatus
 from app.features.reporting.workspace.repositories import (
     attendance_repository,
     automation_repository,
@@ -18,6 +14,7 @@ from app.features.reporting.workspace.repositories import (
 from app.features.reporting.workspace.services.report_filters import ReportFilters, resolve_scope
 from app.features.reporting.workspace.services.report_rows import Overview, rate
 from app.features.reporting.workspace.services.students_service import student_rows
+from app.shared.middleware.authenticate import Principal
 
 
 async def overview(session: AsyncSession, principal: Principal, filters: ReportFilters) -> Overview:

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from app.core.enums import ClipScope, ProctoringEventType
+from app.features.proctoring.clips.enums.clip_enums import ClipScope
 from app.features.proctoring.clips.services.clip_window import (
     Box,
     ClipPolicy,
@@ -19,6 +19,7 @@ from app.features.proctoring.clips.services.clip_window import (
 )
 from app.features.proctoring.clips.services.frame_buffer import FrameBuffers
 from app.features.proctoring.clips.services.ports import Crop, Frame
+from app.features.proctoring.enums.proctoring_enums import ProctoringEventType
 
 logger = logging.getLogger("app.proctoring.clips")
 

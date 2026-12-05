@@ -5,10 +5,9 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import PreAttendanceStatus
-from app.core.identity.services.principal import Principal
-from app.features.proctoring import ExamSession, exam_service
+from app.features.proctoring import ExamSession, PreAttendanceStatus, exam_service
 from app.features.reporting.repositories import exam_report_repository
+from app.shared.middleware.authenticate import Principal
 
 
 @dataclass

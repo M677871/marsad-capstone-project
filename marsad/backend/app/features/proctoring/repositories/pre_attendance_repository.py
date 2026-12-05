@@ -7,9 +7,9 @@ from typing import Any
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import PreAttendanceStatus
-from app.core.reference.models.people import Student
+from app.features.proctoring.enums.proctoring_enums import PreAttendanceStatus
 from app.features.proctoring.models import ExamPreAttendance, ExamSession
+from app.features.reference import Student
 
 
 async def for_student(

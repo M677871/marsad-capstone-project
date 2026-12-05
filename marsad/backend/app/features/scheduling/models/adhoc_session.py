@@ -4,7 +4,7 @@ from datetime import date, time
 from sqlalchemy import CheckConstraint, Date, ForeignKey, Index
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
+from app.shared.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
 
 class AdhocAttendanceSession(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

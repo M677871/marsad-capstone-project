@@ -6,10 +6,13 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import PreAttendanceStatus, ProctoringReviewStatus
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.features.proctoring import ExamSession, ProctoringEvent, exam_service
+from app.features.proctoring import (
+    ExamSession,
+    PreAttendanceStatus,
+    ProctoringEvent,
+    ProctoringReviewStatus,
+    exam_service,
+)
 from app.features.reporting.workspace.repositories import (
     audit_repository,
     exam_repository,
@@ -25,6 +28,8 @@ from app.features.reporting.workspace.services.report_rows import (
 )
 from app.features.reporting.workspace.services.row_builders import event_entry
 from app.features.reporting.workspace.services.table_paging import TablePage, TableQuery
+from app.features.reporting.workspace.validators import require_section
+from app.shared.middleware.authenticate import Principal
 
 EXAM_SORT_KEYS: dict[str, Any] = {
     "start_time": lambda r: r.start_time,
@@ -121,8 +126,7 @@ async def exam_students(
         exam.course_section_ids
     )
     if section_id is not None:
-        if section_id not in visible:
-            raise APIError(404, "section_not_found", "No such section")
+        require_section(section_id in visible)
         visible = {section_id}
     results = await exam_repository.exam_results(session, exam, visible)
     events = await exam_repository.exam_events(

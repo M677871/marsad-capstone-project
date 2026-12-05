@@ -5,13 +5,11 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import (
-    ProctoringReviewStatus,
-)
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
+from app.features.proctoring.enums.proctoring_enums import ProctoringReviewStatus
 from app.features.proctoring.models import ExamSession, ProctoringEvent
 from app.features.proctoring.repositories import event_repository
+from app.features.proctoring.validators import found_event, require_review_decision
+from app.shared.middleware.authenticate import Principal
 
 
 async def events_for(
@@ -36,11 +34,8 @@ async def review_event(
     now: datetime,
 ) -> ProctoringEvent:
     """Only an instructor moves an event out of `unreviewed` (spec §4.5)."""
-    event = await event_repository.in_exam(session, exam, event_id)
-    if event is None:
-        raise APIError(404, "event_not_found", "No such proctoring event in this exam")
-    if review_status is ProctoringReviewStatus.UNREVIEWED:
-        raise APIError(422, "cannot_unreview", "An event cannot be returned to unreviewed")
+    event = found_event(await event_repository.in_exam(session, exam, event_id))
+    require_review_decision(review_status)
 
     event.review_status = review_status
     event.reviewed_by = principal.sis_user_id

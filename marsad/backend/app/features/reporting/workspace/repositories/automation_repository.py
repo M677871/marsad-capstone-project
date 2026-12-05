@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import DropPromptStatus
 from app.features.absence_automation import (
     AbsenceAutomationConfig,
     AbsenceAutomationState,
     DropDecisionPrompt,
+    DropPromptStatus,
 )
 
 if TYPE_CHECKING:

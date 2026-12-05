@@ -7,11 +7,11 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, CourseSection, Semester
+from app.features.reference import Course, CourseSection, Semester
 from app.features.reporting.services.scope_service import course_in_scope, semester_in_scope
 from app.features.reporting.workspace.repositories import section_repository
+from app.features.reporting.workspace.validators import require_date_order, require_section
+from app.shared.middleware.authenticate import Principal
 
 
 @dataclass(frozen=True)
@@ -64,8 +64,7 @@ class ReportScope:
 async def resolve_scope(
     session: AsyncSession, principal: Principal, filters: ReportFilters
 ) -> ReportScope:
-    if filters.date_from and filters.date_to and filters.date_from > filters.date_to:
-        raise APIError(422, "invalid_date_range", "The start date is after the end date")
+    require_date_order(filters.date_from, filters.date_to)
     course = await course_in_scope(session, principal, filters.course_id)
     semester = await semester_in_scope(session, principal, filters.semester_id)
 
@@ -75,8 +74,7 @@ async def resolve_scope(
     )
     if filters.section_id is not None:
         sections = [s for s in sections if s.id == filters.section_id]
-        if not sections:
-            raise APIError(404, "section_not_found", "No such section")
+        require_section(bool(sections))
     return ReportScope(
         course=course,
         semester=semester,

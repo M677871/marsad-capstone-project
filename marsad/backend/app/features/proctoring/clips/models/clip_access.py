@@ -9,8 +9,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import ACTOR_ID_LENGTH, Base, UUIDPrimaryKeyMixin, str_enum
-from app.core.enums import Role
+from app.shared.database import ACTOR_ID_LENGTH, Base, UUIDPrimaryKeyMixin, str_enum
+from app.shared.middleware.authenticate import Role
 
 
 class ProctoringClipAccess(UUIDPrimaryKeyMixin, Base):

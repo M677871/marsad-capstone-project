@@ -6,25 +6,16 @@ from collections.abc import Sequence
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import EnrollmentStatus
-from app.core.identity.services.access import visible_sections
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import (
+from app.features.proctoring.models import ExamSession
+from app.features.reference import (
     Course,
     CourseSection,
+    EnrollmentStatus,
+    Instructor,
     InstructorAssignment,
     SectionEnrollment,
+    Student,
 )
-from app.core.reference.models.people import Instructor, Student
-from app.features.proctoring.models import ExamSession
-
-
-async def visible_section_ids(session: AsyncSession, principal: Principal) -> set[uuid.UUID]:
-    return set(
-        (
-            await session.scalars(visible_sections(principal).with_only_columns(CourseSection.id))
-        ).all()
-    )
 
 
 async def roster(

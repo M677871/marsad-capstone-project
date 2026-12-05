@@ -6,9 +6,9 @@ from datetime import datetime
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import ExamStatus, ProctoringReviewStatus
-from app.core.identity.services.principal import Principal
+from app.features.proctoring.enums.proctoring_enums import ExamStatus, ProctoringReviewStatus
 from app.features.proctoring.models import ExamSession, ProctoringEvent
+from app.shared.middleware.authenticate import Principal
 
 
 async def get(session: AsyncSession, exam_id: uuid.UUID) -> ExamSession | None:

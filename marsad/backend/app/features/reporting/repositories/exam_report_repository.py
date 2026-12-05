@@ -5,10 +5,10 @@ from collections.abc import Sequence
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.people import Student
 from app.features.proctoring import ExamPreAttendance, ExamSession, ProctoringEvent
+from app.features.reference import Student
 from app.features.reporting.repositories.scope_repository import visible_section_ids
+from app.shared.middleware.authenticate import Principal
 
 
 async def register(

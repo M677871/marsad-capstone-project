@@ -4,8 +4,7 @@ from typing import Annotated
 
 from fastapi import Query
 
-from app.core.dependencies import DBSession, TeachingUser, UniversityUser
-from app.core.dto import CourseSummary, SemesterSummary
+from app.features.reference import CourseSummary, SemesterSummary
 from app.features.reporting.dto import (
     CourseHistoryResponse,
     DailyDigestResponse,
@@ -23,6 +22,9 @@ from app.features.reporting.dto import (
     StudentRecordsResponse,
 )
 from app.features.reporting.services import report_service as reporting_service
+from app.shared.dependencies import DBSession
+from app.shared.middleware.authenticate import UniversityUser
+from app.shared.middleware.authorize import TeachingUser
 
 
 async def post_exam_report(

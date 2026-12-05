@@ -3,7 +3,6 @@ from typing import Annotated, Literal
 
 from fastapi import Query
 
-from app.core.dependencies import DBSession, TeachingUser
 from app.features.reporting.workspace.dependencies import Enrollment, Filters, StudentStatus, Table
 from app.features.reporting.workspace.dto import (
     ReportExamList,
@@ -20,6 +19,8 @@ from app.features.reporting.workspace.dto import (
 )
 from app.features.reporting.workspace.services import workspace_service as service
 from app.features.reporting.workspace.services.report_filters import ReportFilters, resolve_scope
+from app.shared.dependencies import DBSession
+from app.shared.middleware.authorize import TeachingUser
 
 
 async def report_sections(

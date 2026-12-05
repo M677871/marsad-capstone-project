@@ -5,11 +5,11 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course, Semester
 from app.features.absence_automation import state_machine as absence_automation
+from app.features.reference import Course, Semester
 from app.features.reporting.repositories import scope_repository, semester_summary_repository
 from app.features.reporting.services.scope_service import course_in_scope, semester_in_scope
+from app.shared.middleware.authenticate import Principal
 
 
 @dataclass

@@ -12,8 +12,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin, str_enum
-from app.core.enums import ClipScope, ClipStatus
+from app.features.proctoring.clips.enums.clip_enums import ClipScope, ClipStatus
+from app.shared.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin, str_enum
 
 STORAGE_KEY_LENGTH = 200
 

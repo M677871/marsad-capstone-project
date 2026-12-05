@@ -10,8 +10,7 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.enums import ClipStatus
-from app.core.realtime.hub import Event, EventHub
+from app.features.proctoring.clips.enums.clip_enums import ClipStatus
 from app.features.proctoring.clips.models import ProctoringClip
 from app.features.proctoring.clips.services import clip_service as service
 from app.features.proctoring.clips.services.clip_recorder import ClipJob, ClipRecorder
@@ -23,6 +22,7 @@ from app.features.proctoring.clips.services.ports import (
 )
 from app.features.proctoring.models import ExamSession
 from app.features.proctoring.repositories import exam_repository
+from app.shared.event_hub import Event, EventHub
 
 logger = logging.getLogger("app.proctoring.clips")
 
