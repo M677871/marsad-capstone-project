@@ -1,7 +1,7 @@
 from typing import Literal
 
-from app.core.dto import APIModel
-from app.core.inference import PoolStatus
+from app.features.inference import PoolStatus
+from app.shared.dto import APIModel
 
 
 class HealthChecks(APIModel):

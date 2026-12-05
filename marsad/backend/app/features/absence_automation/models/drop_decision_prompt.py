@@ -4,14 +4,8 @@ from datetime import datetime
 from sqlalchemy import ForeignKey, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import (
-    ACTOR_ID_LENGTH,
-    Base,
-    CreatedAtMixin,
-    UUIDPrimaryKeyMixin,
-    str_enum,
-)
-from app.core.enums import DropPromptStatus
+from app.features.absence_automation.enums.automation_enums import DropPromptStatus
+from app.shared.database import ACTOR_ID_LENGTH, Base, CreatedAtMixin, UUIDPrimaryKeyMixin, str_enum
 
 
 class DropDecisionPrompt(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

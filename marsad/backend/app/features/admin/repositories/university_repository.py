@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.reference.models.tenant import University
+from app.features.reference import University
 
 
 async def all_in_onboarding_order(session: AsyncSession) -> Sequence[University]:

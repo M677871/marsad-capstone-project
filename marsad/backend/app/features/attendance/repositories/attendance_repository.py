@@ -6,10 +6,9 @@ from collections.abc import Iterable, Sequence
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import ManualOverrideLog
-from app.core.enums import AttendanceStatus
-from app.core.reference.models.people import Student
+from app.features.attendance.enums.attendance_enums import AttendanceStatus
 from app.features.attendance.models import Attendance, AttendanceSession
+from app.features.reference import Student
 
 
 async def record_for(
@@ -65,7 +64,3 @@ def add(session: AsyncSession, record: Attendance) -> None:
 
 def add_all(session: AsyncSession, records: Iterable[Attendance]) -> None:
     session.add_all(records)
-
-
-def add_override_log(session: AsyncSession, row: ManualOverrideLog) -> None:
-    session.add(row)

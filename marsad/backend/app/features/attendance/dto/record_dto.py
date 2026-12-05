@@ -4,11 +4,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from app.core.dto import APIModel
-from app.core.enums import (
-    AttendanceReviewStatus,
-    AttendanceStatus,
-)
+from app.features.attendance.enums.attendance_enums import AttendanceReviewStatus, AttendanceStatus
+from app.shared.dto import APIModel
 
 if TYPE_CHECKING:
     from app.features.attendance.services.attendance_service import AttendanceRecord, RosterEntry

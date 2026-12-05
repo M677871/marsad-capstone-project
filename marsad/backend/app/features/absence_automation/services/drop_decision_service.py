@@ -5,24 +5,25 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import ManualOverrideLog
-from app.core.enums import DropPromptStatus, NotificationType, RecipientType
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.notifications import outbox as notifications
-from app.core.notifications.templates import drop_reminder_student
-from app.core.realtime.hub import Event, EventHub
-from app.core.reference.models.academic import Course, CourseSection
-from app.core.reference.models.people import Student
-from app.core.sis_client import SISError, SISRosterWriter
-from app.features.absence_automation.models import (
-    AbsenceAutomationState,
-    DropDecisionPrompt,
+from app.features.absence_automation.enums.automation_enums import DropPromptStatus
+from app.features.absence_automation.models import DropDecisionPrompt
+from app.features.absence_automation.repositories import (
+    automation_state_repository,
+    drop_prompt_repository,
+    reference_repository,
 )
 from app.features.absence_automation.services import state_machine as absence_automation
+from app.features.absence_automation.validators import prompt_context
+from app.features.audit import ManualOverrideLog, override_log_repository
+from app.features.notifications import NotificationType, RecipientType, drop_reminder_student
+from app.features.notifications import outbox as notifications
+from app.features.reference import Course, CourseSection, Student
+from app.features.sis import SISError, SISRosterWriter
+from app.shared.errors import APIError
+from app.shared.event_hub import Event, EventHub
+from app.shared.middleware.authenticate import Principal
 
 logger = logging.getLogger("app.automation")
 
@@ -37,12 +38,7 @@ class DecisionResult:
 async def _prompt_context(
     session: AsyncSession, prompt: DropDecisionPrompt
 ) -> tuple[Student, Course, CourseSection]:
-    student = await session.get(Student, prompt.student_id)
-    course = await session.get(Course, prompt.course_id)
-    section = await session.get(CourseSection, prompt.section_id)
-    if student is None or course is None or section is None:  # pragma: no cover
-        raise APIError(404, "prompt_context_missing", "The prompt refers to data that is gone")
-    return student, course, section
+    return prompt_context(*await reference_repository.prompt_subjects(session, prompt))
 
 
 async def decide_yes(
@@ -66,7 +62,7 @@ async def decide_yes(
     except SISError as exc:
         prompt.status = DropPromptStatus.SIS_FAILED
         prompt.last_error = str(exc)
-        await session.flush()
+        await drop_prompt_repository.flush(session)
         await session.commit()
         logger.warning("drop rejected by the SIS for prompt %s: %s", prompt.id, exc)
         raise APIError(
@@ -91,7 +87,8 @@ async def decide_yes(
     prompt.reason = reason
     prompt.last_error = None
 
-    session.add(
+    override_log_repository.add(
+        session,
         ManualOverrideLog(
             performed_by=principal.sis_user_id,
             performed_by_role=principal.role.value,
@@ -107,9 +104,9 @@ async def decide_yes(
                 "absence_count": prompt.absence_count,
                 "order": "sis_first_then_mrsad",
             },
-        )
+        ),
     )
-    await session.flush()
+    await drop_prompt_repository.flush(session)
     return DecisionResult(prompt=prompt, dropped=True, queued=[])
 
 
@@ -129,12 +126,11 @@ async def decide_no(
     prompt.decided_at = now
     prompt.reason = reason
 
-    state = await session.scalar(
-        select(AbsenceAutomationState).where(
-            AbsenceAutomationState.student_id == prompt.student_id,
-            AbsenceAutomationState.course_id == prompt.course_id,
-            AbsenceAutomationState.semester_id == prompt.semester_id,
-        )
+    state = await automation_state_repository.state(
+        session,
+        student_id=prompt.student_id,
+        course_id=prompt.course_id,
+        semester_id=prompt.semester_id,
     )
     if state is not None:
         state.count_at_last_no = prompt.absence_count
@@ -159,7 +155,8 @@ async def decide_no(
         student_id=prompt.student_id,
     )
 
-    session.add(
+    override_log_repository.add(
+        session,
         ManualOverrideLog(
             performed_by=principal.sis_user_id,
             performed_by_role=principal.role.value,
@@ -172,9 +169,9 @@ async def decide_no(
                 "section_id": str(section.id),
                 "absence_count": prompt.absence_count,
             },
-        )
+        ),
     )
-    await session.flush()
+    await drop_prompt_repository.flush(session)
     return DecisionResult(prompt=prompt, dropped=False, queued=queued)
 
 

@@ -4,9 +4,9 @@ from collections.abc import Sequence
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.identity.services.access import visible_sections
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import CourseSection
+from app.features.reference import CourseSection
+from app.shared.middleware.authenticate import Principal
+from app.shared.middleware.authorize import visible_sections
 
 
 async def visible_with_details(

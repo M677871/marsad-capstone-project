@@ -4,12 +4,13 @@ from typing import Annotated
 from fastapi import Depends, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.audit.models import NotificationLog
-from app.core.dependencies import DBSession, TeachingUser, get_channels, get_sessionmaker
-from app.core.enums import NotificationStatus
+from app.features.notifications.dependencies.notification_dependencies import get_channels
 from app.features.notifications.dto import ChannelStatusResponse, NotificationResponse
-from app.features.notifications.repositories import notification_log_repository
-from app.features.notifications.services import retry_service
+from app.features.notifications.enums.notification_enums import NotificationStatus
+from app.features.notifications.models.notification_log import NotificationLog
+from app.features.notifications.services import notification_log_service, retry_service
+from app.shared.dependencies import DBSession, get_sessionmaker
+from app.shared.middleware.authorize import TeachingUser
 
 
 def _response(row: NotificationLog) -> NotificationResponse:
@@ -28,7 +29,7 @@ async def list_notifications(
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[NotificationResponse]:
     """Every notification attempt, including the failures — that is the point of the log."""
-    rows = await notification_log_repository.visible_logs(
+    rows = await notification_log_service.visible_logs(
         session, principal, course_id=course_id, status=status, limit=limit
     )
     return [_response(row) for row in rows]

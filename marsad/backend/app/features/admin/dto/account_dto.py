@@ -3,10 +3,10 @@ from datetime import datetime
 
 from pydantic import Field, SecretStr, field_validator
 
-from app.core.dto import APIModel
-from app.core.enums import PlatformAccountKind
-from app.core.identity.models.platform_admin import DISPLAY_NAME_LENGTH
+from app.features.admin.enums.admin_enums import PlatformAccountKind
+from app.features.admin.models.platform_admin import DISPLAY_NAME_LENGTH
 from app.features.admin.validators import check_new_password, normalise_email, tidy_display_name
+from app.shared.dto import APIModel
 
 # Passwords travel as SecretStr: a validation error never echoes one back.
 

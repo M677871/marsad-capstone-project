@@ -11,16 +11,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import (
-    Base,
-    TimestampMixin,
-    UUIDPrimaryKeyMixin,
-    str_enum,
-)
-from app.core.enums import (
-    AttendanceReviewStatus,
-    AttendanceStatus,
-)
+from app.features.attendance.enums.attendance_enums import AttendanceReviewStatus, AttendanceStatus
+from app.shared.database import Base, TimestampMixin, UUIDPrimaryKeyMixin, str_enum
 
 
 class Attendance(UUIDPrimaryKeyMixin, TimestampMixin, Base):

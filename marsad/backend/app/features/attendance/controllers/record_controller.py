@@ -2,10 +2,7 @@ import uuid
 
 from fastapi import Request
 
-from app.core.dependencies import AppSettings, DBSession, Now, TeachingUser
-from app.core.enums import AttendanceSessionStatus, AttendanceStatus
-from app.core.errors import APIError
-from app.features.attendance.controllers.session_views import live_state_response, load_session
+from app.features.attendance.controllers.session_views import live_state_response
 from app.features.attendance.dependencies import get_live_sessions
 from app.features.attendance.dto import (
     AttendanceRecordResponse,
@@ -13,11 +10,11 @@ from app.features.attendance.dto import (
     OverrideRequest,
     SuggestionDecision,
 )
-from app.features.attendance.services.attendance_service import (
-    confirm_ai_mark,
-    records_for,
-    set_record,
-)
+from app.features.attendance.enums.attendance_enums import AttendanceStatus
+from app.features.attendance.services import attendance_service
+from app.features.attendance.services.attendance_service import records_for
+from app.shared.dependencies import AppSettings, DBSession, Now
+from app.shared.middleware.authorize import TeachingUser
 
 
 async def override(
@@ -30,23 +27,15 @@ async def override(
     now: Now,
 ) -> AttendanceRecordResponse:
     """An instructor sets a student's attendance by hand."""
-    attendance = await load_session(session, principal, session_id)
-    if attendance.status is AttendanceSessionStatus.FINALIZED:
-        raise APIError(
-            409,
-            "already_finalized",
-            "This session has been finalized, so its records can no longer be changed",
-        )
-    await set_record(
+    attendance = await attendance_service.override_record(
         session,
-        attendance,
         principal,
+        session_id,
         student_id=student_id,
         status=body.status,
         reason=body.reason,
         now=now,
     )
-    await session.commit()
 
     live = get_live_sessions(request).get(attendance.id)
     if live is not None:
@@ -72,19 +61,14 @@ async def decide_suggestion(
     now: Now,
 ) -> LiveSessionResponse:
     """Accept or dismiss a borderline match."""
-    attendance = await load_session(session, principal, session_id)
-
-    if body.decision == "confirm":
-        await set_record(
-            session,
-            attendance,
-            principal,
-            student_id=student_id,
-            status=AttendanceStatus.PRESENT,
-            reason="confirmed a borderline match",
-            now=now,
-        )
-        await session.commit()
+    attendance = await attendance_service.confirm_suggestion(
+        session,
+        principal,
+        session_id,
+        student_id=student_id,
+        confirm=body.decision == "confirm",
+        now=now,
+    )
 
     live = get_live_sessions(request).get(attendance.id)
     if live is not None:
@@ -104,9 +88,9 @@ async def confirm(
     now: Now,
 ) -> AttendanceRecordResponse:
     """The instructor agrees with what the model saw: `review_status` becomes `confirmed`."""
-    attendance = await load_session(session, principal, session_id)
-    await confirm_ai_mark(session, attendance, principal, student_id=student_id, now=now)
-    await session.commit()
+    attendance = await attendance_service.confirm_mark(
+        session, principal, session_id, student_id=student_id, now=now
+    )
     records = await records_for(session, attendance)
     return AttendanceRecordResponse.from_record(
         next(record for record in records if record.student_id == student_id)

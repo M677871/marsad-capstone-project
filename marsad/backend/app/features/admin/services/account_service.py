@@ -11,21 +11,28 @@ Every account has the same access. The rules that matter:
 
 from datetime import datetime
 
-from fastapi.concurrency import run_in_threadpool
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
-from app.core.auth import FailureRateLimiter, hash_password, verify_password
-from app.core.enums import PlatformAccountKind
-from app.core.errors import APIError
-from app.core.identity.models.platform_admin import PlatformAdmin
 from app.features.admin.dto.account_dto import (
     AccountResponse,
     AccountUpdateRequest,
     PartnerCreateRequest,
     PasswordChangeRequest,
 )
+from app.features.admin.enums.admin_enums import PlatformAccountKind
+from app.features.admin.models.platform_admin import PlatformAdmin
 from app.features.admin.repositories import platform_admin_repository
+from app.features.admin.validators.account_validators import (
+    require_a_change,
+    require_current_password,
+    require_email_not_taken,
+    require_not_university_email,
+    require_password_attempt_admitted,
+)
+from app.features.auth import hash_password, verify_password
+from app.shared.rate_limit import FailureRateLimiter
 
 
 def describe(
@@ -50,22 +57,17 @@ async def list_accounts(session: AsyncSession, viewer: PlatformAdmin) -> list[Ac
 async def my_account(session: AsyncSession, viewer: PlatformAdmin) -> AccountResponse:
     names: dict[object, str] = {}
     if viewer.added_by_id is not None:
-        adder = await session.get(PlatformAdmin, viewer.added_by_id)
+        adder = await platform_admin_repository.get(session, viewer.added_by_id)
         if adder is not None:
             names[adder.id] = _label(adder)
     return describe(viewer, viewer=viewer, names=names)
 
 
 async def _require_free_email(session: AsyncSession, email: str) -> None:
-    if await platform_admin_repository.by_email(session, email) is not None:
-        raise APIError(409, "email_taken", "Another account already signs in with this email")
-    if await platform_admin_repository.email_belongs_to_university_user(session, email):
-        raise APIError(
-            409,
-            "email_of_university_user",
-            "A university user signs in with this email. A platform account with the same "
-            "email would stop them signing in, so choose another one.",
-        )
+    require_email_not_taken(await platform_admin_repository.by_email(session, email) is not None)
+    require_not_university_email(
+        await platform_admin_repository.email_belongs_to_university_user(session, email)
+    )
 
 
 async def add_partner(
@@ -82,9 +84,9 @@ async def add_partner(
         kind=PlatformAccountKind.PARTNER,
         added_by_id=creator.id,
     )
-    session.add(partner)
+    platform_admin_repository.add(session, partner)
     await session.commit()
-    await session.refresh(partner)
+    await platform_admin_repository.refresh(session, partner)
     return describe(partner, viewer=creator, names={creator.id: _label(creator)})
 
 
@@ -92,12 +94,13 @@ async def _check_current_password(
     account: PlatformAdmin, password: SecretStr | None, limiter: FailureRateLimiter
 ) -> None:
     key = f"account|{account.id}"
-    if not limiter.admit(key):
-        raise APIError(429, "too_many_attempts", "Too many wrong passwords. Try again later.")
-    if password is None or not await run_in_threadpool(
-        verify_password, password.get_secret_value(), account.password_hash
-    ):
-        raise APIError(403, "wrong_password", "Your current password is not correct")
+    require_password_attempt_admitted(limiter.admit(key))
+    require_current_password(
+        password is not None
+        and await run_in_threadpool(
+            verify_password, password.get_secret_value(), account.password_hash
+        )
+    )
     limiter.reset(key)
 
 
@@ -108,8 +111,7 @@ async def update_my_account(
     limiter: FailureRateLimiter,
 ) -> AccountResponse:
     new_email = body.email if body.email is not None and body.email != account.email else None
-    if "display_name" not in body.model_fields_set and new_email is None:
-        raise APIError(422, "nothing_to_change", "Provide a new name or a new email")
+    require_a_change("display_name" in body.model_fields_set, new_email)
     if new_email is not None:
         await _check_current_password(account, body.current_password, limiter)
         await _require_free_email(session, new_email)
@@ -117,7 +119,7 @@ async def update_my_account(
     if "display_name" in body.model_fields_set:
         account.display_name = body.display_name
     await session.commit()
-    await session.refresh(account)
+    await platform_admin_repository.refresh(session, account)
     return await my_account(session, account)
 
 

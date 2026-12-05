@@ -1,7 +1,7 @@
 import uuid
 from typing import Literal
 
-from app.core.dto import APIModel
+from app.shared.dto import APIModel
 
 
 class EnrollmentResponse(APIModel):

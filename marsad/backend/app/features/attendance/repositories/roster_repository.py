@@ -6,10 +6,8 @@ from collections.abc import Sequence
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import EnrollmentStatus
-from app.core.reference.models.academic import SectionEnrollment
-from app.core.reference.models.people import Student
 from app.features.attendance.models import AttendanceSession
+from app.features.reference import EnrollmentStatus, SectionEnrollment, Student
 
 
 async def enrolled(

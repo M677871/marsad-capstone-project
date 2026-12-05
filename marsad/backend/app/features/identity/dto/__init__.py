@@ -1,5 +1,4 @@
 from app.features.identity.dto.branding_dto import BrandingResponse
-from app.features.identity.dto.login_dto import LoginRequest, LoginResponse
 from app.features.identity.dto.me_dto import (
     DirectorProfile,
     InstructorProfile,
@@ -13,8 +12,6 @@ __all__ = [
     "BrandingResponse",
     "DirectorProfile",
     "InstructorProfile",
-    "LoginRequest",
-    "LoginResponse",
     "MeResponse",
     "Profile",
     "SectionResponse",

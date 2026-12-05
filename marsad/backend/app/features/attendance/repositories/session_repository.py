@@ -7,11 +7,11 @@ from datetime import date, datetime
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import AttendanceSessionStatus, Role
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course
+from app.features.attendance.enums.attendance_enums import AttendanceSessionStatus
 from app.features.attendance.models import AttendanceSession
+from app.features.reference import Course
 from app.features.scheduling import ScheduledSession
+from app.shared.middleware.authenticate import Principal, Role
 
 
 async def get(session: AsyncSession, session_id: uuid.UUID) -> AttendanceSession | None:

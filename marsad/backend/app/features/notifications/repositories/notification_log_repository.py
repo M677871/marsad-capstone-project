@@ -5,12 +5,11 @@ from typing import Any
 from sqlalchemy import Select, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import NotificationLog
-from app.core.enums import NotificationStatus, RecipientType, Role
-from app.core.identity.services.access import visible_sections
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course
-from app.core.reference.models.people import Instructor, Student
+from app.features.notifications.enums.notification_enums import NotificationStatus, RecipientType
+from app.features.notifications.models.notification_log import NotificationLog
+from app.features.reference import Course, Instructor, Student
+from app.shared.middleware.authenticate import Principal, Role
+from app.shared.middleware.authorize import visible_sections
 
 
 def _in_scope(statement: Select[Any], principal: Principal) -> Select[Any]:
@@ -48,6 +47,29 @@ async def visible_log(
     statement = _in_scope(select(NotificationLog).where(NotificationLog.id == log_id), principal)
     row: NotificationLog | None = await session.scalar(statement)
     return row
+
+
+async def by_dedupe_key(session: AsyncSession, key: str) -> NotificationLog | None:
+    row: NotificationLog | None = await session.scalar(
+        select(NotificationLog).where(NotificationLog.dedupe_key == key)
+    )
+    return row
+
+
+async def get(session: AsyncSession, log_id: uuid.UUID) -> NotificationLog | None:
+    return await session.get(NotificationLog, log_id)
+
+
+def add(session: AsyncSession, row: NotificationLog) -> None:
+    session.add(row)
+
+
+async def flush(session: AsyncSession) -> None:
+    await session.flush()
+
+
+async def refresh(session: AsyncSession, row: NotificationLog) -> None:
+    await session.refresh(row)
 
 
 async def recipient(

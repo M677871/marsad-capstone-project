@@ -2,21 +2,6 @@ import uuid
 
 from fastapi import BackgroundTasks, Request
 
-from app.core.dependencies import (
-    DBSession,
-    DirectorUser,
-    Now,
-    TeachingUser,
-    UniversityUser,
-    get_channels,
-    get_event_hub,
-    get_sessionmaker,
-    get_sis_client,
-)
-from app.core.dto import SessionCourse
-from app.core.notifications import outbox as notifications
-from app.core.realtime.hub import Event
-from app.core.reference.models.academic import Course
 from app.features.absence_automation.dto import (
     AutomationConfigResponse,
     AutomationConfigUpdate,
@@ -25,13 +10,17 @@ from app.features.absence_automation.dto import (
     DropPromptResponse,
 )
 from app.features.absence_automation.models import DropDecisionPrompt
-from app.features.absence_automation.repositories import (
-    drop_prompt_repository,
-    reference_repository,
-)
 from app.features.absence_automation.services import automation_config_service, drop_prompt_service
 from app.features.absence_automation.services import drop_decision_service as drop_decisions
 from app.features.absence_automation.services import state_machine as absence_automation
+from app.features.notifications import get_channels
+from app.features.notifications import outbox as notifications
+from app.features.reference import Course, SessionCourse
+from app.features.sis import get_sis_client
+from app.shared.dependencies import DBSession, Now, get_event_hub, get_sessionmaker
+from app.shared.event_hub import Event
+from app.shared.middleware.authenticate import UniversityUser
+from app.shared.middleware.authorize import DirectorUser, TeachingUser
 
 
 def _summary(course: Course) -> SessionCourse:
@@ -87,7 +76,7 @@ async def set_config(
 
 
 async def _describe_prompt(session: DBSession, prompt: DropDecisionPrompt) -> DropPromptResponse:
-    student, course, section = await reference_repository.prompt_subjects(session, prompt)
+    student, course, section = await drop_prompt_service.prompt_subjects(session, prompt)
     return DropPromptResponse(
         id=prompt.id,
         student_id=prompt.student_id,
@@ -114,7 +103,7 @@ async def _describe_prompt(session: DBSession, prompt: DropDecisionPrompt) -> Dr
 
 async def list_prompts(principal: TeachingUser, session: DBSession) -> list[DropPromptResponse]:
     """Prompts still waiting on a decision, including ones whose SIS drop failed."""
-    prompts = await drop_prompt_repository.open_for(session, principal)
+    prompts = await drop_prompt_service.open_prompts(session, principal)
     return [await _describe_prompt(session, prompt) for prompt in prompts]
 
 

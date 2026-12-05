@@ -2,22 +2,24 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
 from sqlalchemy import ColumnElement, false, func, or_, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import QueryableAttribute
 
-from app.core.enums import EnrollmentStatus, StudentStatus
-from app.core.reference.models.academic import Course, CourseSection, SectionEnrollment
-from app.core.reference.models.people import Student
+from app.features.enrollment.dto.student_list_dto import EnrollmentState
 from app.features.enrollment.models import FaceEmbedding
+from app.features.reference import (
+    Course,
+    CourseSection,
+    EnrollmentStatus,
+    SectionEnrollment,
+    Student,
+    StudentStatus,
+)
 
-MAX_QUERY_LENGTH = 100
 MAX_WORDS = 8
-MAX_PAGE = 200
-
-EnrollmentState = Literal["enrolled", "not_enrolled", "needs_review"]
 
 _ESCAPE = "\\"
 

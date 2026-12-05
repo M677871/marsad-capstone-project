@@ -1,8 +1,13 @@
 import uuid
 from datetime import datetime
 
-from app.core.dto import APIModel
-from app.core.enums import NotificationChannel, NotificationStatus, NotificationType, RecipientType
+from app.features.notifications.enums.notification_enums import (
+    NotificationChannel,
+    NotificationStatus,
+    NotificationType,
+    RecipientType,
+)
+from app.shared.dto import APIModel
 
 
 class NotificationResponse(APIModel):

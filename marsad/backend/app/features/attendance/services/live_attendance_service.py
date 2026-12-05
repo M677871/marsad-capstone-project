@@ -8,9 +8,6 @@ from datetime import datetime
 from mrsad_ml import DECISION_CANDIDATES, Sighting, decide, require_auto_mark_level
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import Settings
-from app.core.inference import thresholds_from as thresholds_from
-from app.core.realtime.hub import Event, EventHub
 from app.features.attendance.models import AttendanceSession
 from app.features.attendance.services import attendance_service
 from app.features.attendance.services.live_session_registry import LiveSession
@@ -19,6 +16,9 @@ from app.features.enrollment import (
     guard_confirmed_twins,
     guard_photo_agreement,
 )
+from app.features.inference import thresholds_from as thresholds_from
+from app.shared.config import Settings
+from app.shared.event_hub import Event, EventHub
 
 logger = logging.getLogger("app.live")
 

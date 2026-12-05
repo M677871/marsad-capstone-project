@@ -2,24 +2,23 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import Course
 from app.features.absence_automation.dto import AutomationConfigUpdate
 from app.features.absence_automation.models import AbsenceAutomationConfig
 from app.features.absence_automation.repositories import (
     automation_config_repository,
     reference_repository,
 )
+from app.features.absence_automation.validators import course_in_university
+from app.features.reference import Course
+from app.shared.middleware.authenticate import Principal
 
 
 async def course_in_scope(
     session: AsyncSession, principal: Principal, course_id: uuid.UUID
 ) -> Course:
-    course = await reference_repository.course(session, course_id)
-    if course is None or course.university_id != principal.university.id:
-        raise APIError(404, "course_not_found", "No such course in your university")
-    return course
+    return course_in_university(
+        await reference_repository.course(session, course_id), principal.university.id
+    )
 
 
 async def config_for(

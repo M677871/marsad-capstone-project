@@ -4,11 +4,12 @@ from dataclasses import dataclass
 from mrsad_ml import DECISION_CANDIDATES, Candidate, MatchDecision, decide
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import Settings
-from app.core.errors import APIError
-from app.core.inference import FaceInference, InferenceUnavailableError, thresholds_from
-from app.features.enrollment.repositories import embedding_repository
+from app.features.enrollment.repositories import embedding_repository, student_repository
 from app.features.enrollment.services import agreement_service, recognition_service
+from app.features.enrollment.validators import loaded_model, require_one_face
+from app.features.inference import FaceInference, InferenceUnavailableError, thresholds_from
+from app.shared.config import Settings
+from app.shared.errors import APIError
 
 
 @dataclass(frozen=True)
@@ -33,16 +34,8 @@ async def verify_capture(
         raise APIError(503, "model_unavailable", str(exc)) from exc
 
     faces = results[0].faces
-    info = pool.model_info
-    if info is None:  # pragma: no cover
-        raise APIError(503, "model_unavailable", "The face recognition model is not loaded")
-    if len(faces) != 1:
-        raise APIError(
-            422,
-            "no_face_detected" if not faces else "multiple_faces",
-            "The capture must contain exactly one face"
-            + (f"; {len(faces)} were detected" if faces else ""),
-        )
+    info = loaded_model(pool.model_info)
+    require_one_face(len(faces))
 
     candidates = await embedding_repository.best_per_student(
         session,
@@ -73,3 +66,8 @@ async def verify_capture(
         faces_detected=len(faces),
         model_version=info.model_version,
     )
+
+
+async def candidate_names(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    """The candidates' names, for the director checking the capture."""
+    return await student_repository.names_for(session, ids)

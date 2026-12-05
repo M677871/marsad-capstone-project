@@ -2,22 +2,10 @@ import uuid
 
 from fastapi import BackgroundTasks, Request
 
-from app.core.dependencies import (
-    AppSettings,
-    DBSession,
-    Now,
-    TeachingUser,
-    get_channels,
-    get_event_hub,
-    get_sessionmaker,
-)
-from app.core.errors import APIError
-from app.core.notifications import outbox as notifications
 from app.features.absence_automation import state_machine as absence_automation
 from app.features.attendance.controllers.session_views import (
     describe_session,
     live_state_response,
-    load_session,
     publish_drop_prompt,
 )
 from app.features.attendance.dependencies import get_live_sessions
@@ -31,12 +19,13 @@ from app.features.attendance.dto import (
 from app.features.attendance.services import attendance_service
 from app.features.attendance.services import live_attendance_service as live_attendance
 from app.features.attendance.services.attendance_service import (
-    end_session,
     finalize_session,
     sessions_awaiting_finalization,
-    start_session,
 )
-from app.features.scheduling import current_session, todays_sessions
+from app.features.notifications import get_channels
+from app.features.notifications import outbox as notifications
+from app.shared.dependencies import AppSettings, DBSession, Now, get_event_hub, get_sessionmaker
+from app.shared.middleware.authorize import TeachingUser
 
 
 async def start(
@@ -48,20 +37,9 @@ async def start(
     now: Now,
 ) -> LiveSessionResponse:
     """Start taking attendance for the session happening now."""
-    detected, _ = await current_session(session, principal, now=now)
-    candidates = list(await todays_sessions(session, principal, now=now))
-    if detected is not None and all(item.key != detected.key for item in candidates):
-        candidates.append(detected)
-    scheduled = next((item for item in candidates if item.key == body.session_key), None)
-    if scheduled is None:
-        raise APIError(
-            404,
-            "session_not_current",
-            "That session is not the one happening now. Reload the page to see the current one.",
-        )
-
-    attendance, _created = await start_session(session, principal, scheduled=scheduled, now=now)
-    await session.commit()
+    attendance = await attendance_service.start_current(
+        session, principal, session_key=body.session_key, now=now
+    )
     return await live_state_response(session, principal, attendance, settings, request)
 
 
@@ -72,7 +50,7 @@ async def live_state(
     settings: AppSettings,
     request: Request,
 ) -> LiveSessionResponse:
-    attendance = await load_session(session, principal, session_id)
+    attendance = await attendance_service.require_session(session, principal, session_id)
     return await live_state_response(session, principal, attendance, settings, request)
 
 
@@ -84,9 +62,7 @@ async def end(
     now: Now,
 ) -> AttendanceSessionResponse:
     """Stop the cameras."""
-    attendance = await load_session(session, principal, session_id)
-    await end_session(session, attendance, now=now)
-    await session.commit()
+    attendance = await attendance_service.end_managed(session, principal, session_id, now=now)
 
     get_live_sessions(request).close(attendance.id)
     live_attendance.publish_session_state(
@@ -128,7 +104,7 @@ async def finalize(
     now: Now,
 ) -> FinalizeResponse:
     """Write the absences and close the session (D3)."""
-    attendance = await load_session(session, principal, session_id)
+    attendance = await attendance_service.require_session(session, principal, session_id)
     absences = await finalize_session(session, attendance, principal, now=now)
 
     outcomes = await absence_automation.run_for_session(session, attendance, now=now)

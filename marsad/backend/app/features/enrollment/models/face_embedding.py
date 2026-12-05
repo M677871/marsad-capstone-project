@@ -5,7 +5,7 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import ForeignKey, Index, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
+from app.shared.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
 EMBEDDING_DIMENSIONS = 512
 

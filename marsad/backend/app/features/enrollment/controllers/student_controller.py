@@ -2,19 +2,16 @@ import uuid
 
 from fastapi import Query, Request
 
-from app.core.dependencies import DBSession, DirectorUser, get_inference_pool
 from app.features.enrollment.dto import (
     EnrolledStudentsResponse,
     EnrollmentStatusResponse,
     StudentSummary,
 )
-from app.features.enrollment.repositories import embedding_repository
-from app.features.enrollment.repositories.student_search_repository import (
-    MAX_PAGE,
-    MAX_QUERY_LENGTH,
-    EnrollmentState,
-    find_students,
-)
+from app.features.enrollment.dto.student_list_dto import MAX_PAGE, MAX_QUERY_LENGTH, EnrollmentState
+from app.features.enrollment.services import student_search_service
+from app.features.inference import get_inference_pool
+from app.shared.dependencies import DBSession
+from app.shared.middleware.authorize import DirectorUser
 
 
 async def list_students(
@@ -39,7 +36,7 @@ async def list_students(
     pool = get_inference_pool(request)
     current = pool.model_info.model_version if pool.model_info else None
 
-    found, total = await find_students(
+    found, total = await student_search_service.find_students(
         session,
         university_id=principal.university.id,
         current_model_version=current,
@@ -61,7 +58,7 @@ async def list_students(
         for row in found
     ]
     stale = (
-        await embedding_repository.stale_enrollments(
+        await student_search_service.stale_enrollments(
             session, model_version=current, university_id=principal.university.id
         )
         if current

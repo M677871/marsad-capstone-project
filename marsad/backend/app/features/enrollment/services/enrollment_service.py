@@ -8,11 +8,6 @@ from mrsad_ml import QUALITY_ADVICE
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import Settings
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.inference import FaceInference, InferenceUnavailableError, PhotoFaces
-from app.core.reference.models.people import Student
 from app.features.enrollment.models import EMBEDDING_DIMENSIONS
 from app.features.enrollment.repositories import (
     duplicate_repository,
@@ -20,7 +15,21 @@ from app.features.enrollment.repositories import (
     student_repository,
 )
 from app.features.enrollment.services import duplicate_service
-from app.features.enrollment.validators import PhotoProblem
+from app.features.enrollment.validators import (
+    PhotoProblem,
+    found_student_in,
+    loaded_model,
+    require_consistent,
+    require_embedding_size,
+    require_enrollment_removed,
+    require_photo_count,
+    require_usable_photos,
+)
+from app.features.inference import FaceInference, InferenceUnavailableError, PhotoFaces
+from app.features.reference import Student
+from app.shared.config import Settings
+from app.shared.errors import APIError
+from app.shared.middleware.authenticate import Principal
 
 
 @dataclass(frozen=True)
@@ -31,26 +40,13 @@ class EnrollmentResult:
     consistency: float
 
 
-class EnrollmentError(APIError):
-    """A refusal the director can act on: which photo, and what was wrong with it."""
-
-    def __init__(self, code: str, message: str, problems: list[PhotoProblem] | None = None) -> None:
-        details = (
-            {"photos": [{"index": p.index, "code": p.code, "message": p.message} for p in problems]}
-            if problems
-            else None
-        )
-        super().__init__(422, code, message, details=details)
-
-
 async def require_enrollable_student(
     session: AsyncSession, principal: Principal, student_id: uuid.UUID
 ) -> Student:
     """The student must exist and belong to the director's own university."""
-    student = await student_repository.get(session, student_id)
-    if student is None or student.university_id != principal.university.id:
-        raise APIError(404, "student_not_found", "No such student in your university")
-    return student
+    return found_student_in(
+        await student_repository.get(session, student_id), principal.university.id
+    )
 
 
 def _check_photos(results: list[PhotoFaces]) -> list[PhotoProblem]:
@@ -103,40 +99,22 @@ async def enroll_student(
     distinct_reason: str | None = None,
 ) -> EnrollmentResult:
     """Turn a batch of photos into stored embeddings, or refuse the batch and store nothing."""
-    if not settings.enroll_min_photos <= len(photos) <= settings.enroll_max_photos:
-        raise EnrollmentError(
-            "wrong_photo_count",
-            f"Enrollment needs between {settings.enroll_min_photos} and "
-            f"{settings.enroll_max_photos} photos; {len(photos)} were sent",
-        )
+    require_photo_count(len(photos), settings.enroll_min_photos, settings.enroll_max_photos)
 
     try:
         results = await pool.embed_photos(photos)
     except InferenceUnavailableError as exc:
         raise APIError(503, "model_unavailable", str(exc)) from exc
 
-    problems = _check_photos(results)
-    if problems:
-        raise EnrollmentError(
-            "photos_rejected", "Some photos could not be used for enrollment", problems
-        )
+    require_usable_photos(_check_photos(results))
 
     vectors = [photo.faces[0].embedding for photo in results]
-    if any(len(vector) != EMBEDDING_DIMENSIONS for vector in vectors):
-        raise APIError(500, "bad_embedding", "The model returned an unexpected embedding size")
+    require_embedding_size(vectors, EMBEDDING_DIMENSIONS)
 
     consistency = _weakest_pair(vectors)
-    if consistency < settings.enroll_consistency:
-        raise EnrollmentError(
-            "inconsistent_photos",
-            "These photos do not appear to show the same person "
-            f"(agreement {consistency:.2f}, minimum {settings.enroll_consistency:.2f}). "
-            "Re-take them, one person per photo.",
-        )
+    require_consistent(consistency, settings.enroll_consistency)
 
-    info = pool.model_info
-    if info is None:  # pragma: no cover - embed_photos would have raised
-        raise APIError(503, "model_unavailable", "The face recognition model is not loaded")
+    info = loaded_model(pool.model_info)
 
     hashes = [duplicate_service.photo_sha256(payload) for payload in photos]
     await duplicate_repository.lock_enrollments(session, student.university_id)
@@ -186,6 +164,7 @@ async def enroll_student(
             },
         ) from exc
 
+    await session.commit()
     return EnrollmentResult(
         student_id=student.id,
         photos_accepted=len(vectors),
@@ -194,6 +173,9 @@ async def enroll_student(
     )
 
 
-async def clear_enrollment(session: AsyncSession, student_id: uuid.UUID) -> int:
-    """Remove a student's biometric data."""
-    return await face_embedding_repository.delete_for_student(session, student_id)
+async def clear_enrollment(session: AsyncSession, student_id: uuid.UUID) -> None:
+    """Remove a student's biometric data (404 when there is none)."""
+    require_enrollment_removed(
+        await face_embedding_repository.delete_for_student(session, student_id)
+    )
+    await session.commit()

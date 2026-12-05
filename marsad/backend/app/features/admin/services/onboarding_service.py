@@ -3,18 +3,18 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import APIError
-from app.core.identity.models.platform_admin import PlatformAdmin
-from app.core.reference.models.tenant import University
-from app.core.reference.services.sync import SyncResult, SyncService
-from app.core.sis_client import (
+from app.features.admin.models.platform_admin import PlatformAdmin
+from app.features.admin.repositories import university_repository
+from app.features.admin.validators.university_validators import require_not_onboarded
+from app.features.reference import SyncResult, SyncService, University
+from app.features.sis import (
     SISContractError,
     SISDirectory,
     SISResponseError,
     SISUnavailableError,
     SISUniversity,
 )
-from app.features.admin.repositories import university_repository
+from app.shared.errors import APIError
 
 
 async def onboard_university(
@@ -27,9 +27,7 @@ async def onboard_university(
     admin: PlatformAdmin,
 ) -> tuple[University, SyncResult]:
     """Registers a university that exists in the SIS, then runs its first sync."""
-    existing = await university_repository.by_sis_id(session, sis_university_id)
-    if existing is not None:
-        raise APIError(409, "already_onboarded", "This university is already onboarded")
+    require_not_onboarded(await university_repository.by_sis_id(session, sis_university_id))
 
     sis_university: SISUniversity | None
     try:

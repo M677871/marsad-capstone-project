@@ -1,8 +1,11 @@
 from typing import TYPE_CHECKING
 
-from app.core.surface import lazy_exports
+from app.shared.surface import lazy_exports
 
 if TYPE_CHECKING:
+    from app.features.enrollment.models import ConfirmedDistinctPair as ConfirmedDistinctPair
+    from app.features.enrollment.models import FaceEmbedding as FaceEmbedding
+    from app.features.enrollment.models import FacePhotoHash as FacePhotoHash
     from app.features.enrollment.repositories.embedding_repository import (
         best_per_student as best_per_student,
     )
@@ -18,6 +21,9 @@ if TYPE_CHECKING:
     )
 
 __all__ = [
+    "ConfirmedDistinctPair",
+    "FaceEmbedding",
+    "FacePhotoHash",
     "best_per_student",
     "guard_confirmed_twins",
     "guard_photo_agreement",
@@ -31,6 +37,9 @@ _RECOGNITION = "app.features.enrollment.services.recognition_service"
 __getattr__ = lazy_exports(
     globals(),
     {
+        "FacePhotoHash": "app.features.enrollment.models:FacePhotoHash",
+        "FaceEmbedding": "app.features.enrollment.models:FaceEmbedding",
+        "ConfirmedDistinctPair": "app.features.enrollment.models:ConfirmedDistinctPair",
         "best_per_student": f"{_EMBEDDINGS}:best_per_student",
         "guard_confirmed_twins": f"{_RECOGNITION}:guard_confirmed_twins",
         "guard_photo_agreement": (

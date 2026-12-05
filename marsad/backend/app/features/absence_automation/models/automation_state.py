@@ -4,11 +4,7 @@ from datetime import datetime
 from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import (
-    Base,
-    TimestampMixin,
-    UUIDPrimaryKeyMixin,
-)
+from app.shared.database import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class AbsenceAutomationState(UUIDPrimaryKeyMixin, TimestampMixin, Base):

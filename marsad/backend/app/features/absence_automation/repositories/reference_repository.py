@@ -2,9 +2,12 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.reference.models.academic import Course, CourseSection
-from app.core.reference.models.people import Student
 from app.features.absence_automation.models import DropDecisionPrompt
+from app.features.reference import Course, CourseSection, Student
+
+
+async def student(session: AsyncSession, student_id: uuid.UUID) -> Student | None:
+    return await session.get(Student, student_id)
 
 
 async def course(session: AsyncSession, course_id: uuid.UUID) -> Course | None:

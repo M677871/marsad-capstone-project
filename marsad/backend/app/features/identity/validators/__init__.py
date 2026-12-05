@@ -1,6 +1,3 @@
-from app.features.identity.validators.login_identifier import (
-    normalise_identifier,
-    password_acceptable,
-)
+from app.features.identity.validators.profile_validators import require_director_userinfo
 
-__all__ = ["normalise_identifier", "password_acceptable"]
+__all__ = ["require_director_userinfo"]

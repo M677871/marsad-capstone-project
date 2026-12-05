@@ -6,38 +6,25 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import (
-    AttendanceSessionStatus,
-    AttendanceStatus,
-    DropPromptStatus,
-    EnrollmentStatus,
-    NotificationType,
-    PreAttendanceStatus,
-    RecipientType,
+from app.features.absence_automation.enums.automation_enums import DropPromptStatus
+from app.features.absence_automation.models import AbsenceAutomationState, DropDecisionPrompt
+from app.features.absence_automation.repositories import (
+    automation_config_repository,
+    automation_state_repository,
+    reference_repository,
 )
-from app.core.notifications import outbox as notifications
-from app.core.notifications.templates import (
+from app.features.attendance import AttendanceSession
+from app.features.notifications import (
+    NotificationType,
+    RecipientType,
     absence_warning_instructor,
     absence_warning_student,
     drop_prompt_text,
 )
-from app.core.reference.models.academic import (
-    Course,
-    CourseSection,
-    InstructorAssignment,
-    SectionEnrollment,
-)
-from app.core.reference.models.people import Instructor, Student
-from app.features.absence_automation.models import (
-    AbsenceAutomationConfig,
-    AbsenceAutomationState,
-    DropDecisionPrompt,
-)
-from app.features.attendance.models import Attendance, AttendanceSession
-from app.features.proctoring.models import ExamPreAttendance
+from app.features.notifications import outbox as notifications
+from app.features.reference import EnrollmentStatus
 
 logger = logging.getLogger("app.automation")
 
@@ -66,9 +53,7 @@ class Thresholds:
 
 
 async def thresholds_for(session: AsyncSession, course_id: uuid.UUID) -> Thresholds:
-    config = await session.scalar(
-        select(AbsenceAutomationConfig).where(AbsenceAutomationConfig.course_id == course_id)
-    )
+    config = await automation_config_repository.for_course(session, course_id)
     if config is None:
         return Thresholds(
             DEFAULT_WARNING_THRESHOLD, DEFAULT_DROP_THRESHOLD, DEFAULT_RE_ASK_INTERVAL
@@ -88,33 +73,10 @@ async def final_absence_counts(
     counts = dict.fromkeys(wanted, 0)
     if not wanted:
         return counts
-    lectures = (
-        select(Attendance.student_id, func.count(Attendance.id))
-        .join(AttendanceSession, AttendanceSession.id == Attendance.session_id)
-        .join(CourseSection, CourseSection.id == Attendance.section_id)
-        .where(
-            Attendance.student_id.in_(wanted),
-            Attendance.status == AttendanceStatus.ABSENT,
-            AttendanceSession.course_id == course_id,
-            AttendanceSession.status == AttendanceSessionStatus.FINALIZED,
-            CourseSection.semester_id == semester_id,
-        )
-        .group_by(Attendance.student_id)
-    )
-    exams = (
-        select(ExamPreAttendance.student_id, func.count(ExamPreAttendance.id))
-        .join(CourseSection, CourseSection.id == ExamPreAttendance.section_id)
-        .where(
-            ExamPreAttendance.student_id.in_(wanted),
-            ExamPreAttendance.course_id == course_id,
-            ExamPreAttendance.status == PreAttendanceStatus.ABSENT,
-            CourseSection.semester_id == semester_id,
-        )
-        .group_by(ExamPreAttendance.student_id)
-    )
-    for statement in (lectures, exams):
-        for student_id, number in (await session.execute(statement)).tuples():
-            counts[student_id] += int(number)
+    for student_id, number in await automation_state_repository.final_absence_rows(
+        session, student_ids=wanted, course_id=course_id, semester_id=semester_id
+    ):
+        counts[student_id] += number
     return counts
 
 
@@ -136,14 +98,8 @@ async def _state_row(
     semester_id: uuid.UUID,
     section_id: uuid.UUID,
 ) -> AbsenceAutomationState:
-    existing = await session.scalar(
-        select(AbsenceAutomationState)
-        .where(
-            AbsenceAutomationState.student_id == student_id,
-            AbsenceAutomationState.course_id == course_id,
-            AbsenceAutomationState.semester_id == semester_id,
-        )
-        .with_for_update()
+    existing = await automation_state_repository.locked_state(
+        session, student_id=student_id, course_id=course_id, semester_id=semester_id
     )
     if existing is not None:
         return existing
@@ -153,8 +109,8 @@ async def _state_row(
         semester_id=semester_id,
         section_id=section_id,
     )
-    session.add(created)
-    await session.flush()
+    automation_state_repository.add(session, created)
+    await automation_state_repository.flush(session)
     return created
 
 
@@ -176,16 +132,6 @@ def should_prompt(
     if state.count_at_last_no is None:
         return count >= thresholds.drop
     return count - state.count_at_last_no >= thresholds.re_ask
-
-
-async def _instructor_for(session: AsyncSession, section_id: uuid.UUID) -> Instructor | None:
-    found: Instructor | None = await session.scalar(
-        select(Instructor)
-        .join(InstructorAssignment, InstructorAssignment.instructor_id == Instructor.id)
-        .where(InstructorAssignment.section_id == section_id)
-        .limit(1)
-    )
-    return found
 
 
 async def run_for_absence(
@@ -216,11 +162,11 @@ async def run_for_absence(
         return outcome
 
     thresholds = await thresholds_for(session, course_id)
-    student = await session.get(Student, student_id)
-    course = await session.get(Course, course_id)
+    student = await reference_repository.student(session, student_id)
+    course = await reference_repository.course(session, course_id)
     if student is None or course is None:  # pragma: no cover - referential integrity
         return outcome
-    instructor = await _instructor_for(session, section_id)
+    instructor = await automation_state_repository.instructor_for_section(session, section_id)
 
     if should_warn(count, thresholds, state):
         outcome.warning_sent = True
@@ -274,13 +220,8 @@ async def run_for_absence(
                 section_id,
             )
 
-    open_prompt = await session.scalar(
-        select(DropDecisionPrompt).where(
-            DropDecisionPrompt.student_id == student_id,
-            DropDecisionPrompt.course_id == course_id,
-            DropDecisionPrompt.semester_id == semester_id,
-            DropDecisionPrompt.status.in_([DropPromptStatus.PENDING, DropPromptStatus.SIS_FAILED]),
-        )
+    open_prompt = await automation_state_repository.open_prompt(
+        session, student_id=student_id, course_id=course_id, semester_id=semester_id
     )
     if should_prompt(count, thresholds, state, has_open_prompt=open_prompt is not None):
         prompt = DropDecisionPrompt(
@@ -291,8 +232,8 @@ async def run_for_absence(
             absence_count=count,
             status=DropPromptStatus.PENDING,
         )
-        session.add(prompt)
-        await session.flush()
+        automation_state_repository.add(session, prompt)
+        await automation_state_repository.flush(session)
         outcome.prompt_created = prompt
 
     return outcome
@@ -302,16 +243,7 @@ async def run_for_session(
     session: AsyncSession, attendance: AttendanceSession, *, now: datetime
 ) -> list[AutomationOutcome]:
     """Run the state machine for every absence a just-finalized session created."""
-    rows = (
-        await session.execute(
-            select(Attendance.student_id, Attendance.section_id, CourseSection.semester_id)
-            .join(CourseSection, CourseSection.id == Attendance.section_id)
-            .where(
-                Attendance.session_id == attendance.id,
-                Attendance.status == AttendanceStatus.ABSENT,
-            )
-        )
-    ).all()
+    rows = await automation_state_repository.absences_in_session(session, attendance.id)
 
     outcomes = []
     for student_id, section_id, semester_id in rows:
@@ -338,11 +270,8 @@ async def mark_dropped_locally(
     now: datetime,
 ) -> None:
     """Applied **only** after the SIS has accepted the drop (spec §4.6 Yes, step 2)."""
-    enrollment = await session.scalar(
-        select(SectionEnrollment).where(
-            SectionEnrollment.section_id == section_id,
-            SectionEnrollment.student_id == student_id,
-        )
+    enrollment = await automation_state_repository.enrollment(
+        session, section_id=section_id, student_id=student_id
     )
     if enrollment is not None:
         enrollment.status = EnrollmentStatus.DROPPED
@@ -356,7 +285,7 @@ async def mark_dropped_locally(
         section_id=section_id,
     )
     state.dropped_at = now
-    await session.flush()
+    await automation_state_repository.flush(session)
 
 
 def prompt_message(student_name: str, count: int, course_name: str) -> str:

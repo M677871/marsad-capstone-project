@@ -1,8 +1,11 @@
 from typing import TYPE_CHECKING
 
-from app.core.surface import lazy_exports
+from app.shared.surface import lazy_exports
 
 if TYPE_CHECKING:
+    from app.features.absence_automation.enums.automation_enums import (
+        DropPromptStatus as DropPromptStatus,
+    )
     from app.features.absence_automation.models import (
         AbsenceAutomationConfig as AbsenceAutomationConfig,
     )
@@ -20,6 +23,7 @@ __all__ = [
     "AbsenceAutomationConfig",
     "AbsenceAutomationState",
     "DropDecisionPrompt",
+    "DropPromptStatus",
     "drop_decision_service",
     "router",
     "state_machine",
@@ -31,6 +35,9 @@ __getattr__ = lazy_exports(
         "AbsenceAutomationConfig": "app.features.absence_automation.models:AbsenceAutomationConfig",
         "AbsenceAutomationState": "app.features.absence_automation.models:AbsenceAutomationState",
         "DropDecisionPrompt": "app.features.absence_automation.models:DropDecisionPrompt",
+        "DropPromptStatus": (
+            "app.features.absence_automation.enums.automation_enums:DropPromptStatus"
+        ),
         "drop_decision_service": "app.features.absence_automation.services.drop_decision_service",
         "router": "app.features.absence_automation.routes:router",
         "state_machine": "app.features.absence_automation.services.state_machine",

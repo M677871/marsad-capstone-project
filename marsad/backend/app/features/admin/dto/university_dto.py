@@ -3,9 +3,10 @@ from datetime import datetime
 
 from pydantic import Field, field_validator, model_validator
 
-from app.core.dto import APIModel, SyncResultResponse
-from app.core.enums import SyncStatus
 from app.features.admin.validators import check_timezone, require_an_update
+from app.features.reference import SyncStatus
+from app.features.sync import SyncResultResponse
+from app.shared.dto import APIModel
 
 
 class UniversityCreateRequest(APIModel):

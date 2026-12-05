@@ -2,8 +2,9 @@ from datetime import datetime
 
 from pydantic import Field, model_validator
 
-from app.core.dto import APIModel, SessionCourse
 from app.features.absence_automation.validators import require_drop_not_below_warning
+from app.features.reference import SessionCourse
+from app.shared.dto import APIModel
 
 
 class AutomationConfigResponse(APIModel):

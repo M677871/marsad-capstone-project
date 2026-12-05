@@ -9,12 +9,7 @@ from typing import Any
 from mrsad_ml import TIER_ORDER, DuplicateThresholds, DuplicateTier, duplicate_tier, most_severe
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import ManualOverrideLog
-from app.core.config import Settings
-from app.core.errors import APIError
-from app.core.identity.services.access import can_view_student
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.people import Student
+from app.features.audit import ManualOverrideLog, override_log_repository
 from app.features.enrollment.models import ConfirmedDistinctPair
 from app.features.enrollment.repositories import (
     confirmed_pair_repository,
@@ -22,8 +17,12 @@ from app.features.enrollment.repositories import (
     embedding_repository,
     student_repository,
 )
-
-MAX_REASON_LENGTH = 500
+from app.features.enrollment.validators import require_distinct_reason
+from app.features.reference import Student
+from app.shared.config import Settings
+from app.shared.errors import APIError
+from app.shared.middleware.authenticate import Principal
+from app.shared.middleware.authorize import can_view_student
 
 BLOCKED = "face_enrollment_blocked"
 POSSIBLE_MATCH_CONFIRMED = "face_enrollment_possible_match_confirmed"
@@ -157,19 +156,7 @@ async def resolve(
         uncovered = [m for m in likely if m.student_id not in requested]
         if uncovered:
             await _refuse(session, principal, student, likely, tier="likely_same_person")
-        if not reason:
-            raise APIError(
-                422,
-                "distinct_reason_required",
-                "Say why these are different people (for example: identical twins, checked "
-                "against their ID cards).",
-            )
-        if len(reason) > MAX_REASON_LENGTH:
-            raise APIError(
-                422,
-                "distinct_reason_too_long",
-                f"Keep the reason under {MAX_REASON_LENGTH} characters.",
-            )
+        require_distinct_reason(reason)
         if principal is None or not all(
             [await can_view_student(session, principal, m.student_id) for m in likely]
         ):
@@ -210,7 +197,7 @@ async def _refuse(
 ) -> None:
     visible = await _visible_matches(session, principal, matches)
     hidden = await _hidden_count(session, principal, matches)
-    duplicate_repository.add_audit(session, _audit(principal, student, BLOCKED, matches, tier=tier))
+    override_log_repository.add(session, _audit(principal, student, BLOCKED, matches, tier=tier))
     await session.commit()
 
     if tier == "same_photo":

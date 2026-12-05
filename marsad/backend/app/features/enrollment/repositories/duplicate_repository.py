@@ -6,7 +6,6 @@ from collections.abc import Sequence
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import ManualOverrideLog
 from app.features.enrollment.models import FacePhotoHash
 
 ENROLLMENT_LOCK_NAMESPACE = 0x4D525344
@@ -30,7 +29,3 @@ async def other_students_with_hashes(
         )
     )
     return rows.all()
-
-
-def add_audit(session: AsyncSession, row: ManualOverrideLog) -> None:
-    session.add(row)

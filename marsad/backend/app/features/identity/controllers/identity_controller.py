@@ -3,42 +3,22 @@ from typing import Annotated
 
 from fastapi import Depends, Query
 
-from app.core.dependencies import SIS, DBSession, UniversityUser
-from app.core.dto import UniversitySummary
-from app.core.enums import Role
-from app.core.errors import APIError
-from app.core.sis_client import SISError, SISUnavailableError
 from app.features.identity.dependencies import get_branding_service
-from app.features.identity.dto import (
-    BrandingResponse,
-    DirectorProfile,
-    InstructorProfile,
-    MeResponse,
-    Profile,
-    SectionResponse,
-    StudentProfile,
+from app.features.identity.dto import BrandingResponse, MeResponse, SectionResponse
+from app.features.identity.services import (
+    BrandingService,
+    branding_service,
+    profile_service,
+    section_service,
 )
-from app.features.identity.repositories import section_repository
-from app.features.identity.services import BrandingService
+from app.features.reference import UniversitySummary
+from app.features.sis import SIS
+from app.shared.dependencies import DBSession
+from app.shared.middleware.authenticate import UniversityUser
 
 
 async def get_me(principal: UniversityUser, sis_client: SIS) -> MeResponse:
-    profile: Profile
-    if principal.student is not None:
-        profile = StudentProfile.model_validate(principal.student)
-    elif principal.instructor is not None:
-        profile = InstructorProfile.model_validate(principal.instructor)
-    else:
-        try:
-            info = await sis_client.get_userinfo(principal.token)
-        except SISUnavailableError as exc:
-            raise APIError(503, "sis_unavailable", "The SIS is unreachable") from exc
-        except SISError as exc:
-            raise APIError(502, "sis_error", "Could not load your profile from the SIS") from exc
-        if info.user.id != principal.claims.user_id or info.user.role != Role.DIRECTOR.value:
-            raise APIError(502, "sis_contract_error", "SIS userinfo does not match the session")
-        profile = DirectorProfile(name=info.profile.name if info.profile else None)
-
+    profile = await profile_service.profile_of(principal, sis_client)
     return MeResponse(
         role=principal.role,
         sis_user_id=principal.claims.user_id,
@@ -52,12 +32,9 @@ async def get_branding(
     principal: UniversityUser,
     branding: Annotated[BrandingService, Depends(get_branding_service)],
 ) -> BrandingResponse:
-    try:
-        university = await branding.get(principal.university.sis_university_id)
-    except SISUnavailableError as exc:
-        raise APIError(503, "sis_unavailable", "The SIS is unreachable") from exc
-    except SISError as exc:
-        raise APIError(502, "sis_error", "Could not load university branding from the SIS") from exc
+    university = await branding_service.branding_for(
+        branding, principal.university.sis_university_id
+    )
     return BrandingResponse(
         university_id=principal.university.id, name=university.name, logo_url=university.logo_url
     )
@@ -69,8 +46,5 @@ async def list_sections(
     semester_id: Annotated[uuid.UUID | None, Query()] = None,
 ) -> list[SectionResponse]:
     """Sections visible to the caller: all (director), assigned (instructor), enrolled (student)."""
-    sections = await section_repository.visible_with_details(
-        session, principal, semester_id=semester_id
-    )
-    ordered = sorted(sections, key=lambda s: (s.course.course_code, s.section_name))
-    return [SectionResponse.model_validate(section) for section in ordered]
+    sections = await section_service.visible_sections(session, principal, semester_id=semester_id)
+    return [SectionResponse.model_validate(section) for section in sections]

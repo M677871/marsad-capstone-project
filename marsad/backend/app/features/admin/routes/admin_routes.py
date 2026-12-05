@@ -1,19 +1,12 @@
 from fastapi import APIRouter, status
 
-from app.core.dto import SyncResultResponse
 from app.features.admin.controllers import account_controller, admin_controller
-from app.features.admin.dto import (
-    AccountResponse,
-    AdminTokenResponse,
-    OnboardResponse,
-    UniversityResponse,
-)
+from app.features.admin.dto import AccountResponse, OnboardResponse, UniversityResponse
+from app.features.auth import AdminTokenResponse
+from app.features.sync import SyncResultResponse
 
 router = APIRouter(prefix="/admin", tags=["platform-admin"])
 
-router.add_api_route(
-    "/auth/login", admin_controller.admin_login, methods=["POST"], response_model=AdminTokenResponse
-)
 router.add_api_route(
     "/universities",
     admin_controller.list_universities,

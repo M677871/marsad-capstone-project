@@ -1,12 +1,5 @@
-import uuid
-
 from fastapi import Request
 
-from app.core.dependencies import AppSettings, DBSession, get_event_hub
-from app.core.dto import SessionCourse, SessionSectionResponse
-from app.core.enums import AttendanceSessionStatus
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
 from app.features.absence_automation import drop_decision_service as drop_decisions
 from app.features.absence_automation import state_machine as absence_automation
 from app.features.attendance.dependencies import get_live_sessions
@@ -18,14 +11,16 @@ from app.features.attendance.dto import (
     SuggestionResponse,
     TwinCandidateResponse,
 )
+from app.features.attendance.enums.attendance_enums import AttendanceSessionStatus
 from app.features.attendance.models import AttendanceSession
-from app.features.attendance.repositories import section_repository, session_repository
 from app.features.attendance.services import attendance_service
 from app.features.attendance.services.attendance_service import (
-    can_manage,
     records_for,
     session_roster,
 )
+from app.features.reference import SessionCourse, SessionSectionResponse
+from app.shared.dependencies import AppSettings, DBSession, get_event_hub
+from app.shared.middleware.authenticate import Principal
 
 
 def publish_drop_prompt(
@@ -41,20 +36,10 @@ def publish_drop_prompt(
     )
 
 
-async def load_session(
-    session: DBSession, principal: Principal, session_id: uuid.UUID
-) -> AttendanceSession:
-    attendance = await session_repository.get(session, session_id)
-    if attendance is None or not await can_manage(session, principal, attendance):
-        raise APIError(404, "session_not_found", "No such attendance session")
-    return attendance
-
-
 async def describe_session(
     session: DBSession, attendance: AttendanceSession
 ) -> AttendanceSessionResponse:
-    course = await section_repository.course(session, attendance.course_id)
-    sections = await section_repository.by_ids(session, attendance.section_ids)
+    course, sections = await attendance_service.session_parts(session, attendance)
     roster = await session_roster(session, attendance)
     return AttendanceSessionResponse(
         id=attendance.id,

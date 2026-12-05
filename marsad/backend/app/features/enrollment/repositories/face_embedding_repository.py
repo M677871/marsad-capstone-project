@@ -7,9 +7,9 @@ from typing import Any, cast
 from sqlalchemy import CursorResult, delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import ManualOverrideLog
-from app.core.reference.models.people import Student
+from app.features.audit import ManualOverrideLog
 from app.features.enrollment.models import ConfirmedDistinctPair, FaceEmbedding, FacePhotoHash
+from app.features.reference import Student
 
 
 async def enrollment_status(session: AsyncSession, student_id: uuid.UUID) -> tuple[int, str | None]:

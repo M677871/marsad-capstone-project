@@ -2,17 +2,22 @@ import uuid
 
 from fastapi import File, Form, Request, UploadFile
 
-from app.core.dependencies import AppSettings, DBSession, DirectorUser, get_inference_pool
-from app.core.errors import APIError
 from app.features.enrollment.dto import EnrollmentResponse, VerificationMatch, VerificationResponse
-from app.features.enrollment.repositories import student_repository
 from app.features.enrollment.services import verification_service
 from app.features.enrollment.services.enrollment_service import (
     clear_enrollment,
     enroll_student,
     require_enrollable_student,
 )
-from app.features.enrollment.validators import PhotoProblem, unsupported_type, unusable_payload
+from app.features.enrollment.validators import (
+    PhotoProblem,
+    require_usable_photos,
+    unsupported_type,
+    unusable_payload,
+)
+from app.features.inference import get_inference_pool
+from app.shared.dependencies import AppSettings, DBSession
+from app.shared.middleware.authorize import DirectorUser
 
 
 async def _read_photos(uploads: list[UploadFile], max_bytes: int) -> list[bytes]:
@@ -31,17 +36,7 @@ async def _read_photos(uploads: list[UploadFile], max_bytes: int) -> list[bytes]
             continue
         photos.append(payload)
 
-    if problems:
-        raise APIError(
-            422,
-            "photos_rejected",
-            "Some photos could not be used for enrollment",
-            details={
-                "photos": [
-                    {"index": p.index, "code": p.code, "message": p.message} for p in problems
-                ]
-            },
-        )
+    require_usable_photos(problems)
     return photos
 
 
@@ -81,7 +76,6 @@ async def create_face_enrollment(
         confirm_distinct_from=confirm_distinct_from,
         distinct_reason=distinct_reason,
     )
-    await session.commit()
     return EnrollmentResponse(
         student_id=result.student_id,
         photos_accepted=result.photos_accepted,
@@ -111,7 +105,7 @@ async def verify_face_enrollment(
     )
     decision, candidates = verification.decision, verification.candidates
 
-    names = await student_repository.names_for(
+    names = await verification_service.candidate_names(
         session, [candidate.student_id for candidate in candidates]
     )
     best = candidates[0] if candidates else None
@@ -147,7 +141,4 @@ async def delete_face_enrollment(
 ) -> None:
     """Remove a student's biometric data entirely."""
     student = await require_enrollable_student(session, principal, student_id)
-    removed = await clear_enrollment(session, student.id)
-    if removed == 0:
-        raise APIError(404, "not_enrolled", "This student has no enrollment photos")
-    await session.commit()
+    await clear_enrollment(session, student.id)

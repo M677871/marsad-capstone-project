@@ -4,8 +4,9 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.core.dto import APIModel, SessionCourse
-from app.core.enums import DropPromptStatus
+from app.features.absence_automation.enums.automation_enums import DropPromptStatus
+from app.features.reference import SessionCourse
+from app.shared.dto import APIModel
 
 
 class DropPromptResponse(APIModel):

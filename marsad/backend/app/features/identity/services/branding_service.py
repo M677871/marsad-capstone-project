@@ -3,7 +3,8 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from app.core.sis_client import SISDirectory, SISUnavailableError, SISUniversity
+from app.features.sis import SISDirectory, SISError, SISUnavailableError, SISUniversity
+from app.shared.errors import APIError
 
 logger = logging.getLogger("app.features.identity.branding")
 
@@ -40,3 +41,13 @@ class BrandingService:
             return cached.value
         self._cache[sis_university_id] = _CacheEntry(value=value, fetched_at=self._clock())
         return value
+
+
+async def branding_for(branding: BrandingService, sis_university_id: str) -> SISUniversity:
+    """The university's branding, with SIS failures as API errors (503 unreachable, else 502)."""
+    try:
+        return await branding.get(sis_university_id)
+    except SISUnavailableError as exc:
+        raise APIError(503, "sis_unavailable", "The SIS is unreachable") from exc
+    except SISError as exc:
+        raise APIError(502, "sis_error", "Could not load university branding from the SIS") from exc

@@ -10,14 +10,20 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.audit.models import ManualOverrideLog, NotificationLog
-from app.core.enums import NotificationChannel, NotificationStatus
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
-from app.core.notifications import outbox
-from app.core.notifications.channels import Channels
-from app.core.notifications.templates import Message
+from app.features.audit import ManualOverrideLog, override_log_repository
+from app.features.notifications.models.notification_log import NotificationLog
 from app.features.notifications.repositories import notification_log_repository
+from app.features.notifications.services import outbox_service as outbox
+from app.features.notifications.services.channel_service import Channels
+from app.features.notifications.services.message_templates import Message
+from app.features.notifications.validators import (
+    address_on_file,
+    found_notice,
+    kept_failed_message,
+    require_claimed,
+    require_configured,
+)
+from app.shared.middleware.authenticate import Principal
 
 
 async def retry(
@@ -29,50 +35,24 @@ async def retry(
     channels: Channels,
 ) -> NotificationLog:
     """Claim the failed row, record who asked, deliver, and return the row's real outcome."""
-    row = await notification_log_repository.visible_log(session, principal, log_id)
-    if row is None:
-        raise APIError(404, "notification_not_found", "No such notification")
-    if row.status is not NotificationStatus.FAILED:
-        raise APIError(
-            409, "not_failed", f"Only a failed notice can be sent again; this one is {row.status}."
-        )
-    if row.subject is None or row.body is None:
-        raise APIError(
-            409,
-            "message_not_kept",
-            "This notice was recorded before Marsad kept the message text, so it cannot be sent "
-            "again word for word.",
-        )
+    row = found_notice(await notification_log_repository.visible_log(session, principal, log_id))
+    subject, body = kept_failed_message(row)
 
     channel = channels.by_name(row.channel.value)
-    if not channel.configured:
-        raise APIError(
-            409,
-            "channel_not_configured",
-            f"{channel.name} is not set up ({channel.missing()}), so retrying cannot deliver it.",
-        )
+    require_configured(channel)
 
-    person = await notification_log_repository.recipient(
-        session, row.recipient_type, row.recipient_id
+    person, address = address_on_file(
+        await notification_log_repository.recipient(session, row.recipient_type, row.recipient_id),
+        channel,
+        row.channel,
     )
-    address = None
-    if person is not None:
-        address = person.email if row.channel is NotificationChannel.EMAIL else person.phone
-    if person is None or not address:
-        raise APIError(
-            409,
-            "no_address",
-            f"There is no {channel.name} address on file for this recipient. Add it in the SIS, "
-            "then retry.",
-        )
 
     previous_error = row.error
-    claimed = await notification_log_repository.claim_failed(
-        session, row.id, recipient_address=address
+    require_claimed(
+        await notification_log_repository.claim_failed(session, row.id, recipient_address=address)
     )
-    if not claimed:
-        raise APIError(409, "not_failed", "This notice is already being sent again.")
-    session.add(
+    override_log_repository.add(
+        session,
         ManualOverrideLog(
             performed_by=principal.sis_user_id,
             performed_by_role=principal.role.value,
@@ -83,7 +63,7 @@ async def retry(
                 "type": row.type.value,
                 "previous_error": previous_error,
             },
-        )
+        ),
     )
     await session.commit()
 
@@ -101,9 +81,9 @@ async def retry(
                     email=person.email,
                     phone=person.phone,
                 ),
-                message=Message(subject=row.subject, body=row.body),
+                message=Message(subject=subject, body=body),
             )
         ],
     )
-    await session.refresh(row)
+    await notification_log_repository.refresh(session, row)
     return row

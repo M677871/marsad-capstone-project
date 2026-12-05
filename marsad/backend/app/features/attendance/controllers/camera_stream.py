@@ -7,16 +7,15 @@ from typing import Any
 from fastapi import WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import Settings
-from app.core.enums import AttendanceSessionStatus
-from app.core.inference import FaceInference, InferenceUnavailableError
-from app.core.realtime.hub import EventHub
-from app.core.realtime.protocol import MAX_FRAME_BYTES, _is_close_request
+from app.features.attendance.enums.attendance_enums import AttendanceSessionStatus
 from app.features.attendance.models import AttendanceSession
-from app.features.attendance.repositories import session_repository
 from app.features.attendance.services import attendance_service
 from app.features.attendance.services import live_attendance_service as live_attendance
 from app.features.attendance.services.live_session_registry import LiveSessionRegistry
+from app.features.inference import FaceInference, InferenceUnavailableError
+from app.shared.config import Settings
+from app.shared.event_hub import EventHub
+from app.shared.websocket import MAX_FRAME_BYTES, _is_close_request
 
 
 async def open_live_session(
@@ -85,7 +84,7 @@ async def stream_frames(
         faces = photos[0].faces
         embeddings = [face.embedding for face in faces]
         async with sessionmaker() as session:
-            attendance = await session_repository.get(session, attendance_id)
+            attendance = await attendance_service.session_by_id(session, attendance_id)
             if attendance is None or attendance.status is not AttendanceSessionStatus.ACTIVE:
                 await websocket.send_json({"type": "session_closed"})
                 return

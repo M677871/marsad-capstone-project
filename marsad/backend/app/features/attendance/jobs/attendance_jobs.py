@@ -5,12 +5,12 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.realtime.hub import EventHub
 from app.features.attendance.models import AttendanceSession
 from app.features.attendance.repositories import session_repository
 from app.features.attendance.services import attendance_service
 from app.features.attendance.services import live_attendance_service as live_attendance
 from app.features.attendance.services.live_session_registry import LiveSessionRegistry
+from app.shared.event_hub import EventHub
 
 logger = logging.getLogger("app.ticker")
 

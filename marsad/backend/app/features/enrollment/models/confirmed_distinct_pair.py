@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import CheckConstraint, Float, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import ACTOR_ID_LENGTH, Base, CreatedAtMixin, UUIDPrimaryKeyMixin
+from app.shared.database import ACTOR_ID_LENGTH, Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
 
 class ConfirmedDistinctPair(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

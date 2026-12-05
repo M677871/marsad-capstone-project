@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
+from app.shared.database import Base, CreatedAtMixin, UUIDPrimaryKeyMixin
 
 
 class FacePhotoHash(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):

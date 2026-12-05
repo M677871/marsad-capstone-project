@@ -1,6 +1,7 @@
 import uuid
 
-from app.core.dto import APIModel, CourseSummary, InstructorSummary, SemesterSummary
+from app.features.reference import CourseSummary, InstructorSummary, SemesterSummary
+from app.shared.dto import APIModel
 
 
 class SectionResponse(APIModel):

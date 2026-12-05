@@ -2,9 +2,9 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from app.core.dto import APIModel
 from app.features.attendance.dto.record_dto import AttendanceRecordResponse, RosterStudentResponse
 from app.features.attendance.dto.session_dto import AttendanceSessionResponse
+from app.shared.dto import APIModel
 
 
 class TwinCandidateResponse(APIModel):

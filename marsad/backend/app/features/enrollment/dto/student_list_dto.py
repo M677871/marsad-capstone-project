@@ -1,6 +1,13 @@
 import uuid
+from typing import Literal
 
-from app.core.dto import APIModel
+from app.shared.dto import APIModel
+
+# The student list's request limits and enrollment filter (GET /api/students).
+MAX_QUERY_LENGTH = 100
+MAX_PAGE = 200
+
+EnrollmentState = Literal["enrolled", "not_enrolled", "needs_review"]
 
 
 class StudentSummary(APIModel):

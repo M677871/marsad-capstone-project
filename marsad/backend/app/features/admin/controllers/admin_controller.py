@@ -1,74 +1,23 @@
 import uuid
-from typing import Annotated
 
-from fastapi import Depends, Request
-from fastapi.concurrency import run_in_threadpool
-
-from app.core.auth import FailureRateLimiter, issue_admin_token, verify_password
-from app.core.dependencies import (
-    SIS,
-    AppSettings,
-    DBSession,
-    Now,
-    PlatformAdminUser,
-    Sync,
-)
-from app.core.dto import SyncResultResponse, raise_for_failed_sync
-from app.core.errors import APIError
-from app.features.admin.dependencies import get_admin_login_limiter, get_dummy_password_hash
 from app.features.admin.dto import (
-    AdminLoginRequest,
-    AdminTokenResponse,
     OnboardResponse,
     UniversityCreateRequest,
     UniversityResponse,
     UniversityUpdateRequest,
 )
-from app.features.admin.repositories import platform_admin_repository, university_repository
-from app.features.admin.services import onboard_university, require_university, university_service
-
-
-async def admin_login(
-    body: AdminLoginRequest,
-    request: Request,
-    session: DBSession,
-    settings: AppSettings,
-    limiter: Annotated[FailureRateLimiter, Depends(get_admin_login_limiter)],
-    now: Now,
-) -> AdminTokenResponse:
-    email = body.email.strip().lower()
-    client = request.client.host if request.client else "unknown"
-    limiter_key = f"{client}|{email}"
-    if not limiter.admit(limiter_key):
-        raise APIError(
-            429,
-            "too_many_attempts",
-            "Too many failed login attempts. Try again later.",
-            headers={"Retry-After": str(settings.admin_login_window_seconds)},
-        )
-
-    admin = await platform_admin_repository.by_email(session, email)
-    password_hash = admin.password_hash if admin else get_dummy_password_hash(request)
-    valid = await run_in_threadpool(verify_password, body.password, password_hash)
-    if admin is None or not valid:
-        raise APIError(401, "invalid_credentials", "Invalid email or password")
-
-    limiter.reset(limiter_key)
-    admin.last_login_at = now
-    await session.commit()
-    token = issue_admin_token(
-        admin.id,
-        secret=settings.admin_jwt_secret.get_secret_value(),
-        ttl_seconds=settings.admin_jwt_ttl_seconds,
-        now=now,
-    )
-    return AdminTokenResponse(access_token=token, expires_in=settings.admin_jwt_ttl_seconds)
+from app.features.admin.services import onboard_university, university_service
+from app.features.reference import Sync
+from app.features.sis import SIS
+from app.features.sync import SyncResultResponse
+from app.shared.dependencies import DBSession
+from app.shared.middleware.authenticate import PlatformAdminUser
 
 
 async def list_universities(
     _admin: PlatformAdminUser, session: DBSession
 ) -> list[UniversityResponse]:
-    universities = await university_repository.all_in_onboarding_order(session)
+    universities = await university_service.all_universities(session)
     return [UniversityResponse.model_validate(u) for u in universities]
 
 
@@ -106,7 +55,5 @@ async def update_university(
 async def sync_university(
     university_id: uuid.UUID, _admin: PlatformAdminUser, session: DBSession, sync_service: Sync
 ) -> SyncResultResponse:
-    await require_university(session, university_id)
-    result = await sync_service.sync(university_id)
-    raise_for_failed_sync(result)
+    result = await university_service.sync_now(session, sync_service, university_id)
     return SyncResultResponse.from_result(result)

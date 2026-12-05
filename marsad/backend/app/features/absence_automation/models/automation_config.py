@@ -3,12 +3,7 @@ import uuid
 from sqlalchemy import CheckConstraint, ForeignKey, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.database import (
-    ACTOR_ID_LENGTH,
-    Base,
-    TimestampMixin,
-    UUIDPrimaryKeyMixin,
-)
+from app.shared.database import ACTOR_ID_LENGTH, Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class AbsenceAutomationConfig(UUIDPrimaryKeyMixin, TimestampMixin, Base):

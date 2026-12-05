@@ -1,11 +1,9 @@
 import uuid
 from datetime import datetime
 
-from app.core.dto import APIModel, SessionCourse, SessionSectionResponse
-from app.core.enums import (
-    AttendanceSessionStatus,
-    SessionSource,
-)
+from app.features.attendance.enums.attendance_enums import AttendanceSessionStatus, SessionSource
+from app.features.reference import SessionCourse, SessionSectionResponse
+from app.shared.dto import APIModel
 
 
 class StartSessionRequest(APIModel):

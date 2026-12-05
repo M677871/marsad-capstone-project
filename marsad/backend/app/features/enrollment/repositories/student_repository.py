@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.reference.models.people import Student
+from app.features.reference import Student
 
 
 async def get(session: AsyncSession, student_id: uuid.UUID) -> Student | None:

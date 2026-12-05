@@ -9,9 +9,8 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import StudentStatus
-from app.core.reference.models.people import Student
 from app.features.enrollment.models import EMBEDDING_DIMENSIONS, FaceEmbedding
+from app.features.reference import Student, StudentStatus
 
 
 async def best_per_student(

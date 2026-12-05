@@ -2,17 +2,17 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from app.core.auth import FailureRateLimiter, issue_admin_token
-from app.core.dependencies import AppSettings, DBSession, Now, PlatformAdminUser
-from app.features.admin.dependencies import get_admin_login_limiter
 from app.features.admin.dto import (
     AccountResponse,
     AccountUpdateRequest,
-    AdminTokenResponse,
     PartnerCreateRequest,
     PasswordChangeRequest,
 )
 from app.features.admin.services import account_service
+from app.features.auth import AdminTokenResponse, get_admin_login_limiter, issue_admin_token
+from app.shared.dependencies import AppSettings, DBSession, Now
+from app.shared.middleware.authenticate import PlatformAdminUser
+from app.shared.rate_limit import FailureRateLimiter
 
 Limiter = Annotated[FailureRateLimiter, Depends(get_admin_login_limiter)]
 

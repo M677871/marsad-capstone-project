@@ -1,6 +1,6 @@
 import uuid
 
-from app.core.dto import APIModel
+from app.shared.dto import APIModel
 
 
 class BrandingResponse(APIModel):

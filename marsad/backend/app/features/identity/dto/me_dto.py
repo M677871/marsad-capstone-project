@@ -4,8 +4,9 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from app.core.dto import APIModel, UniversitySummary
-from app.core.enums import Role, StudentStatus
+from app.features.reference import StudentStatus, UniversitySummary
+from app.shared.dto import APIModel
+from app.shared.middleware.authenticate import Role
 
 
 class StudentProfile(APIModel):

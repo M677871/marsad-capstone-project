@@ -7,15 +7,11 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.audit.models import ManualOverrideLog
-from app.core.enums import (
+from app.features.attendance.enums.attendance_enums import (
     AttendanceReviewStatus,
     AttendanceSessionStatus,
     AttendanceStatus,
-    Role,
 )
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
 from app.features.attendance.models import Attendance, AttendanceSession
 from app.features.attendance.repositories import (
     attendance_repository,
@@ -23,7 +19,20 @@ from app.features.attendance.repositories import (
     section_repository,
     session_repository,
 )
-from app.features.scheduling import ScheduledSession
+from app.features.attendance.validators import (
+    found_current,
+    found_record,
+    found_session,
+    on_roster,
+    require_editable,
+    require_instructor,
+    require_not_finalized,
+    require_register_not_finalized,
+)
+from app.features.audit import ManualOverrideLog, override_log_repository
+from app.features.reference import Course, CourseSection
+from app.features.scheduling import ScheduledSession, current_session, todays_sessions
+from app.shared.middleware.authenticate import Principal, Role
 
 AI_ACTOR = "ai"
 
@@ -82,17 +91,9 @@ async def start_session(
     finalized = await session_repository.finalized_session_for(
         session, scheduled=scheduled, university_id=university_id
     )
-    if finalized is not None:
-        raise APIError(
-            409,
-            "already_finalized",
-            "Attendance for this class has already been finalized. Its register is in Reports.",
-        )
+    require_register_not_finalized(finalized)
 
-    if scheduled.instructor_id is None:
-        raise APIError(
-            422, "section_has_no_instructor", "This session has no instructor assigned in the SIS"
-        )
+    require_instructor(scheduled.instructor_id)
 
     attendance = AttendanceSession(
         university_id=university_id,
@@ -116,8 +117,7 @@ async def end_session(
     session: AsyncSession, attendance: AttendanceSession, *, now: datetime
 ) -> AttendanceSession:
     """Stop the cameras."""
-    if attendance.status is AttendanceSessionStatus.FINALIZED:
-        raise APIError(409, "already_finalized", "This session has already been finalized")
+    require_not_finalized(attendance)
     if attendance.status is AttendanceSessionStatus.ACTIVE:
         attendance.status = AttendanceSessionStatus.ENDED
         attendance.ended_at = now
@@ -133,8 +133,7 @@ async def finalize_session(
     now: datetime,
 ) -> list[Attendance]:
     """Write the absences and close the session (D3)."""
-    if attendance.status is AttendanceSessionStatus.FINALIZED:
-        raise APIError(409, "already_finalized", "This session has already been finalized")
+    require_not_finalized(attendance)
     if attendance.status is AttendanceSessionStatus.ACTIVE:
         await end_session(session, attendance, now=now)
 
@@ -204,9 +203,9 @@ async def set_record(
     now: datetime,
 ) -> Attendance:
     """An instructor sets a student's attendance by hand."""
-    section_id = await roster_repository.roster_section_for(session, attendance, student_id)
-    if section_id is None:
-        raise APIError(404, "not_on_roster", "That student is not enrolled in this session")
+    section_id = on_roster(
+        await roster_repository.roster_section_for(session, attendance, student_id)
+    )
 
     record = await attendance_repository.record_for(session, attendance, student_id)
     previous = (
@@ -239,7 +238,7 @@ async def set_record(
         record.confidence = None
         record.timestamp = now
 
-    attendance_repository.add_override_log(
+    override_log_repository.add(
         session,
         ManualOverrideLog(
             performed_by=principal.sis_user_id,
@@ -268,9 +267,7 @@ async def confirm_ai_mark(
     now: datetime,
 ) -> Attendance:
     """The instructor agrees with what the model saw."""
-    record = await attendance_repository.record_for(session, attendance, student_id)
-    if record is None:
-        raise APIError(404, "no_such_record", "That student has no attendance record here")
+    record = found_record(await attendance_repository.record_for(session, attendance, student_id))
     record.review_status = AttendanceReviewStatus.CONFIRMED
     await session_repository.flush(session)
     return record
@@ -316,13 +313,129 @@ async def can_manage(
     return False
 
 
+async def managed_session(
+    session: AsyncSession, principal: Principal, session_id: uuid.UUID
+) -> AttendanceSession | None:
+    """The attendance session with this id, if the caller manages it."""
+    attendance = await session_repository.get(session, session_id)
+    if attendance is None or not await can_manage(session, principal, attendance):
+        return None
+    return attendance
+
+
+async def require_session(
+    session: AsyncSession, principal: Principal, session_id: uuid.UUID
+) -> AttendanceSession:
+    """The attendance session the caller manages; anything else is a 404."""
+    return found_session(await managed_session(session, principal, session_id))
+
+
+async def session_by_id(session: AsyncSession, session_id: uuid.UUID) -> AttendanceSession | None:
+    return await session_repository.get(session, session_id)
+
+
+async def session_parts(
+    session: AsyncSession, attendance: AttendanceSession
+) -> tuple[Course | None, Sequence[CourseSection]]:
+    """The session's course and sections, for describing it."""
+    course = await section_repository.course(session, attendance.course_id)
+    sections = await section_repository.by_ids(session, attendance.section_ids)
+    return course, sections
+
+
+async def start_current(
+    session: AsyncSession, principal: Principal, *, session_key: str, now: datetime
+) -> AttendanceSession:
+    """Start the session happening now, named by the key of the detected session (spec §4.11)."""
+    detected, _ = await current_session(session, principal, now=now)
+    candidates = list(await todays_sessions(session, principal, now=now))
+    if detected is not None and all(item.key != detected.key for item in candidates):
+        candidates.append(detected)
+    scheduled = found_current(next((item for item in candidates if item.key == session_key), None))
+
+    attendance, _created = await start_session(session, principal, scheduled=scheduled, now=now)
+    await session.commit()
+    return attendance
+
+
+async def end_managed(
+    session: AsyncSession, principal: Principal, session_id: uuid.UUID, *, now: datetime
+) -> AttendanceSession:
+    """Stop the cameras of a session the caller manages."""
+    attendance = await require_session(session, principal, session_id)
+    await end_session(session, attendance, now=now)
+    await session.commit()
+    return attendance
+
+
+async def override_record(
+    session: AsyncSession,
+    principal: Principal,
+    session_id: uuid.UUID,
+    *,
+    student_id: uuid.UUID,
+    status: AttendanceStatus,
+    reason: str | None,
+    now: datetime,
+) -> AttendanceSession:
+    """An instructor sets a student's attendance by hand (never in a finalized session)."""
+    attendance = await require_session(session, principal, session_id)
+    require_editable(attendance)
+    await set_record(
+        session,
+        attendance,
+        principal,
+        student_id=student_id,
+        status=status,
+        reason=reason,
+        now=now,
+    )
+    await session.commit()
+    return attendance
+
+
+async def confirm_suggestion(
+    session: AsyncSession,
+    principal: Principal,
+    session_id: uuid.UUID,
+    *,
+    student_id: uuid.UUID,
+    confirm: bool,
+    now: datetime,
+) -> AttendanceSession:
+    """A borderline match: confirming marks the student present; dismissing writes nothing."""
+    attendance = await require_session(session, principal, session_id)
+    if confirm:
+        await set_record(
+            session,
+            attendance,
+            principal,
+            student_id=student_id,
+            status=AttendanceStatus.PRESENT,
+            reason="confirmed a borderline match",
+            now=now,
+        )
+        await session.commit()
+    return attendance
+
+
+async def confirm_mark(
+    session: AsyncSession,
+    principal: Principal,
+    session_id: uuid.UUID,
+    *,
+    student_id: uuid.UUID,
+    now: datetime,
+) -> AttendanceSession:
+    """The instructor agrees with what the model saw."""
+    attendance = await require_session(session, principal, session_id)
+    await confirm_ai_mark(session, attendance, principal, student_id=student_id, now=now)
+    await session.commit()
+    return attendance
+
+
 async def present_count(session: AsyncSession, attendance: AttendanceSession) -> int:
     return await attendance_repository.present_count(session, attendance)
-
-
-async def visible_section_ids(session: AsyncSession, principal: Principal) -> set[uuid.UUID]:
-    """Sections the caller may see attendance for — used to scope WebSocket events."""
-    return await section_repository.visible_ids(session, principal)
 
 
 @dataclass(frozen=True)
