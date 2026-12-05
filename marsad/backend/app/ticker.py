@@ -6,10 +6,10 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.notifications.channels import Channels
-from app.core.realtime.hub import EventHub
 from app.features.attendance import LiveSessionRegistry, end_overdue_sessions
+from app.features.notifications import Channels
 from app.features.proctoring import LiveExamRegistry, close_due_grace_windows, end_overdue_exams
+from app.shared.event_hub import EventHub
 
 logger = logging.getLogger("app.ticker")
 

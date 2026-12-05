@@ -5,28 +5,64 @@ from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
 
 import httpx
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.core.auth import FailureRateLimiter, hash_password
-from app.core.config import Settings, get_settings
-from app.core.database import Database, ensure_schema_current
-from app.core.inference import InferencePool, InferenceUnavailableError, WorkerConfig
-from app.core.logging import QUIET_LOGGERS as QUIET_LOGGERS
-from app.core.logging import quiet_third_party_loggers
-from app.core.middleware import SecurityHeadersMiddleware, install_cors, install_error_handlers
-from app.core.notifications.channels import Channels
-from app.core.realtime.hub import EventHub
-from app.core.reference.services.periodic_sync import run_periodic_sync
-from app.core.reference.services.sync import SyncService
-from app.core.sis_client import SISClient, SISLoginClient
+from app.features.absence_automation import router as automation_router
+from app.features.admin import router as admin_router
 from app.features.attendance import LiveSessionRegistry
+from app.features.attendance import router as attendance_router
+from app.features.auth import LoginLimiters, admin_login_router, hash_password, login_router
+from app.features.enrollment import router as enrollment_router
 from app.features.enrollment import stale_enrollments
-from app.features.identity import BrandingService, LoginLimiters
-from app.features.proctoring import LiveExamRegistry, build_clip_runtime, clip_service, run_purge
+from app.features.health import router as health_router
+from app.features.identity import BrandingService
+from app.features.identity import router as identity_router
+from app.features.inference import InferencePool, InferenceUnavailableError, WorkerConfig
+from app.features.notifications import Channels
+from app.features.notifications import router as notifications_router
+from app.features.proctoring import (
+    LiveExamRegistry,
+    build_clip_runtime,
+    clip_service,
+    clips_router,
+    run_purge,
+)
+from app.features.proctoring import router as exams_router
 from app.features.realtime import router as ws_router
-from app.router import api_router
+from app.features.reference import SyncService, run_periodic_sync
+from app.features.reporting import router as reports_router
+from app.features.scheduling import router as scheduling_router
+from app.features.sis import SISClient, SISLoginClient
+from app.features.sync import router as sync_router
+from app.shared.config import Settings, get_settings
+from app.shared.database import Database, ensure_schema_current
+from app.shared.event_hub import EventHub
+from app.shared.logging import QUIET_LOGGERS as QUIET_LOGGERS
+from app.shared.logging import quiet_third_party_loggers
+from app.shared.middleware.cors import install_cors
+from app.shared.middleware.error_handler import install_error_handlers
+from app.shared.middleware.security_headers import SecurityHeadersMiddleware
+from app.shared.rate_limit import FailureRateLimiter
 from app.ticker import run_ticker
+
+# Every feature's routes, in the order they were registered before the refactor
+# (the order of openapi.json and of path matching).
+api_router = APIRouter()
+api_router.include_router(health_router)
+api_router.include_router(identity_router)
+api_router.include_router(login_router)
+api_router.include_router(scheduling_router)
+api_router.include_router(enrollment_router)
+api_router.include_router(attendance_router)
+api_router.include_router(automation_router)
+api_router.include_router(notifications_router)
+api_router.include_router(exams_router)
+api_router.include_router(clips_router)
+api_router.include_router(reports_router)
+api_router.include_router(sync_router)
+api_router.include_router(admin_login_router)
+api_router.include_router(admin_router)
 
 logger = logging.getLogger("app")
 

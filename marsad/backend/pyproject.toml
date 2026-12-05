@@ -14,8 +14,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "S311", "S603"]
 # Token algorithm/issuer names and the OAuth "bearer" token type are not passwords.
-"app/core/auth/tokens.py" = ["S105"]
-"app/features/admin/dto/admin_auth_dto.py" = ["S105"]
+"app/shared/middleware/authenticate.py" = ["S105"]
+"app/features/auth/dto/admin_auth_dto.py" = ["S105"]
 "alembic/versions/**" = ["E501"]
 
 [tool.ruff.lint.isort]
