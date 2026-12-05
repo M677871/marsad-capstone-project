@@ -2,12 +2,7 @@ import httpx
 import pytest
 import respx
 
-from app.core.sis_client import (
-    SISClient,
-    SISContractError,
-    SISResponseError,
-    SISUnavailableError,
-)
+from app.features.sis import SISClient, SISContractError, SISResponseError, SISUnavailableError
 from tests.fake_sis import FAKE_SIS_URL, SERVICE_KEY, FakeSIS
 
 

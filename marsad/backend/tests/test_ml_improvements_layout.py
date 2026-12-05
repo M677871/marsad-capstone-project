@@ -12,9 +12,9 @@ from mrsad_ml import (
     vggface2_cache_path,
 )
 
-from app.core.config import Settings
-from app.core.inference import WorkerConfig
+from app.features.inference import WorkerConfig
 from app.main import create_app
+from app.shared.config import Settings
 from tests.conftest import make_settings
 
 INFO = EmbedderInfo(source="vggface2", model_version="a" * 64, dimensions=512, dropped_keys=0)

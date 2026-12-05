@@ -11,12 +11,8 @@ import pytest
 from pydantic import SecretStr
 
 from app.cli import create_platform_admin
-from app.core.auth import verify_admin_token, verify_sis_token
-from app.core.sis_client import (
-    SISLoginClient,
-    SISResponseError,
-    SISUnavailableError,
-)
+from app.features.sis import SISLoginClient, SISResponseError, SISUnavailableError
+from app.shared.middleware.authenticate import verify_admin_token, verify_sis_token
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_sis import FAKE_SIS_URL, FakeSIS
 
@@ -347,7 +343,7 @@ async def test_sis_client_errors_carry_no_request_and_no_password() -> None:
 
 
 def test_the_request_model_never_shows_the_password() -> None:
-    from app.features.identity.dto import LoginRequest
+    from app.features.auth import LoginRequest
 
     model = LoginRequest(identifier="dir@u1.example", password=SecretStr(SIS_PASSWORD))
     assert SIS_PASSWORD not in repr(model)

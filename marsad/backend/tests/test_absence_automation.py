@@ -5,18 +5,16 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import (
-    AttendanceSessionStatus,
-    AttendanceStatus,
-    DropPromptStatus,
+from app.features.absence_automation import DropPromptStatus
+from app.features.absence_automation import state_machine as absence_automation
+from app.features.attendance import AttendanceSessionStatus, AttendanceStatus, SessionSource
+from app.features.notifications import (
     NotificationChannel,
     NotificationStatus,
     NotificationType,
     RecipientType,
-    SessionSource,
 )
-from app.features.absence_automation import state_machine as absence_automation
-from app.models import (
+from app.shared.models_registry import (
     AbsenceAutomationConfig,
     AbsenceAutomationState,
     Attendance,
@@ -293,10 +291,7 @@ async def test_the_instructor_hears_about_every_student_not_just_the_first(api: 
 
 
 async def test_the_warning_text_is_the_specs_wording(api: Api) -> None:
-    from app.core.notifications.templates import (
-        absence_warning_instructor,
-        absence_warning_student,
-    )
+    from app.features.notifications import absence_warning_instructor, absence_warning_student
 
     student = absence_warning_student(
         student_name="Sara", count=3, course_name="Data Structures", course_code="CSIS222"

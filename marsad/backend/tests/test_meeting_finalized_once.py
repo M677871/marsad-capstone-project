@@ -15,8 +15,8 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.core.enums import AttendanceSessionStatus, AttendanceStatus, SessionSource
-from app.models import Attendance, AttendanceSession, CourseSection
+from app.features.attendance import AttendanceSessionStatus, AttendanceStatus, SessionSource
+from app.shared.models_registry import Attendance, AttendanceSession, CourseSection
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import StubInferencePool
 from tests.fake_sis import FakeSIS

@@ -141,7 +141,7 @@ def test_a_binary_without_libx264_is_refused(tmp_path: Path) -> None:
 
 
 def test_blank_clip_paths_mean_the_defaults_not_the_current_directory() -> None:
-    from app.core.config import BACKEND_DIR
+    from app.shared.config import BACKEND_DIR
     from tests.conftest import make_settings
 
     settings = make_settings(clip_ffmpeg_path="", clip_storage_dir="")
@@ -152,7 +152,7 @@ def test_blank_clip_paths_mean_the_defaults_not_the_current_directory() -> None:
 def test_a_relative_clip_folder_is_anchored_to_the_backend_not_the_working_directory(
     tmp_path: Path,
 ) -> None:
-    from app.core.config import BACKEND_DIR
+    from app.shared.config import BACKEND_DIR
     from tests.conftest import make_settings
 
     assert make_settings(clip_storage_dir="elsewhere/clips").clip_storage_dir == (

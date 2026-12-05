@@ -10,16 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.enums import (
-    AttendanceStatus,
-    DropPromptStatus,
-    ProctoringEventType,
-    ProctoringReviewStatus,
-    SessionSource,
-    StudentStatus,
-)
+from app.features.absence_automation import DropPromptStatus
+from app.features.attendance import AttendanceStatus, SessionSource
 from app.features.enrollment.models import EMBEDDING_DIMENSIONS
-from app.models import (
+from app.features.proctoring import ProctoringEventType, ProctoringReviewStatus
+from app.features.reference import StudentStatus
+from app.shared.models_registry import (
     Attendance,
     AttendanceSession,
     Course,

@@ -10,8 +10,8 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.enums import PlatformAccountKind
-from app.models import PlatformAdmin
+from app.features.admin import PlatformAccountKind
+from app.shared.models_registry import PlatformAdmin
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, Api, bearer
 
 Sessions = async_sessionmaker[AsyncSession]

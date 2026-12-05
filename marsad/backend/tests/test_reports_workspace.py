@@ -9,20 +9,22 @@ from typing import Any
 import pytest
 from sqlalchemy import event, func, select
 
-from app.core.audit.models import NotificationLog
-from app.core.enums import (
-    AttendanceSessionStatus,
-    EnrollmentStatus,
-    ExamStatus,
-    SessionSource,
-    StudentStatus,
-)
-from app.core.reference.models.academic import Course, CourseSection, SectionEnrollment, Semester
-from app.core.reference.models.people import Student
-from app.core.reference.models.tenant import University
 from app.features.absence_automation import state_machine as absence_automation
+from app.features.attendance import AttendanceSessionStatus, SessionSource
 from app.features.attendance.models import AttendanceSession
+from app.features.notifications import NotificationLog
+from app.features.proctoring import ExamStatus
 from app.features.proctoring.models import ExamSession
+from app.features.reference import (
+    Course,
+    CourseSection,
+    EnrollmentStatus,
+    SectionEnrollment,
+    Semester,
+    Student,
+    StudentStatus,
+    University,
+)
 from app.features.reporting.workspace.services import export_service as export
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import StubInferencePool

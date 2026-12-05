@@ -5,10 +5,10 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.enums import SessionSource
-from app.core.identity.services.principal import Principal, resolve_principal
+from app.features.attendance import SessionSource
 from app.features.scheduling.services import current_session, sessions_on, todays_sessions
-from app.models import AdhocAttendanceSession, CourseSection, Instructor, Semester
+from app.shared.middleware.authenticate import Principal, resolve_principal
+from app.shared.models_registry import AdhocAttendanceSession, CourseSection, Instructor, Semester
 from tests.conftest import Api, bearer
 from tests.fake_sis import FakeSIS
 
@@ -22,7 +22,7 @@ SATURDAY = datetime(2026, 9, 26, 9, 0, tzinfo=UTC)
 
 
 async def principal_for(api: Api, session: AsyncSession, token_owner: str, role: str) -> Principal:
-    from app.core.auth import verify_sis_token
+    from app.shared.middleware.authenticate import verify_sis_token
 
     token = api.sis.token(token_owner, role)
     claims = await verify_sis_token(

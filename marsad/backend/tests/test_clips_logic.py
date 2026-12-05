@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from app.core.enums import ClipScope, ProctoringReviewStatus
+from app.features.proctoring import ClipScope, ProctoringReviewStatus
 from app.features.proctoring.clips.services.clip_recorder import ClipJob, ClipRecorder
 from app.features.proctoring.clips.services.clip_window import (
     ClipPolicy,

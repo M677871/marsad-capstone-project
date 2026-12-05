@@ -5,10 +5,10 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import ProctoringEventType, ProctoringReviewStatus
 from app.features.absence_automation import state_machine as absence_automation
+from app.features.proctoring import ProctoringEventType, ProctoringReviewStatus
 from app.features.proctoring.services import exam_service
-from app.models import (
+from app.shared.models_registry import (
     Course,
     CourseSection,
     ExamSession,
@@ -637,7 +637,7 @@ async def test_an_instructor_has_no_student_record(api: Api) -> None:
 
 async def test_reading_every_report_sends_nothing(api: Api) -> None:
     """§4.7 is defined against §4.5/§4.6: these are pulled, never pushed."""
-    from app.models import NotificationLog
+    from app.shared.models_registry import NotificationLog
 
     await run_a_class(api, present=["S001"])
     exam_id = await run_an_exam(api, present=["S001"], flag="S001")

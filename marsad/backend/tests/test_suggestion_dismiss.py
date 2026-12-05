@@ -6,10 +6,10 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.config import Settings
 from app.features.attendance.services import live_attendance_service as live_attendance
 from app.features.attendance.services.live_session_registry import LiveSession
-from app.models import AttendanceSession, FaceEmbedding, Student
+from app.shared.config import Settings
+from app.shared.models_registry import AttendanceSession, FaceEmbedding, Student
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import STUB_MODEL_VERSION, StubInferencePool
 from tests.fake_sis import FakeSIS

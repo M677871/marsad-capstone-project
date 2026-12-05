@@ -13,14 +13,13 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from starlette.websockets import WebSocketDisconnect
 
-from app.core.auth import FailureRateLimiter, passwords
-from app.core.enums import NotificationType
-from app.core.middleware.exception_handlers import _unhandled_error_handler
-from app.core.notifications import outbox as notifications
-from app.core.notifications.channels import Channels
-from app.core.notifications.templates import Message
+from app.features.auth import passwords
+from app.features.notifications import Channels, Message, NotificationType
+from app.features.notifications import outbox as notifications
 from app.main import QUIET_LOGGERS
-from app.models import University
+from app.shared.middleware.error_handler import _unhandled_error_handler
+from app.shared.models_registry import University
+from app.shared.rate_limit import FailureRateLimiter
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, Api, bearer, build_api, make_settings
 from tests.fake_inference import StubInferencePool
 from tests.fake_sis import FakeSIS
@@ -110,7 +109,7 @@ async def test_a_burst_of_wrong_passwords_gets_the_allowance_and_no_more(
         return real_verify(password, password_hash)
 
     monkeypatch.setattr(
-        "app.features.admin.controllers.admin_controller.verify_password", slow_verify
+        "app.features.auth.services.admin_login_service.verify_password", slow_verify
     )
     limit = api.settings.admin_login_max_failures
     burst = await asyncio.gather(
@@ -390,7 +389,7 @@ async def test_a_refused_delivery_keeps_the_address_out_of_the_log(
     async with sessionmaker() as session:
         from sqlalchemy import select
 
-        from app.models import NotificationLog
+        from app.shared.models_registry import NotificationLog
 
         rows = list(await session.scalars(select(NotificationLog)))
     assert any(address in (row.error or "") for row in rows), "the reason is kept on the row"

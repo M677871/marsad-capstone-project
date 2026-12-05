@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.features.proctoring.clips.models import ProctoringClip
-from app.models import Course, CourseSection
+from app.shared.models_registry import Course, CourseSection
 from tests.clip_probe import probe
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import StubInferencePool, photo, room_jpeg

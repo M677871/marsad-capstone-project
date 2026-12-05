@@ -6,7 +6,8 @@ import io
 import numpy as np
 from PIL import Image, ImageDraw
 
-from app.core.inference import (
+from app.features.enrollment.models import EMBEDDING_DIMENSIONS
+from app.features.inference import (
     FaceVector,
     InferencePool,
     InferenceUnavailableError,
@@ -16,7 +17,6 @@ from app.core.inference import (
     SceneResult,
     WorkerConfig,
 )
-from app.features.enrollment.models import EMBEDDING_DIMENSIONS
 
 STUB_MODEL_VERSION = "a" * 64
 OTHER_MODEL_VERSION = "b" * 64

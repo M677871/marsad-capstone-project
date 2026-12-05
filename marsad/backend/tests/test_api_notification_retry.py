@@ -14,15 +14,15 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import (
+from app.features.notifications import (
+    DeliveryError,
+    Message,
     NotificationChannel,
     NotificationStatus,
     NotificationType,
     RecipientType,
 )
-from app.core.notifications.channels import DeliveryError
-from app.core.notifications.templates import Message
-from app.models import Course, ManualOverrideLog, NotificationLog, Student
+from app.shared.models_registry import Course, ManualOverrideLog, NotificationLog, Student
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_sis import FakeSIS
 
@@ -269,7 +269,7 @@ async def test_two_retries_at_once_send_once(api: Api, outbox: Outbox) -> None:
 
 async def test_queued_notices_keep_their_message(api: Api, outbox: Outbox) -> None:
     """The outbox stores what it will send, so a retry later has the very same words."""
-    from app.core.notifications import outbox as notifications
+    from app.features.notifications import outbox as notifications
 
     async with api.app.state.db.sessionmaker() as session:
         student = await session.scalar(select(Student).where(Student.student_number == "S001"))

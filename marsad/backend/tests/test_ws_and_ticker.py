@@ -10,11 +10,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.core.enums import AttendanceSessionStatus
-from app.core.realtime.hub import Event, EventHub
+from app.features.attendance import AttendanceSessionStatus
 from app.features.attendance.services import attendance_service
 from app.features.attendance.services.live_session_registry import LiveSessionRegistry
-from app.models import AttendanceSession, Course, CourseSection
+from app.shared.event_hub import Event, EventHub
+from app.shared.models_registry import AttendanceSession, Course, CourseSection
 from app.ticker import end_overdue_sessions
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import StubInferencePool, photo, room
@@ -361,7 +361,7 @@ async def test_the_ticker_never_applies_the_transition_twice(taking: Api) -> Non
 
 async def test_the_ticker_never_finalizes_anything(taking: Api) -> None:
     """Absences are the instructor's to create (D3)."""
-    from app.models import Attendance
+    from app.shared.models_registry import Attendance
 
     session_id = uuid.UUID(await started_session(taking))
     async with taking.app.state.db.sessionmaker() as session:

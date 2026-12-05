@@ -24,7 +24,12 @@ from sqlalchemy import select  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine  # noqa: E402
 
 from app.features.enrollment import best_per_student  # noqa: E402
-from app.models import ConfirmedDistinctPair, FaceEmbedding, Student, University  # noqa: E402
+from app.shared.models_registry import (  # noqa: E402
+    ConfirmedDistinctPair,
+    FaceEmbedding,
+    Student,
+    University,
+)
 
 
 @dataclass(frozen=True)

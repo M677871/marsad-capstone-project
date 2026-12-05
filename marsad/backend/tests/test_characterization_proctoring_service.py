@@ -6,10 +6,10 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import ProctoringEventType, ProctoringReviewStatus
+from app.features.proctoring import ProctoringEventType, ProctoringReviewStatus
 from app.features.proctoring.services import exam_service
 from app.features.proctoring.services import exam_service as feature_service
-from app.models import Course, CourseSection, ExamSession, ProctoringEvent
+from app.shared.models_registry import Course, CourseSection, ExamSession, ProctoringEvent
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_sis import FakeSIS
 

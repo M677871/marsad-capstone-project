@@ -5,7 +5,7 @@ import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
-from app.models import FaceEmbedding, Student
+from app.shared.models_registry import FaceEmbedding, Student
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import (
     OTHER_MODEL_VERSION,

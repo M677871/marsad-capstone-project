@@ -5,12 +5,10 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
-from app.core.auth import SISClaims
-from app.core.enums import Role, StudentStatus
-from app.core.identity.services.access import can_view_student
-from app.core.identity.services.principal import Principal
-from app.core.reference.models.academic import CourseSection
-from app.models import FaceEmbedding, Instructor, Student, University
+from app.features.reference import CourseSection, StudentStatus
+from app.shared.middleware.authenticate import Principal, Role, SISClaims
+from app.shared.middleware.authorize import can_view_student
+from app.shared.models_registry import FaceEmbedding, Instructor, Student, University
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_inference import OTHER_MODEL_VERSION, StubInferencePool, photo
 from tests.fake_sis import FakeSIS

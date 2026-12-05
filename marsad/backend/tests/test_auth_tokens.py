@@ -8,10 +8,10 @@ from datetime import UTC, datetime, timedelta
 import jwt
 import pytest
 
-from app.core.auth import issue_admin_token, verify_admin_token, verify_sis_token
-from app.core.enums import Role
-from app.core.errors import APIError
-from app.core.sis_client import SISClient
+from app.features.auth import issue_admin_token
+from app.features.sis import SISClient
+from app.shared.errors import APIError
+from app.shared.middleware.authenticate import Role, verify_admin_token, verify_sis_token
 from tests.fake_sis import FAKE_SIS_URL, SERVICE_KEY, FakeSIS, generate_keypair
 
 ADMIN_SECRET = "admin-secret-0123456789abcdef0123456789abcdef"

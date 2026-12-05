@@ -7,9 +7,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.cli import CommandError, create_platform_admin
-from app.core.auth import verify_password
-from app.core.enums import SyncStatus
-from app.models import PlatformAdmin, Student, University
+from app.features.auth import verify_password
+from app.features.reference import SyncStatus
+from app.shared.models_registry import PlatformAdmin, Student, University
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, BACKEND_DIR, TEST_ENV, Api, bearer
 
 Sessions = async_sessionmaker[AsyncSession]

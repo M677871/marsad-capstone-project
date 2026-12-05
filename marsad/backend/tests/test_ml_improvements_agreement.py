@@ -17,12 +17,12 @@ from mrsad_ml import (
 )
 from sqlalchemy import select
 
-from app.core.config import Settings
 from app.features.attendance.services import live_attendance_service as live_attendance
 from app.features.attendance.services.live_session_registry import LiveSessionRegistry
 from app.features.enrollment.repositories.embedding_repository import best_photo_similarities
 from app.features.enrollment.services.agreement_service import guard_photo_agreement
-from app.models import AttendanceSession, FaceEmbedding, Student
+from app.shared.config import Settings
+from app.shared.models_registry import AttendanceSession, FaceEmbedding, Student
 from tests.conftest import Api, build_api, make_settings
 from tests.fake_inference import OTHER_MODEL_VERSION, STUB_MODEL_VERSION, StubInferencePool
 from tests.fake_sis import FakeSIS

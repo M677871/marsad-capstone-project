@@ -14,8 +14,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import DropPromptStatus, ProctoringEventType
-from app.models import (
+from app.features.absence_automation import DropPromptStatus
+from app.features.proctoring import ProctoringEventType
+from app.shared.models_registry import (
     Course,
     CourseSection,
     DropDecisionPrompt,

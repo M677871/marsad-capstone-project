@@ -1,7 +1,7 @@
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.models import Student, University
+from app.shared.models_registry import Student, University
 from tests.conftest import Api, bearer
 
 

@@ -11,14 +11,17 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.enums import NotificationStatus
-from app.core.notifications import outbox
-from app.core.notifications.channels import DeliveryError, NotConfiguredError
-from app.core.notifications.templates import Message
-from app.core.realtime.hub import Event
+from app.features.notifications import (
+    DeliveryError,
+    Message,
+    NotConfiguredError,
+    NotificationStatus,
+    outbox,
+)
 from app.features.proctoring.jobs import close_due_grace_windows
 from app.features.proctoring.services import exam_service
-from app.models import (
+from app.shared.event_hub import Event
+from app.shared.models_registry import (
     AbsenceAutomationConfig,
     AbsenceAutomationState,
     AttendanceSession,

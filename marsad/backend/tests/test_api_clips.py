@@ -12,21 +12,21 @@ import pytest
 from mrsad_ml import Durations
 from sqlalchemy import func, select
 
-from app.core.enums import (
+from app.features.notifications import templates
+from app.features.proctoring import (
     ClipScope,
     ClipStatus,
     ProctoringEventType,
     ProctoringReviewStatus,
-    Role,
 )
-from app.core.notifications import templates
 from app.features.proctoring.clips.jobs.clip_worker import run_purge
 from app.features.proctoring.clips.models import ProctoringClip, ProctoringClipAccess
 from app.features.proctoring.clips.services import clip_service
 from app.features.proctoring.clips.services.ffmpeg_encoder import FfmpegClipEncoder, find_ffmpeg
 from app.features.proctoring.clips.services.ports import ClipEncodingError, Frame
-from app.models import CourseSection as Section
-from app.models import (
+from app.shared.middleware.authenticate import Role
+from app.shared.models_registry import CourseSection as Section
+from app.shared.models_registry import (
     ExamSession,
     NotificationLog,
     ProctoringEvent,

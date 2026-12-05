@@ -3,8 +3,8 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.enums import EnrollmentStatus, StudentStatus, SyncStatus
-from app.models import (
+from app.features.reference import EnrollmentStatus, StudentStatus, SyncStatus
+from app.shared.models_registry import (
     Course,
     CourseSection,
     Instructor,

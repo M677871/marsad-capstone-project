@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 from sqlalchemy import select
 
-from app.models import AdhocAttendanceSession, AttendanceSession, CourseSection
+from app.shared.models_registry import AdhocAttendanceSession, AttendanceSession, CourseSection
 from tests.conftest import Api, bearer, build_api, make_settings
 from tests.fake_sis import FakeSIS
 

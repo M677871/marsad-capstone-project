@@ -5,9 +5,9 @@ import torch
 from mrsad_ml import QUALITY_ADVICE, DetectedFace, EmbedderInfo, RecognitionPipeline
 from PIL import Image
 
-from app.core.inference import FaceVector, ModelInfo, PhotoFaces, WorkerConfig
-from app.core.inference import pool as inference
 from app.features.enrollment.services.enrollment_service import PhotoProblem, _check_photos
+from app.features.inference import FaceVector, ModelInfo, PhotoFaces, WorkerConfig
+from app.features.inference import pool as inference
 from app.main import create_app
 from tests.conftest import make_settings
 

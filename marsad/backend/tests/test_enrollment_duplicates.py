@@ -9,15 +9,15 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.core.enums import StudentStatus
-from app.core.inference import FaceVector, PhotoFaces
 from app.features.enrollment.services.duplicate_service import (
     BLOCKED,
     DISTINCT_CONFIRMED,
     POSSIBLE_MATCH_CONFIRMED,
 )
 from app.features.enrollment.services.enrollment_service import _check_photos
-from app.models import (
+from app.features.inference import FaceVector, PhotoFaces
+from app.features.reference import StudentStatus
+from app.shared.models_registry import (
     ConfirmedDistinctPair,
     FaceEmbedding,
     FacePhotoHash,

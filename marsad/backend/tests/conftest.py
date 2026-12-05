@@ -20,10 +20,10 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.cli import create_platform_admin
-from app.core.config import Settings
-from app.core.enums import SyncStatus
+from app.features.reference import SyncStatus
 from app.main import create_app, utc_now
-from app.models import Base, University
+from app.shared.config import Settings
+from app.shared.models_registry import Base, University
 from tests.fake_sis import FAKE_SIS_URL, SERVICE_KEY, FakeSIS
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]

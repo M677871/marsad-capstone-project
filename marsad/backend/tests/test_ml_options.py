@@ -48,7 +48,7 @@ def at(seconds: float) -> datetime:
 
 
 def test_the_backend_defaults_are_the_packages_calibrated_ones() -> None:
-    from app.core.config import Settings
+    from app.shared.config import Settings
 
     default = {name: field.default for name, field in Settings.model_fields.items()}
     matching, confirmation = MatchingConfig(), ConfirmationConfig()

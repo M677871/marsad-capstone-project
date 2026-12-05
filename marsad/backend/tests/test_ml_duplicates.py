@@ -12,12 +12,10 @@ from mrsad_ml import (
 )
 from sqlalchemy import select
 
-from app.core.auth import SISClaims
-from app.core.enums import Role
-from app.core.errors import APIError
-from app.core.identity.services.principal import Principal
 from app.features.enrollment.services.duplicate_service import DuplicateMatch, resolve
-from app.models import Student, University
+from app.shared.errors import APIError
+from app.shared.middleware.authenticate import Principal, Role, SISClaims
+from app.shared.models_registry import Student, University
 from tests.conftest import Api, build_api, make_settings
 from tests.fake_inference import StubInferencePool
 from tests.fake_sis import FakeSIS
@@ -87,7 +85,7 @@ def test_the_twin_rule_only_ever_turns_an_accept_into_a_review(
 
 
 def test_the_backend_defaults_are_the_packages_duplicate_settings() -> None:
-    from app.core.config import Settings
+    from app.shared.config import Settings
 
     default = {name: field.default for name, field in Settings.model_fields.items()}
     config = DuplicateConfig()

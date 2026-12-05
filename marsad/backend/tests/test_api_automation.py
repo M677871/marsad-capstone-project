@@ -5,15 +5,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import (
-    AttendanceSessionStatus,
-    AttendanceStatus,
-    DropPromptStatus,
-    EnrollmentStatus,
-    NotificationType,
-    SessionSource,
-)
-from app.models import (
+from app.features.absence_automation import DropPromptStatus
+from app.features.attendance import AttendanceSessionStatus, AttendanceStatus, SessionSource
+from app.features.notifications import NotificationType
+from app.features.reference import EnrollmentStatus
+from app.shared.models_registry import (
     AbsenceAutomationConfig,
     AbsenceAutomationState,
     Attendance,
@@ -360,7 +356,7 @@ async def test_finalizing_a_session_runs_the_automation(api: Api) -> None:
                 CourseSection.course_id == cid, CourseSection.section_name == "A"
             )
         )
-        from app.models import Instructor
+        from app.shared.models_registry import Instructor
 
         instructor = await session.scalar(
             select(Instructor).where(Instructor.sis_instructor_id == "I1")

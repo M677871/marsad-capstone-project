@@ -9,12 +9,12 @@ from mrsad_ml import AutoMarkConfig, MatchDecision, require_auto_mark_level
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from app.core.config import Settings
 from app.features.attendance.services import live_attendance_service as live_attendance
 from app.features.attendance.services.live_session_registry import LiveSessionRegistry
 from app.features.proctoring.controllers.camera_stream import open_live_exam
 from app.features.proctoring.services import live_proctoring_service as live_proctoring
-from app.models import (
+from app.shared.config import Settings
+from app.shared.models_registry import (
     Attendance,
     AttendanceSession,
     Course,

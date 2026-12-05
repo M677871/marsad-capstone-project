@@ -18,8 +18,8 @@ sys.path.insert(0, str(BACKEND))
 from sqlalchemy import func, select  # noqa: E402
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine  # noqa: E402
 
-from app.core.enums import EnrollmentStatus  # noqa: E402
-from app.models import (  # noqa: E402
+from app.features.reference import EnrollmentStatus  # noqa: E402
+from app.shared.models_registry import (  # noqa: E402
     Attendance,
     AttendanceSession,
     Course,

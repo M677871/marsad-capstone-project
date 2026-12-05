@@ -22,9 +22,9 @@ from mrsad_ml import (
 )
 from PIL import Image
 
-from app.core.inference import ModelInfo, PhotoFaces, SceneResult, WorkerConfig
-from app.core.inference import pool as inference
 from app.features.enrollment.services.enrollment_service import PhotoProblem, _check_photos
+from app.features.inference import ModelInfo, PhotoFaces, SceneResult, WorkerConfig
+from app.features.inference import pool as inference
 
 TOO_SMALL = [(1, 1), (32, 37), (39, 39), (39, 640), (640, 39)]
 LARGE_ENOUGH = [(40, 40), (40, 640), (640, 40), (640, 480)]

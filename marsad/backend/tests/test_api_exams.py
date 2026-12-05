@@ -5,17 +5,11 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlalchemy import select
 
-from app.core.enums import (
-    ExamStatus,
-    NotificationStatus,
-    NotificationType,
-    PreAttendanceStatus,
-    ProctoringEventType,
-    RecipientType,
-)
+from app.features.notifications import NotificationStatus, NotificationType, RecipientType
+from app.features.proctoring import ExamStatus, PreAttendanceStatus, ProctoringEventType
 from app.features.proctoring.services import exam_absence_service as exam_absences
 from app.features.proctoring.services import exam_service
-from app.models import (
+from app.shared.models_registry import (
     CameraToken,
     Course,
     CourseSection,
@@ -130,7 +124,7 @@ async def test_a_combined_exam_keeps_each_students_own_course(api: Api) -> None:
     """A hall can hold two courses; each student's notice must follow their own one."""
     csis, cs401 = await sections_of(api), await sections_of(api, "CS401")
     async with api.app.state.db.sessionmaker() as session:
-        from app.models import SectionEnrollment
+        from app.shared.models_registry import SectionEnrollment
 
         in_cs401 = set(
             await session.scalars(
@@ -324,10 +318,7 @@ async def test_a_recognised_student_is_never_notified(api: Api) -> None:
 
 
 async def test_the_notice_uses_the_specs_wording(api: Api) -> None:
-    from app.core.notifications.templates import (
-        exam_absence_instructor,
-        exam_absence_student,
-    )
+    from app.features.notifications import exam_absence_instructor, exam_absence_student
 
     student = exam_absence_student(course_name="Data Structures", exam_date="2026-09-21")
     assert student.body == "You were marked absent for the Data Structures exam on 2026-09-21."
@@ -391,7 +382,7 @@ async def test_an_exam_absence_counts_toward_the_course_total(api: Api) -> None:
 
 async def test_an_exam_absence_can_trigger_the_warning_letter(api: Api) -> None:
     """The §4.6 machinery, reached from §4.5 — not a second implementation of it."""
-    from app.models import AbsenceAutomationConfig
+    from app.shared.models_registry import AbsenceAutomationConfig
 
     async with api.app.state.db.sessionmaker() as session:
         course = await session.scalar(select(Course).where(Course.course_code == "CSIS222"))
@@ -434,7 +425,7 @@ async def test_the_drop_prompt_from_an_exam_absence_reaches_the_instructor_live(
     api: Api,
 ) -> None:
     """Spec §4.6: the prompt is a live alert **and** a dashboard item, however the absence arose."""
-    from app.models import AbsenceAutomationConfig
+    from app.shared.models_registry import AbsenceAutomationConfig
 
     async with api.app.state.db.sessionmaker() as session:
         course = await session.scalar(select(Course).where(Course.course_code == "CSIS222"))

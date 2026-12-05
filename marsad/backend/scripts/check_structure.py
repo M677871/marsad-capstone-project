@@ -6,10 +6,14 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parent.parent / "app"
 
-COMPOSITION_ROOT = {"__init__.py", "main.py", "router.py", "models.py", "ticker.py", "cli.py"}
+# app/ holds shared/ (infrastructure, no business rules), features/ (one vertical slice each) and
+# the composition root: the files that wire features together.
+COMPOSITION_ROOT = {"__init__.py", "main.py", "ticker.py", "cli.py"}
+TOP_FOLDERS = {"shared", "features"}
 LAYERS = {
     "models",
     "dto",
+    "enums",
     "validators",
     "repositories",
     "services",
@@ -20,12 +24,33 @@ LAYERS = {
     "jobs",
 }
 SUB_FEATURES = {"proctoring": {"clips"}, "reporting": {"workspace"}}
-QUERY_CALLS = {"execute", "scalar", "scalars", "get", "add", "add_all", "delete", "flush", "merge"}
-NO_IO_IMPORTS = ("sqlalchemy", "httpx", "fastapi", "app.core.database")
+# Session calls that read or write rows: they belong in repositories.
+QUERY_CALLS = {
+    "execute",
+    "scalar",
+    "scalars",
+    "get",
+    "add",
+    "add_all",
+    "delete",
+    "flush",
+    "merge",
+    "refresh",
+}
+# Ending the transaction belongs to whoever owns the unit of work: a service or a job.
+TRANSACTION_CALLS = {"commit", "rollback"}
+NO_IO_IMPORTS = ("sqlalchemy", "httpx", "fastapi", "app.shared.database")
+# shared/ imports no feature, except these three, and only through a feature's public surface:
+# who is calling (principal resolution), what they may see (the scoping query), and the registry
+# of every model that Alembic reads.
+SHARED_MAY_IMPORT_FEATURES = {
+    "app.shared.middleware.authenticate",
+    "app.shared.middleware.authorize",
+    "app.shared.models_registry",
+}
 
 EXEMPT = {
-    ("deep import", "app.features.absence_automation.services.state_machine"),
-    ("query in controller", "app.features.realtime.controllers.websocket_controller"),
+    ("deep import", "app.features.absence_automation.repositories.automation_state_repository"),
 }
 
 
@@ -40,8 +65,8 @@ def check_layout(problems: list[str]) -> None:
     for entry in APP.iterdir():
         if entry.name == "__pycache__":
             continue
-        if entry.is_dir() and entry.name not in {"core", "features"}:
-            problems.append(f"app/{entry.name}/: only core/ and features/ belong here")
+        if entry.is_dir() and entry.name not in TOP_FOLDERS:
+            problems.append(f"app/{entry.name}/: only shared/ and features/ belong here")
         if entry.is_file() and entry.suffix == ".py" and entry.name not in COMPOSITION_ROOT:
             problems.append(f"app/{entry.name}: not part of the composition root")
     for feature in (APP / "features").iterdir():
@@ -93,6 +118,30 @@ def is_route_table_statement(node: ast.stmt) -> bool:
     )
 
 
+def session_calls(tree: ast.AST) -> list[tuple[str, int]]:
+    """Every `session.<call>(...)`: the call's name and its line."""
+    found = []
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "session"
+        ):
+            found.append((node.func.attr, node.lineno))
+    return found
+
+
+def select_calls(tree: ast.AST) -> list[int]:
+    return [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "select"
+    ]
+
+
 def check_imports_and_calls(problems: list[str]) -> None:
     for path in sorted(APP.rglob("*.py")):
         if "__pycache__" in path.parts:
@@ -109,8 +158,11 @@ def check_imports_and_calls(problems: list[str]) -> None:
             if not isinstance(node, ast.ImportFrom) or not node.module:
                 continue
             target = node.module
-            if module.startswith("app.core") and target.startswith("app.features"):
-                breach("core imports a feature", target)
+            if module.startswith("app.shared") and target.startswith("app.features"):
+                if module not in SHARED_MAY_IMPORT_FEATURES:
+                    breach("shared imports a feature", target)
+                elif target != ".".join(target.split(".")[:3]):
+                    breach("shared imports a feature's internals", target)
             if module.startswith("app.features.") and target.startswith("app.features."):
                 other = target.split(".")[2]
                 if other != parts[2] and target != f"app.features.{other}":
@@ -119,35 +171,30 @@ def check_imports_and_calls(problems: list[str]) -> None:
                 breach("a service imports FastAPI", target)
             if "validators" in parts and target.startswith(NO_IO_IMPORTS):
                 breach("a validator does I/O", target)
+            if "controllers" in parts and ".repositories" in f"{target}.":
+                breach("a controller imports a repository", target)
 
-        if "controllers" in parts:
-            for node in ast.walk(tree):
-                if not isinstance(node, ast.Call):
-                    continue
-                if isinstance(node.func, ast.Name) and node.func.id == "select":
-                    breach("query in controller", f"select(...) at line {node.lineno}")
-                if (
-                    isinstance(node.func, ast.Attribute)
-                    and node.func.attr in QUERY_CALLS
-                    and isinstance(node.func.value, ast.Name)
-                    and node.func.value.id == "session"
-                ):
+        if not module.startswith("app.features."):
+            continue
+        calls = session_calls(tree)
+        if "repositories" in parts:
+            for call, line in calls:
+                if call in TRANSACTION_CALLS:
                     breach(
-                        "query in controller",
-                        f"session.{node.func.attr}(...) at line {node.lineno}",
+                        "a repository ends the transaction", f"session.{call}(...) at line {line}"
                     )
+            continue
+        for line in select_calls(tree):
+            breach("query outside a repository", f"select(...) at line {line}")
+        for call, line in calls:
+            if call in QUERY_CALLS:
+                breach("query outside a repository", f"session.{call}(...) at line {line}")
+            elif call in TRANSACTION_CALLS and "controllers" in parts:
+                breach("a controller ends the transaction", f"session.{call}(...) at line {line}")
         if "routes" in parts:
             for node in tree.body:
                 if not is_route_table_statement(node):
                     breach("logic in a route table", f"line {node.lineno}")
-        if "repositories" in parts:
-            for node in ast.walk(tree):
-                if (
-                    isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Attribute)
-                    and node.func.attr in {"commit", "rollback"}
-                ):
-                    breach("a repository ends the transaction", f"line {node.lineno}")
 
 
 def main() -> int:

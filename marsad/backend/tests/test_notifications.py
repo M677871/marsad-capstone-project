@@ -5,23 +5,21 @@ from typing import Any
 import pytest
 from sqlalchemy import select
 
-from app.core.config import Settings
-from app.core.enums import (
+from app.features.notifications import (
+    Channels,
+    DeliveryError,
+    EmailChannel,
+    Message,
+    NotConfiguredError,
     NotificationChannel,
     NotificationStatus,
     NotificationType,
     RecipientType,
-)
-from app.core.notifications import outbox as notifications
-from app.core.notifications.channels import (
-    Channels,
-    DeliveryError,
-    EmailChannel,
-    NotConfiguredError,
     WhatsAppChannel,
 )
-from app.core.notifications.templates import Message
-from app.models import NotificationLog
+from app.features.notifications import outbox as notifications
+from app.shared.config import Settings
+from app.shared.models_registry import NotificationLog
 from tests.conftest import make_settings
 
 NOW = datetime(2026, 9, 21, 9, 0, tzinfo=UTC)
