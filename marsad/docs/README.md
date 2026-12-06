@@ -142,8 +142,12 @@ results; the script refuses to run if a threshold differs from the backend's def
 ## Key facts
 
 - **Two systems, HTTP only.** Marsad never shares a database or code with the SIS; only
-  `backend/app/core/sis_client/` calls it, read-only except `DELETE /sections/:id/roster/:studentId`
+  `backend/app/features/sis/` calls it, read-only except `DELETE /sections/:id/roster/:studentId`
   after a Yes, always SIS first.
+- **Backend layout** (since 2026-12-05): `backend/app/shared/` is infrastructure only (config,
+  database, errors, the middleware: CORS, security headers, error handler, authentication,
+  authorization); everything else is a feature in `backend/app/features/<f>/`: routes → controllers
+  → services → repositories, with the checks in validators. `scripts/check_structure.py` enforces it.
 - **Only Finalize creates attendance absences;** an exam's absences become final when its register
   settles. Each final absence runs the absence state machine (warn once, then in-platform drop prompts).
   A meeting is finalized once. Starting it again is refused (409 `already_finalized`), and its card
